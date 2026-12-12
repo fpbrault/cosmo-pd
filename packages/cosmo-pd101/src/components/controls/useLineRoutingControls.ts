@@ -1,3 +1,4 @@
+import { useLcd } from "@/components/lcd/LcdFeedback";
 import { useSynthParam } from "@/features/synth/SynthParamController";
 import type { LineSelect, ModMode } from "@/lib/synth/bindings/synth";
 
@@ -22,7 +23,20 @@ export function isModModeDisabled(
 
 export function useLineSelectControlModel() {
 	const { value, setValue } = useSynthParam("lineSelect");
-	return { value, setValue, dualLineMode: isDualLineSelect(value) };
+	const lcd = useLcd();
+	return {
+		value,
+		setValue: (next: LineSelect) => {
+			lcd?.show({
+				title: "LINE SELECT",
+				label: LINE_SELECT_OPTIONS.join("   "),
+				highlight: next,
+				duration: 1000,
+			});
+			setValue(next);
+		},
+		dualLineMode: isDualLineSelect(value),
+	};
 }
 
 export function useModModeControlModel(lineSelect: LineSelect) {

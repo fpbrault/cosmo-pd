@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import Button from "@/components/controls/Button";
 import { getControlValueTooltipClassName } from "@/components/controls/ControlValueTooltip";
 import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
+import { parameterReadout, useLcd } from "@/components/lcd/LcdFeedback";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination } from "@/lib/synth/bindings/synth";
 import {
@@ -39,6 +40,7 @@ export interface ControlKnobProps {
 	/** Quantize to nearest step. Undefined = continuous. */
 	step?: number;
 	label?: string;
+	lcdTitle?: string;
 	labelClassName?: string;
 	labelAccessory?: ReactNode;
 	tooltip?: string;
@@ -139,6 +141,7 @@ export default function ControlKnob({
 	step,
 	label,
 	labelClassName,
+	lcdTitle,
 	labelAccessory,
 	tooltip,
 	variant = "dark",
@@ -188,11 +191,24 @@ export default function ControlKnob({
 	);
 	const [, setModulationTick] = useState(0);
 	const resolvedTooltip = tooltip?.trim() ? tooltip : label?.trim();
+	const lcd = useLcd();
 	const emitChange = useCallback(
 		(nextValue: number) => {
+			if (label && lcd)
+				lcd.show(
+					parameterReadout(
+						label,
+						valueFormatter?.(nextValue) ?? nextValue.toFixed(2),
+						nextValue,
+						min,
+						max,
+						lcdTitle,
+						bipolar,
+					),
+				);
 			onChange(nextValue);
 		},
-		[onChange],
+		[onChange, lcd, label, valueFormatter, min, max, lcdTitle, bipolar],
 	);
 	const displayValue = valueFormatter
 		? valueFormatter(value)

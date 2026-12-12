@@ -58,6 +58,7 @@ export default function SynthHeader({
 			</div>
 
 			<PresetNavigator
+				navigationIds={navigationEntryIds}
 				presetCount={navigationEntryIds.length}
 				entries={allPresetEntries}
 				activeEntry={activeEntry}

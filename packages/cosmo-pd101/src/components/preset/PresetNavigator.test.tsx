@@ -83,9 +83,9 @@ describe("PresetNavigator", () => {
 		).toEqual([
 			"Open library",
 			"Previous preset",
-			"Favorite Factory Bass",
 			"Choose preset. Current preset: Factory Bass",
 			"Next preset",
+			"Favorite Factory Bass",
 			"Save preset as",
 		]);
 		expect(

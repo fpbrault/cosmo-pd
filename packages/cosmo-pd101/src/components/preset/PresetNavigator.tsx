@@ -5,12 +5,16 @@ import { MdSave } from "react-icons/md";
 import Button from "@/components/controls/Button";
 import MidiLearnOverlay from "@/components/controls/MidiLearnOverlay";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
+import { useLcd } from "@/components/lcd/LcdFeedback";
+import { useLcdPalette } from "@/components/lcd/LcdTheme";
+import { SynthLcd } from "@/components/lcd/SynthLcd";
 import { useMidiLearnTarget } from "@/features/synth/hooks/useMidiLearnTarget";
 import type { PresetEntry } from "@/features/synth/types/presetEntry";
 import PresetQuickSelect from "./PresetQuickSelect";
 import PresetSaveAsDialog from "./PresetSaveAsDialog";
 
 export type PresetNavigatorProps = {
+	navigationIds?: string[];
 	presetCount: number;
 	entries: PresetEntry[];
 	activeEntry: PresetEntry | null;
@@ -42,6 +46,7 @@ function ArrowIcon({ direction }: { direction: "left" | "right" }) {
 }
 
 export default function PresetNavigator({
+	navigationIds,
 	presetCount,
 	entries,
 	activeEntry,
@@ -105,6 +110,19 @@ export default function PresetNavigator({
 		apply: () => onStepPreset(1),
 	});
 
+	const lcd = useLcd();
+	const palette = useLcdPalette();
+	const order = activeEntry?.preset?.sortIndex;
+	const program =
+		order != null && order >= 0 && order < 999
+			? `${String(order + 1).padStart(3, "0")} `
+			: "";
+	const index =
+		activeEntry && navigationIds ? navigationIds.indexOf(activeEntry.id) : -1;
+	const position =
+		index >= 0 && presetCount < entries.length
+			? `${index + 1}/${presetCount}`
+			: "";
 	const metadata = activeEntry
 		? `${activeEntry.bankName ?? activeEntry.sourceLabel} · ${activeEntry.author.trim() || t("synthHeader.unknownAuthor")}`
 		: t("synthHeader.currentState");
@@ -119,6 +137,7 @@ export default function PresetNavigator({
 	};
 
 	const toggleQuickSelect = () => {
+		lcd?.show(null);
 		if (isLibraryModeOpen) {
 			onLibraryModeChange?.(false);
 		}
@@ -146,6 +165,19 @@ export default function PresetNavigator({
 		setSaving(true);
 		try {
 			await onSavePreset(activeEntry.label);
+			lcd?.show({
+				title: "WRITE COMPLETE",
+				status: "",
+				label: activeEntry.label,
+				duration: 2000,
+			});
+		} catch {
+			lcd?.show({
+				title: "WRITE ERROR",
+				status: "",
+				label: "PRESET COULD NOT BE SAVED",
+				duration: 0,
+			});
 		} finally {
 			setSaving(false);
 		}
@@ -157,8 +189,21 @@ export default function PresetNavigator({
 		setSaving(true);
 		try {
 			await onSavePresetAs(name);
+			lcd?.show({
+				title: "WRITE COMPLETE",
+				status: "",
+				label: name,
+				duration: 2000,
+			});
 			setSaveAsOpen(false);
 			setSaveAsName("");
+		} catch {
+			lcd?.show({
+				title: "WRITE ERROR",
+				status: "",
+				label: "PRESET COULD NOT BE SAVED",
+				duration: 0,
+			});
 		} finally {
 			setSaving(false);
 		}
@@ -213,94 +258,52 @@ export default function PresetNavigator({
 					</Button>
 				</MidiLearnOverlay>
 
-				<div className="relative isolate flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border border-[#818d93] bg-[linear-gradient(180deg,#c2cdd0_0%,#b8c3c7_52%,#aeb8bc_100%)] text-[#5d6d74] shadow-[inset_0_0_0_1px_rgba(84,99,107,0.45),inset_0_1px_0_rgba(226,232,235,0.22)]">
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_180%_at_50%_0%,rgba(235,241,244,0.2)_0%,rgba(210,220,225,0.08)_44%,rgba(0,0,0,0)_78%)]"
-					/>
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(94,111,118,0.11)_0px,rgba(94,111,118,0.11)_1px,transparent_1px,transparent_3px)] opacity-26"
-					/>
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-px rounded-md border border-[#6b7c83]/42"
-					/>
-
-					<button
-						type="button"
-						className="relative z-1 flex min-h-12 min-w-11 touch-manipulation items-center justify-center text-xl transition-colors hover:text-[#3f5057] disabled:text-[#6d7c82]/45"
-						onClick={() => void toggleFavorite()}
-						disabled={!activeEntry || persistenceDisabled || favoriteSaving}
-						aria-label={
-							activeEntry?.favorite
-								? t("presetNavigator.removeFavorite", {
-										name: activeEntry.label,
-									})
-								: t("presetNavigator.addFavorite", {
-										name: activeEntry?.label ?? activePresetNameBase,
-									})
+				<button
+					ref={screenTriggerRef}
+					type="button"
+					className={`focus-visible:outline-cz-light-blue h-16 min-w-0 flex-1 touch-manipulation overflow-hidden rounded-md border-[5px] border-[#0a0a0a] ${palette} shadow-[inset_0_3px_6px_#0005] focus-visible:outline-2`}
+					onPointerDown={(event) =>
+						setOpenedWithTouch(event.pointerType === "touch")
+					}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							setOpenedWithTouch(false);
 						}
-						title={favoriteTooltip}
-						data-hover-info={favoriteTooltip}
-						{...favoriteHoverHandlers}
-					>
-						<span
-							className={activeEntry?.favorite ? "text-[#5d6d74]" : ""}
-							aria-hidden="true"
-						>
-							{activeEntry?.favorite ? "♥" : "♡"}
-						</span>
-					</button>
-
-					<button
-						ref={screenTriggerRef}
-						type="button"
-						className="relative z-1 flex min-h-12 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center px-2 text-center focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#607178]"
-						onPointerDown={(event) =>
-							setOpenedWithTouch(event.pointerType === "touch")
-						}
-						onKeyDown={(event) => {
-							if (event.key === "Enter" || event.key === " ") {
-								setOpenedWithTouch(false);
-							}
+					}}
+					onClick={toggleQuickSelect}
+					aria-haspopup="dialog"
+					aria-expanded={quickSelectOpen}
+					aria-label={t("presetNavigator.openQuickSelect", {
+						name: activePresetName,
+					})}
+					title={quickSelectTooltip}
+					data-hover-info={quickSelectTooltip}
+					{...quickSelectHoverHandlers}
+				>
+					<SynthLcd
+						presetId={activeEntry?.id}
+						idle={{
+							title: program + activePresetNameBase,
+							status: isPresetDirty ? "EDIT" : "",
+							label: activeEntry
+								? (activeEntry.type === "local" ? "USR " : "INT ") +
+									(activeEntry.bankName ?? activeEntry.sourceLabel)
+								: metadata,
+							value: position,
 						}}
-						onClick={toggleQuickSelect}
-						aria-haspopup="dialog"
-						aria-expanded={quickSelectOpen}
-						aria-label={t("presetNavigator.openQuickSelect", {
-							name: activePresetName,
-						})}
-						title={quickSelectTooltip}
-						data-hover-info={quickSelectTooltip}
-						{...quickSelectHoverHandlers}
-					>
-						<span className="w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] text-[1.05rem] leading-[1.05] font-semibold tracking-[0.08em] text-[#54666e] uppercase [text-shadow:0_1px_0_rgba(235,242,245,0.24)]">
-							{activePresetName}
+					/>
+					<span className="sr-only">{activePresetName}</span>
+					<span className="sr-only">{metadata}</span>
+					{activeEntry?.starred && (
+						<span
+							className="sr-only"
+							role="img"
+							aria-label={t("presetNavigator.featuredPreset")}
+						>
+							★
 						</span>
-						<span className="mt-1 w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] text-[0.58rem] leading-none tracking-[0.16em] text-[#6d7c82] uppercase">
-							{metadata}
-						</span>
-					</button>
-
-					<span
-						className={`relative z-1 flex min-h-12 min-w-11 items-center justify-center text-lg ${activeEntry?.starred ? "text-[#5d6d74]" : "text-[#6d7c82]/45"}`}
-						role="img"
-						aria-label={
-							activeEntry?.starred
-								? t("presetNavigator.featuredPreset")
-								: t("presetNavigator.notFeaturedPreset")
-						}
-						title={
-							activeEntry?.starred
-								? t("presetNavigator.featuredPreset")
-								: t("presetNavigator.notFeaturedPreset")
-						}
-					>
-						{activeEntry?.starred ? "★" : "☆"}
-					</span>
-				</div>
-
+					)}
+				</button>
 				<MidiLearnOverlay
 					midiLearnState={nextMidiLearn.midiLearnState}
 					className="rounded-sm"
@@ -326,6 +329,31 @@ export default function PresetNavigator({
 						<ArrowIcon direction="right" />
 					</Button>
 				</MidiLearnOverlay>
+				<button
+					type="button"
+					className="cz-btn-arrow text-cz-cream shrink-0 text-xl"
+					onClick={() => void toggleFavorite()}
+					disabled={!activeEntry || persistenceDisabled || favoriteSaving}
+					aria-label={
+						activeEntry?.favorite
+							? t("presetNavigator.removeFavorite", {
+									name: activeEntry.label,
+								})
+							: t("presetNavigator.addFavorite", {
+									name: activeEntry?.label ?? activePresetNameBase,
+								})
+					}
+					title={favoriteTooltip}
+					data-hover-info={favoriteTooltip}
+					{...favoriteHoverHandlers}
+				>
+					<span
+						className={activeEntry?.favorite ? "text-red-400" : ""}
+						aria-hidden="true"
+					>
+						{activeEntry?.favorite ? "♥" : "♡"}
+					</span>
+				</button>
 
 				<Button
 					type="button"

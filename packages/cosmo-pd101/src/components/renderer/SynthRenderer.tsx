@@ -10,6 +10,7 @@ import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import MiniKeyboardOverlay from "@/components/layout/MiniKeyboardOverlay";
 import SynthInfoBar from "@/components/layout/SynthInfoBar";
 import SynthSidebar from "@/components/layout/SynthSidebar";
+import { LcdProvider } from "@/components/lcd/LcdFeedback";
 import MacroKnobsPanel from "@/components/panels/macro/MacroKnobsPanel";
 import PerformanceView from "@/components/performance/PerformanceView";
 import SynthHeader from "@/components/preset/SynthHeader";
@@ -125,7 +126,7 @@ const SynthRenderer = memo(function SynthRenderer({
 		onResume: runtime.resumeAudio,
 	};
 
-	return (
+	const instrument = (
 		<HoverInfoProvider>
 			<ModMatrixProvider modMatrix={modMatrix} setModMatrix={setModMatrix}>
 				<SynthParamControllerProvider>
@@ -311,6 +312,7 @@ const SynthRenderer = memo(function SynthRenderer({
 			</ModMatrixProvider>
 		</HoverInfoProvider>
 	);
+	return <LcdProvider>{instrument}</LcdProvider>;
 });
 
 type SynthBottomSectionProps = {

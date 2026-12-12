@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useLcd } from "@/components/lcd/LcdFeedback";
 import type { StepEnvData } from "@/lib/synth/bindings/synth";
 import type { EnvKind } from "@/lib/synth/modTargets";
 import StepEnvelopeStepCard from "./StepEnvelopeStepCard";
@@ -42,12 +43,39 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	headerActions,
 	headerRightActions,
 }: StepEnvelopeEditorProps) {
+	const lcd = useLcd();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const commitEnvelope = useCallback(
 		(nextEnv: StepEnvData) => {
-			onChange(normalizeEnvelope(nextEnv));
+			const next = normalizeEnvelope(nextEnv);
+			const index = next.steps.findIndex(
+				(step, i) =>
+					step.rate !== env.steps[i]?.rate ||
+					step.level !== env.steps[i]?.level,
+			);
+			const step = next.steps[index];
+			if (step && lcd) {
+				const rate = String(Math.round(step.rate ?? 0)).padStart(3, "0");
+				lcd.show({
+					title: `LINE ${lineIndex} ${envKind} ENV`,
+					status: `STEP ${String(index + 1).padStart(2, "0")}`,
+					label:
+						"RATE " +
+						rate +
+						"   LEVEL " +
+						String(Math.round(step.level ?? 0)).padStart(3, "0"),
+					value:
+						index === next.stepCount - 1
+							? "END"
+							: index === next.sustainStep
+								? "SUS"
+								: "",
+					highlight: step.rate !== env.steps[index]?.rate ? rate : undefined,
+				});
+			}
+			onChange(next);
 		},
-		[onChange],
+		[onChange, env, lcd, envKind, lineIndex],
 	);
 
 	const {
