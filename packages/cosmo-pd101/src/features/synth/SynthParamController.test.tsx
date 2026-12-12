@@ -11,6 +11,7 @@ import {
 import { useSynthStore } from "./synthStore";
 
 function withController(modMatrix?: { routes: unknown[] }) {
+	// biome-ignore lint/correctness/noComponentHookFactories: Each renderHook call creates its wrapper once outside React rendering.
 	return function Wrapper({ children }: { children: ReactNode }) {
 		return (
 			<ModMatrixProvider

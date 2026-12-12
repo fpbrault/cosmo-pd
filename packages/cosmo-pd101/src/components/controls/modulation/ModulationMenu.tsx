@@ -109,7 +109,7 @@ export default function ModulationMenu({
 						{t("modulation.sectionRoutes")}
 					</div>
 					{routes.length > 0 ? (
-						<div className="max-h-74 min-h-[min-h-74y-2 overflow-y-auto pr-1">
+						<div className="max-h-74 overflow-y-auto pr-1">
 							<AnimatePresence initial={false}>
 								{routes.map((route, idx) => {
 									const meta = MOD_SOURCE_META[route.source];
