@@ -46,7 +46,7 @@
 	},
 	"dependencies": {
 		"@cosmo/cosmo-pd101": "workspace:*",
-		"i18next": "^26.0.6",
+		"i18next": "^27.0.0",
 		"react-i18next": "^17.0.4",
 		"tsdown": "^0.23.0"
 	}
