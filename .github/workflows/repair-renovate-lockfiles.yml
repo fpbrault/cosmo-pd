@@ -1,13 +1,12 @@
 name: Repair Renovate Lockfiles
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  pull_request:
+    paths: ["**/package.json", "**/Cargo.toml"]
 
 permissions:
   actions: write
   contents: write
-  pull-requests: read
 
 concurrency:
   group: renovate-lockfile-repair-${{ github.event.pull_request.number }}
@@ -16,6 +15,7 @@ concurrency:
 jobs:
   repair-lockfiles:
     if: >-
+      github.actor == 'renovate[bot]' &&
       github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'renovate/')
@@ -24,24 +24,41 @@ jobs:
       - name: Check out Renovate branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Identify changed manifests
+        id: manifests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only "$BASE"...HEAD > "$RUNNER_TEMP/manifests"
+          if grep -Eq '(^|/)package\.json$' "$RUNNER_TEMP/manifests"; then
+            echo "bun=true" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '(^|/)Cargo\.toml$' "$RUNNER_TEMP/manifests"; then
+            echo "cargo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.manifests.outputs.bun == 'true'
         with:
           bun-version-file: .bun-version
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Resolve only the Bun lockfile and verify a frozen install
+        if: steps.manifests.outputs.bun == 'true'
+        run: |
+          bun install --lockfile-only --ignore-scripts
+          bun install --frozen-lockfile --ignore-scripts
 
-      - name: Repair Bun lockfile
-        run: bun install --ignore-scripts
-        shell: bash
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.manifests.outputs.cargo == 'true'
 
-      - name: Repair Cargo lockfile
-        run: cargo metadata --format-version 1 > /dev/null
-        shell: bash
+      - name: Resolve Cargo dependencies and verify the lockfile
+        if: steps.manifests.outputs.cargo == 'true'
+        run: |
+          cargo metadata --format-version 1 > /dev/null
+          cargo metadata --locked --format-version 1 > /dev/null
 
       - name: Commit repaired lockfiles
         id: commit
@@ -49,6 +66,7 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           git add -- bun.lock Cargo.lock
+          git diff --cached --quiet -- Cargo.lock || echo "cargo=true" >> "$GITHUB_OUTPUT"
 
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -68,5 +86,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: gh workflow run ci.yml --ref "$BRANCH"
+        run: |
+          gh workflow run ci.yml --ref "$BRANCH"
+          if [[ "${{ steps.commit.outputs.cargo }}" == true ]]; then
+            gh workflow run build-wasm.yml --ref "$BRANCH"
+          fi
         shell: bash
