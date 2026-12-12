@@ -71,11 +71,40 @@
 			"matchUpdateTypes": ["digest", "patch", "minor", "major"],
 			"groupName": "rust-wasm-bindgen monorepo",
 			"groupSlug": "rust-wasm-bindgen"
+		},
+		{
+			"description": "Keep binding migrations separate while Specta rc.29 lacks serde_json",
+			"matchManagers": ["cargo"],
+			"matchPackageNames": ["specta", "specta-serde", "specta-typescript"],
+			"groupName": "Specta bindings",
+			"dependencyDashboardApproval": true,
+			"automerge": false
+		},
+		{
+			"description": "Require Playwright Chromium support before moving browser runners",
+			"matchManagers": ["github-actions"],
+			"matchPackageNames": ["ubuntu"],
+			"matchUpdateTypes": ["major"],
+			"dependencyDashboardApproval": true
+		},
+		{
+			"description": "Match the clap-sys types used by Truce export macros",
+			"matchManagers": ["cargo"],
+			"matchPackageNames": ["clap-sys"],
+			"matchUpdateTypes": ["minor", "major"],
+			"groupName": "CLAP ABI",
+			"dependencyDashboardApproval": true
 		}
 	],
 	"lockFileMaintenance": {
 		"enabled": true,
 		"schedule": ["before 4am on Monday"]
 	},
-	"gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"]
+	"gitIgnoredAuthors": [
+		"41898282+github-actions[bot]@users.noreply.github.com"
+	],
+	"rebaseWhen": "behind-base-branch",
+	"vulnerabilityAlerts": {
+		"dependencyDashboardApproval": false
+	}
 }
