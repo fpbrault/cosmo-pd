@@ -3,6 +3,29 @@ import { describe, expect, it } from "vitest";
 import KnobView from "./KnobView";
 
 describe("KnobView", () => {
+	it.each(["default", "accent", "muted", "light", "dark"] as const)(
+		"uses the graphite face and ivory pointer for %s",
+		(variant) => {
+			const { container } = render(
+				<KnobView
+					normalizedValue={0.5}
+					variant={variant}
+					colorOverride="#ff0000"
+				/>,
+			);
+			expect(container.querySelector("linearGradient stop")).toHaveAttribute(
+				"stop-color",
+				"#424245",
+			);
+			expect(container.querySelector("g line")).toHaveAttribute(
+				"stroke",
+				"#fff9eb",
+			);
+			expect(
+				container.querySelector('path[stroke="var(--knob-value-color)"]'),
+			).toBeInTheDocument();
+		},
+	);
 	it("renders thin track by default and thicker track on hover", () => {
 		const { container, rerender } = render(
 			<KnobView normalizedValue={0.5} hovered={false} />,
@@ -14,7 +37,7 @@ describe("KnobView", () => {
 		expect(track).toHaveAttribute("stroke-width", "2");
 
 		rerender(<KnobView normalizedValue={0.5} hovered={true} />);
-		expect(track).toHaveAttribute("stroke-width", "5");
+		expect(track).toHaveAttribute("stroke-width", "3");
 	});
 
 	it("renders modulation trail as smooth arc segments", () => {
