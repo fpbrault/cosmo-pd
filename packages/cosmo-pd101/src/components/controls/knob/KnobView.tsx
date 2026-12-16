@@ -22,7 +22,7 @@ export interface KnobViewProps {
 	/** Normalized position of the modulated value; renders animated mod dot when set. */
 	modulatedNorm?: number;
 	variant?: KnobVariant;
-	/** Escape-hatch raw CSS color; overrides the variant’s arc color. */
+	/** Escape-hatch raw CSS color; sets the arc color and the accent variant’s face. */
 	colorOverride?: string;
 	/** Pixel width and height of the rendered knob. */
 	size?: number;
@@ -150,6 +150,13 @@ export default function KnobView({
 
 	// Calculate knob body dimensions - centered at arc center (cx, cy)
 	const knobBodyRadius = radius - 2;
+	const accent = variant === "accent";
+	const faceTop = accent
+		? "color-mix(in srgb, var(--knob-value-color) 92%, white)"
+		: "#424245";
+	const faceBottom = accent
+		? "color-mix(in srgb, var(--knob-value-color) 74%, black)"
+		: "#242426";
 	const midiLearnRingColor =
 		midiLearnState === "mapped"
 			? "rgba(192, 132, 252, 0.96)"
@@ -199,8 +206,8 @@ export default function KnobView({
 						x2="0%"
 						y2="100%"
 					>
-						<stop offset="0%" stopColor="#424245" />
-						<stop offset="100%" stopColor="#242426" />
+						<stop offset="0%" stopColor={faceTop} />
+						<stop offset="100%" stopColor={faceBottom} />
 					</linearGradient>
 					<linearGradient
 						id={`knob-bevel-${_uid}`}
@@ -209,8 +216,18 @@ export default function KnobView({
 						y1="0%"
 						y2="100%"
 					>
-						<stop offset="0%" stopColor="#88888b" />
-						<stop offset="55%" stopColor="#404043" />
+						<stop
+							offset="0%"
+							stopColor={
+								accent
+									? "color-mix(in srgb, var(--knob-value-color) 62%, white)"
+									: "#88888b"
+							}
+						/>
+						<stop
+							offset="55%"
+							stopColor={accent ? "var(--knob-value-color)" : "#404043"}
+						/>
 						<stop offset="100%" stopColor="#19191b" />
 					</linearGradient>
 				</defs>
