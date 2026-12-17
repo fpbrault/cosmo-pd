@@ -75,8 +75,8 @@ async function expectAddRouteForDestination(
 test.describe("Mod matrix plugin bridge", () => {
 	test("adding a mod route should invoke setModMatrix", async ({ page }) => {
 		await expectAddRouteForDestination(page, {
-			controlName: /^main volume$/i,
-			dialogName: /modulation for main volume/i,
+			controlName: /^master volume$/i,
+			dialogName: /modulation for master volume/i,
 			expectedDestination: "volume",
 		});
 	});

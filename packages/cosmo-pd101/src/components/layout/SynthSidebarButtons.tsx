@@ -4,30 +4,12 @@ import CzTabButton from "@/components/primitives/CzTabButton";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 export default memo(function SynthSidebarButtons() {
 	const { t } = useTranslation("synth");
-	const globalOpen = useSynthUiStore((s) => s.globalPanelOpen);
-	const global = useSynthUiStore((s) => s.setGlobalPanelOpen);
 	const midi = useSynthUiStore((s) => s.midiLearnOpen);
 	const learn = useSynthUiStore((s) => s.setMidiLearnOpen);
 	const mode = useSynthUiStore((s) => s.mainPanelMode);
 	const select = useSynthUiStore((s) => s.setMainPanelMode);
 	return (
-		<div className="mx-auto mt-2 flex gap-1">
-			<CzTabButton
-				active={globalOpen}
-				color="grey"
-				topLabel={t("sidebar.global")}
-				bottomLabel=""
-				tooltip={t("tooltips.sidebar.global")}
-				onClick={() => global(true)}
-			/>
-			<CzTabButton
-				active={midi}
-				color="red"
-				topLabel={t("sidebar.midi")}
-				bottomLabel={t("sidebar.learn")}
-				tooltip={t("tooltips.sidebar.midiLearn")}
-				onClick={() => learn(!midi)}
-			/>
+		<div className="mx-auto mb-6 flex gap-1">
 			<CzTabButton
 				active={mode === "phase"}
 				color="red"
@@ -51,6 +33,14 @@ export default memo(function SynthSidebarButtons() {
 				bottomLabel=""
 				tooltip={t("topBar.fxTooltip")}
 				onClick={() => select(mode === "fx" ? "phase" : "fx")}
+			/>
+			<CzTabButton
+				active={midi}
+				color="grey"
+				topLabel={t("sidebar.midi")}
+				bottomLabel={t("sidebar.learn")}
+				tooltip={t("tooltips.sidebar.midiLearn")}
+				onClick={() => learn(!midi)}
 			/>
 		</div>
 	);

@@ -190,7 +190,6 @@ type SynthState = {
 
 	windowType: WindowType;
 	volume: number;
-	czDacEnabled: boolean;
 
 	line1Level: number;
 	/** Shared OCT knob — sets octave for both lines. */
@@ -290,7 +289,6 @@ type SynthActions = {
 
 	setWindowType: (v: WindowType) => void;
 	setVolume: (v: number) => void;
-	setCzDacEnabled: (v: boolean) => void;
 
 	setLine1Level: (v: number) => void;
 	setLineOctave: (v: number) => void;
@@ -414,7 +412,6 @@ const DEFAULT_STATE: SynthState = {
 
 	windowType: "off",
 	volume: requireEngineParamDefault("volume"),
-	czDacEnabled: false,
 
 	line1Level: requireEngineParamDefault("line1Level"),
 	lineOctave: 0,
@@ -530,7 +527,6 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 
 		setWindowType: (v) => setEditedState({ windowType: v }),
 		setVolume: (v) => setEditedState({ volume: v }),
-		setCzDacEnabled: (v) => setEditedState({ czDacEnabled: v }),
 
 		setLine1Level: (v) => setEditedState({ line1Level: v }),
 		setLineOctave: (v) =>
@@ -793,7 +789,6 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				},
 				frequency: 220,
 				volume: s.volume,
-				czDacEnabled: s.czDacEnabled,
 				tempoBpm: s.tempoBpm,
 				polyMode: s.polyMode,
 				legato: s.legato,
@@ -860,7 +855,6 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				...state,
 				params: {
 					...state.params,
-					czDacEnabled: undefined,
 				},
 			};
 		},
@@ -983,7 +977,6 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				return;
 			}
 			const p = preset.params;
-			const currentCzDacEnabled = get().czDacEnabled;
 			const safe = (v: unknown, fallback: number) =>
 				typeof v === "number" && !Number.isNaN(v) ? v : fallback;
 
@@ -1015,7 +1008,6 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				algoBlendB: safe(p.line2?.algoBlend, 0),
 				windowType: (p.line1?.window as WindowType) ?? "off",
 				volume: safe(p.volume, requireEngineParamDefault("volume")),
-				czDacEnabled: currentCzDacEnabled,
 				line1Level: safe(p.line1?.dcaBase, 1),
 				line2Level: safe(p.line2?.dcaBase, 1),
 				lineOctave: safe(p.line1?.octave, 0),

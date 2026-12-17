@@ -124,7 +124,7 @@ declare interface InitOutput {
     readonly czsynthprocessor_new: (a: number) => number;
     readonly czsynthprocessor_noteOff: (a: number, b: number) => void;
     readonly czsynthprocessor_noteOn: (a: number, b: number, c: number, d: number) => void;
-    readonly czsynthprocessor_process: (a: number, b: number, c: number, d: number) => void;
+    readonly czsynthprocessor_process: (a: number, b: number, c: number, d: any) => void;
     readonly czsynthprocessor_resetAudioState: (a: number) => void;
     readonly czsynthprocessor_setAftertouch: (a: number, b: number) => void;
     readonly czsynthprocessor_setFxSlotType: (a: number, b: number, c: number, d: number) => number;
@@ -136,10 +136,26 @@ declare interface InitOutput {
     readonly czsynthprocessor_setSustain: (a: number, b: number) => void;
     readonly czsynthprocessor_setVoiceLimit: (a: number, b: number) => void;
     readonly engineBuildProfile: (a: number) => void;
+    readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export3: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
+    readonly __wbindgen_start: () => void;
+}
+
+declare type SyncInitInput = BufferSource | WebAssembly.Module;
+
+declare namespace wasm_bindgen {
+    /**
+     * Instantiates the given `module`, which can either be bytes or
+     * a precompiled `WebAssembly.Module`.
+     *
+     * @param {{ module: SyncInitInput }} module - Passing `SyncInitInput` directly is deprecated.
+     *
+     * @returns {InitOutput}
+     */
+    export function initSync(module: { module: SyncInitInput } | SyncInitInput): InitOutput;
 }
 
 /**

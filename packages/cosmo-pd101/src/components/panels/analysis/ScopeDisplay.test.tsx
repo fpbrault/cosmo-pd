@@ -106,8 +106,8 @@ describe("ScopeMiniDisplay", () => {
 	it("uses automatic waveform locking without a manual trigger control", () => {
 		renderWithScope(<ScopeMiniDisplay />);
 
-		expect(screen.getByText("Cycles")).toBeInTheDocument();
-		expect(screen.getByText("Zoom")).toBeInTheDocument();
+		expect(screen.queryByText("Cycles")).not.toBeInTheDocument();
+		expect(screen.queryByText("Zoom")).not.toBeInTheDocument();
 		expect(screen.queryByText("Trig")).not.toBeInTheDocument();
 	});
 

@@ -12,7 +12,8 @@ export default function MasterVolumeControl() {
 				size={64}
 				onChange={setVolume}
 				color="white"
-				label="Main Volume"
+				label="Master Volume"
+				labelClassName="max-w-none! tracking-[0.14em]!"
 				modDestination="volume"
 			/>
 		</div>

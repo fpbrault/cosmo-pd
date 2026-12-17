@@ -577,7 +577,6 @@ export type SynthParams = {
 	frequency: number | null,
 	tempoBpm?: number | null,
 	volume: number | null,
-	czDacEnabled?: boolean,
 	polyMode: PolyMode,
 	legato: boolean,
 	portamento: PortamentoParams,
@@ -5853,7 +5852,6 @@ export const DEFAULT_SYNTH_PARAMS_V1: SynthParams = {
   "frequency": 220.0,
   "tempoBpm": 120.0,
   "volume": 1.0,
-  "czDacEnabled": false,
   "polyMode": "poly8",
   "legato": false,
   "portamento": {

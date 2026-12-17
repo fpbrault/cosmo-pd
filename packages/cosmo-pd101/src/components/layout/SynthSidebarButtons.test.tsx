@@ -3,9 +3,12 @@ import { expect, it } from "vitest";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import SynthSidebarButtons from "./SynthSidebarButtons";
 
-it("provides five sidebar keys including all three advanced views", () => {
+it("provides four sidebar keys including all three advanced views", () => {
 	render(<SynthSidebarButtons />);
-	expect(screen.getAllByRole("button")).toHaveLength(5);
+	expect(screen.getAllByRole("button")).toHaveLength(4);
+	expect(screen.getAllByRole("button").at(-1)).toBe(
+		screen.getByRole("button", { name: /midi/i }),
+	);
 	for (const [name, mode] of [
 		[/^fx$/i, "fx"],
 		[/^mod$/i, "mod"],
@@ -16,6 +19,5 @@ it("provides five sidebar keys including all three advanced views", () => {
 	}
 	fireEvent.click(screen.getByRole("button", { name: /midi/i }));
 	expect(useSynthUiStore.getState().midiLearnOpen).toBe(true);
-	fireEvent.click(screen.getByRole("button", { name: /global/i }));
-	expect(useSynthUiStore.getState().globalPanelOpen).toBe(true);
+	expect(screen.queryByRole("button", { name: /global/i })).toBeNull();
 });

@@ -356,7 +356,6 @@ const DEFAULT_FULL_PARAMS: FullParamsBlob = {
 	frequency: 440,
 	polyMode: "poly8",
 	legato: false,
-	czDacEnabled: false,
 	tempoBpm: 120,
 	velocityCurve: 64,
 	pitchBendRange: 2,

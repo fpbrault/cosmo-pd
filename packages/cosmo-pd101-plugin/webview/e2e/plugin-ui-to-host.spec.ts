@@ -6,10 +6,10 @@ import {
 } from "./helpers/pluginBridge";
 
 async function revealMainVolumeValueBubble(page: Page) {
-	const knob = page.getByRole("spinbutton", { name: "Main Volume" });
+	const knob = page.getByRole("spinbutton", { name: "Master Volume" });
 	await expect(knob).toBeVisible();
 	await knob.hover();
-	return page.getByRole("button", { name: "Main Volume value" });
+	return page.getByRole("button", { name: "Master Volume value" });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -73,7 +73,9 @@ test.describe("UI to host outbound messages", () => {
 		await expect(displayButton).toBeVisible();
 		await displayButton.dblclick();
 
-		const editInput = page.getByRole("textbox", { name: "Main Volume value" });
+		const editInput = page.getByRole("textbox", {
+			name: "Master Volume value",
+		});
 		await expect(editInput).toBeVisible();
 		await editInput.fill("0.5");
 		await editInput.press("Enter");

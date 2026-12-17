@@ -1,9 +1,10 @@
 import { memo } from "react";
 import { ScopeMiniDisplay } from "@/components/panels/analysis/ScopeDisplay";
-
 import MidiLearnPanel from "@/components/panels/midi/MidiLearnPanel";
-import PresetVoiceSettingsPanel from "@/components/panels/voice/PresetVoiceSettingsPanel";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
+import PerformanceRoutingSection from "../performance/PerformanceRoutingSection";
+import PerformanceVoiceSection from "../performance/PerformanceVoiceSection";
+import SimpleSectionHeader from "../performance/SimpleSectionHeader";
 import SynthSidebarButtons from "./SynthSidebarButtons";
 
 export default memo(function SynthSidebar() {
@@ -12,15 +13,29 @@ export default memo(function SynthSidebar() {
 	return (
 		<aside className="flex h-full min-h-0 flex-col overflow-hidden">
 			<div className="min-w-full">
-				<div className="relative h-72 overflow-hidden">
-					<div className="absolute inset-0 p-3">
+				<div className="relative h-60 overflow-hidden">
+					<div className="absolute inset-0 px-3 pt-3 pb-2">
 						<ScopeMiniDisplay />
 					</div>
 				</div>
 			</div>
 			<SynthSidebarButtons />
 			<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-				{midiLearnOpen ? <MidiLearnPanel /> : <PresetVoiceSettingsPanel />}
+				{midiLearnOpen ? (
+					<MidiLearnPanel />
+				) : (
+					<div className="bg-cz-surface flex min-h-0 flex-1 flex-col rounded-xl p-2">
+						<SimpleSectionHeader className="text-[0.5rem]">
+							VOICE
+						</SimpleSectionHeader>
+						<div className="flex min-h-0 flex-1 items-center">
+							<div className="divide-cz-border flex h-40 max-h-full w-full justify-center divide-x">
+								<PerformanceRoutingSection embedded />
+								<PerformanceVoiceSection embedded />
+							</div>
+						</div>
+					</div>
+				)}
 			</div>
 		</aside>
 	);

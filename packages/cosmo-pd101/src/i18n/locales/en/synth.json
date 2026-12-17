@@ -37,8 +37,6 @@
 		"midi": "MIDI",
 		"learn": "Learn",
 		"modTarget": "MOD+",
-		"vintageTop": "Vint",
-		"vintageBottom": "age",
 		"fxPrefix": "FX"
 	},
 	"common": {
@@ -942,7 +940,6 @@
 			"global": "Open global tempo and voice-allocation settings.",
 			"midiLearn": "Open MIDI learn bindings and assign hardware controls.",
 			"modTarget": "Enter modulation-target mode, then choose a destination control.",
-			"vintage": "Toggle the vintage DAC coloration.",
 			"effectSlotName": "effect slot {{slot}}",
 			"effectSlot": "Toggle {{effect}}; long-press to open its FX editor."
 		},
