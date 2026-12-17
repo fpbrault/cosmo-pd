@@ -209,9 +209,31 @@ test.describe("Simple workspace", () => {
 		const editor = page.getByRole("dialog", { name: /^edit /i });
 		await expect(editor).toBeVisible();
 		await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
-		await expect(settingsButton).toHaveClass(/text-cz-light-blue/);
+		const picker = slots
+			.getByRole("button", { name: /change effect type/i })
+			.first();
+		const knob = slots.getByRole("spinbutton").first();
+		const [left, right, dial, bottom] = await Promise.all(
+			[power, settingsButton, knob, picker].map((control) =>
+				control.boundingBox(),
+			),
+		);
+		if (!left || !right || !dial || !bottom)
+			throw new Error("Missing FX control");
+		expect(left.x).toBeLessThan(right.x);
+		expect(left.y).toBeCloseTo(right.y, 0);
+		expect(right.y).toBeLessThan(dial.y);
+		expect(dial.y + dial.height / 2).toBeLessThan(bottom.y);
+		expect(bottom.width).toBeGreaterThan(left.width + right.width);
 		await settingsButton.click();
 		await expect(editor).toBeHidden();
+		await picker.click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Delay", exact: true })
+			.click();
+		await expect(picker).toContainText("Delay");
+		await expect(power).toHaveAttribute("aria-checked", "false");
 		await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
 		await settingsButton.click();
 		await expect(editor).toBeVisible();
