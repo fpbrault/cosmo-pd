@@ -21,6 +21,9 @@ import PerformanceEffectEditor from "./PerformanceEffectEditor";
 import PerformanceEffectSlotShell from "./PerformanceEffectSlotShell";
 import PerformanceEmptyEffectSlot from "./PerformanceEmptyEffectSlot";
 
+const iconSurface =
+	"relative grid size-7 place-items-center rounded group-hover/fx:bg-white/10 group-active/fx:bg-white/20 group-focus-visible/fx:ring-1 group-focus-visible/fx:ring-cz-cream";
+
 function getQuickControl(type: FxSlotType): FxControlV1 | null {
 	const definition = FX_DEFINITIONS_V1.find((entry) => entry.slotType === type);
 	if (!definition) return null;
@@ -81,30 +84,24 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-0 size-full overflow-visible"
 				>
-					<rect
-						width="100%"
-						height="100%"
-						rx="7"
-						fill={color}
-						fillOpacity=".08"
-						stroke={color}
-						strokeWidth="1.5"
-					/>
+					<rect width="100%" height="100%" fill={color} fillOpacity=".08" />
 				</svg>
 			)}
-			<div className="relative flex h-11 w-full shrink-0 justify-between">
+			<div className="relative z-10 flex h-11 w-full shrink-0 justify-between">
 				<button
 					type="button"
 					role="switch"
 					aria-checked={enabled}
 					aria-label={`${enabled ? "Bypass" : "Enable"} ${effectLabel}`}
 					onClick={() => setFxSlotEnabled(slot, !enabled)}
-					className="btn btn-square btn-ghost text-cz-cream/40 size-11 min-h-0 p-0"
+					className="group/fx text-cz-cream/40 flex size-11 cursor-pointer justify-start pl-0.5 focus-visible:outline-none"
 				>
-					<MdPowerSettingsNew
-						className="size-5"
-						color={enabled ? color : undefined}
-					/>
+					<span className={iconSurface}>
+						<MdPowerSettingsNew
+							className="size-5"
+							color={enabled ? color : undefined}
+						/>
+					</span>
 				</button>
 				<button
 					ref={settingsRef}
@@ -113,22 +110,22 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 					aria-haspopup="dialog"
 					aria-expanded={settingsOpen}
 					onClick={() => setSettingsOpen((current) => !current)}
-					className="btn btn-ghost btn-square size-11 min-h-0 p-0"
+					className="group/fx flex size-11 cursor-pointer justify-end pr-0.5 focus-visible:outline-none"
 				>
-					<span className="relative grid size-7 place-items-center rounded border border-white/15 bg-black/25">
+					<span className={iconSurface}>
 						{settingsOpen && (
 							<svg aria-hidden="true" className="absolute size-full">
 								<rect width="100%" height="100%" rx="4" fill={color} />
 							</svg>
 						)}
 						<MdTune
-							className={`relative size-4 ${settingsOpen ? "text-black" : "text-cz-cream/80"}`}
+							className={`relative size-5 ${settingsOpen ? "text-black" : "text-cz-cream/80"}`}
 						/>
 					</span>
 				</button>
 			</div>
 			<div
-				className={`grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
+				className={`relative bottom-2.5 grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
 			>
 				{quickControl ? (
 					<ControlKnob
@@ -140,7 +137,7 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 						min={quickControl.min ?? 0}
 						max={quickControl.max ?? 1}
 						defaultValue={quickControl.defaultF32 ?? undefined}
-						size={86}
+						size={96}
 						labelClassName="hidden"
 						color={color}
 						modDestination={
@@ -164,7 +161,7 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 				aria-expanded={pickerOpen}
 				aria-label={t("fxSlot.changeTypeAria", { label: effectLabel })}
 				onClick={() => setPickerOpen((open) => !open)}
-				className="relative flex h-11 w-full shrink-0 items-center"
+				className="relative flex h-11 w-full shrink-0 items-center px-1.5"
 			>
 				<span className="text-cz-cream flex min-h-8 w-full items-center justify-between gap-0.5 rounded border border-white/10 bg-black/35 px-1 font-mono text-[0.6rem] leading-tight font-bold uppercase hover:border-white/30">
 					<FxIcon type={config.type} />
