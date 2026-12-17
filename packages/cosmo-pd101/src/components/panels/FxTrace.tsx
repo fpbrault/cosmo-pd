@@ -3,6 +3,7 @@ import { useSynthStore } from "@/features/synth/synthStore";
 import CompressorDisplay from "./CompressorDisplay";
 import { FX_UI_META } from "./drawer-modules/fxSlotModuleConfig";
 import { trace } from "./fxTracePoints";
+import { useFxTraceParams } from "./useFxTraceParams";
 
 export default function FxTrace({
 	slot,
@@ -16,9 +17,10 @@ export default function FxTrace({
 	const bpm = useSynthStore((s) => s.tempoBpm);
 	const tempo =
 		transport.available && transport.tempo > 0 ? transport.tempo : bpm;
+	const params = useFxTraceParams(fx, tempo);
 	if (fx.type === "empty") return null;
 	if (fx.type === "compressor")
-		return <CompressorDisplay compact={compact} params={fx.params} />;
+		return <CompressorDisplay compact={compact} params={params} />;
 	return (
 		<div
 			className={
@@ -54,7 +56,7 @@ export default function FxTrace({
 							key={offset}
 							vectorEffect="non-scaling-stroke"
 							strokeWidth="1.7"
-							points={trace(fx.type, fx.params, tempo, offset)}
+							points={trace(fx.type, params, tempo, offset)}
 						/>
 					))}
 				</svg>

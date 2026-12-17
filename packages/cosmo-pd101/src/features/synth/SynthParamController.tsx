@@ -130,7 +130,7 @@ type SynthParamController = {
 		key: ModTargetKey,
 		context?: ModTargetContext,
 	) => boolean;
-	registerLiveModSourcesConsumer: () => () => void;
+	registerLiveModSourcesConsumer: (onUpdate?: () => void) => () => void;
 	registerLiveVoiceStatesConsumer: () => () => void;
 	getLiveSources: () => LiveModSources;
 	getLiveVoiceStates: () => LiveVoiceStates;
@@ -174,9 +174,7 @@ export function SynthParamControllerProvider({
 		useState(0);
 	const [liveVoiceStatesConsumerCount, setLiveVoiceStatesConsumerCount] =
 		useState(0);
-	const [liveSources, setLiveSources] = useState<LiveModSources>(
-		EMPTY_RUNTIME_MOD_SOURCES,
-	);
+	const sourceListeners = useRef(new Set<() => void>());
 	const [liveVoiceStates, setLiveVoiceStates] = useState<LiveVoiceStates>(
 		EMPTY_RUNTIME_VOICE_STATES,
 	);
@@ -199,10 +197,6 @@ export function SynthParamControllerProvider({
 		}
 		return next;
 	}, [modRoutes]);
-
-	useEffect(() => {
-		liveSourcesRef.current = liveSources;
-	}, [liveSources]);
 
 	useEffect(() => {
 		liveVoiceStatesRef.current = liveVoiceStates;
@@ -228,7 +222,7 @@ export function SynthParamControllerProvider({
 
 	useEffect(() => {
 		if (liveModSourcesConsumerCount < 1) {
-			setLiveSources(EMPTY_RUNTIME_MOD_SOURCES);
+			liveSourcesRef.current = EMPTY_RUNTIME_MOD_SOURCES;
 			return;
 		}
 
@@ -239,7 +233,7 @@ export function SynthParamControllerProvider({
 				return;
 			}
 
-			setLiveSources({
+			liveSourcesRef.current = {
 				pitchBend: Number.isFinite(detail.pitchBend) ? detail.pitchBend : 0,
 				lfo1: Number.isFinite(detail.lfo1) ? detail.lfo1 : 0,
 				lfo2: Number.isFinite(detail.lfo2) ? detail.lfo2 : 0,
@@ -252,7 +246,8 @@ export function SynthParamControllerProvider({
 				macro2: Number.isFinite(detail.macro2) ? detail.macro2 : 0,
 				macro3: Number.isFinite(detail.macro3) ? detail.macro3 : 0,
 				macro4: Number.isFinite(detail.macro4) ? detail.macro4 : 0,
-			});
+			};
+			for (const notify of sourceListeners.current) notify();
 		};
 
 		window.addEventListener("cz-runtime-mod-sources", onRuntimeModSources);
@@ -369,17 +364,22 @@ export function SynthParamControllerProvider({
 	const getLiveSources = useCallback(() => liveSourcesRef.current, []);
 	const getLiveVoiceStates = useCallback(() => liveVoiceStatesRef.current, []);
 
-	const registerLiveModSourcesConsumer = useCallback(() => {
-		let released = false;
-		setLiveModSourcesConsumerCount((count) => count + 1);
-		return () => {
-			if (released) {
-				return;
-			}
-			released = true;
-			setLiveModSourcesConsumerCount((count) => Math.max(0, count - 1));
-		};
-	}, []);
+	const registerLiveModSourcesConsumer = useCallback(
+		(onUpdate?: () => void) => {
+			if (onUpdate) sourceListeners.current.add(onUpdate);
+			let released = false;
+			setLiveModSourcesConsumerCount((count) => count + 1);
+			return () => {
+				if (released) {
+					return;
+				}
+				released = true;
+				if (onUpdate) sourceListeners.current.delete(onUpdate);
+				setLiveModSourcesConsumerCount((count) => Math.max(0, count - 1));
+			};
+		},
+		[],
+	);
 
 	const registerLiveVoiceStatesConsumer = useCallback(() => {
 		let released = false;

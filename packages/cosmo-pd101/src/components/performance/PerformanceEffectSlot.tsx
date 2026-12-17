@@ -8,6 +8,7 @@ import {
 	type FxSlotType,
 	type ModDestination,
 } from "@/lib/synth/bindings/synth";
+import { normalizeFxParamKey } from "@/lib/synth/fxSlotSanitizer";
 import FxTrace from "../panels/FxTrace";
 
 function getQuickControl(type: FxSlotType): FxControlV1 | null {
@@ -36,24 +37,27 @@ export default function PerformanceEffectSlot({
 			</div>
 		);
 	const params = config.params as Record<string, unknown>;
+	const key = normalizeFxParamKey(config.type, quickControl.id);
 	const quickValue = Number(
-		params[quickControl.id] ?? quickControl.defaultF32 ?? quickControl.min ?? 0,
+		params[key] ?? quickControl.defaultF32 ?? quickControl.min ?? 0,
 	);
 	return (
 		<ControlKnob
 			label={quickControl.label}
 			labelClassName="hidden"
 			value={Number.isFinite(quickValue) ? quickValue : 0}
-			onChange={(value) => setFxSlotParams(slot, { [quickControl.id]: value })}
+			onChange={(value) => setFxSlotParams(slot, { [key]: value })}
 			min={quickControl.min ?? 0}
 			max={quickControl.max ?? 1}
 			defaultValue={quickControl.defaultF32 ?? undefined}
 			size={96}
 			color={FX_UI_META[config.type].color}
 			modDestination={
-				(quickControl.modDestinationKey ?? undefined) as
-					| ModDestination
-					| undefined
+				config.type === "phaseMod"
+					? undefined
+					: ((quickControl.modDestinationKey ?? undefined) as
+							| ModDestination
+							| undefined)
 			}
 			valueVisibility="hover"
 			valueFormatter={(value) =>

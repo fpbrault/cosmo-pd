@@ -36,6 +36,19 @@ vi.mock("@/components/controls/ControlKnob", () => ({
 }));
 
 describe("Simple FX", () => {
+	it("writes the same phase modulation amount as the editor", () => {
+		fxSlots = [createDefaultFxSlotConfig("phaseMod")];
+		render(
+			<FxSlotFrame
+				layout="simple"
+				slot={0}
+				selected={null}
+				onSelect={vi.fn()}
+			/>,
+		);
+		fireEvent.click(screen.getByText("Quick control"));
+		expect(setFxSlotParams).toHaveBeenCalledWith(0, { amount: 0.75 });
+	});
 	it("keeps bypass, quick controls and editing separate from the type picker", () => {
 		fxSlots = [createDefaultFxSlotConfig("delay")];
 		const onSelect = vi.fn();
