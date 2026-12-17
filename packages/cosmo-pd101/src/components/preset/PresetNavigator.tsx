@@ -14,6 +14,7 @@ import PresetQuickSelect from "./PresetQuickSelect";
 import PresetSaveAsDialog from "./PresetSaveAsDialog";
 
 export type PresetNavigatorProps = {
+	filterLabel?: string;
 	navigationIds?: string[];
 	presetCount: number;
 	entries: PresetEntry[];
@@ -24,7 +25,7 @@ export type PresetNavigatorProps = {
 	persistenceDisabled: boolean;
 	onStepPreset: (direction: -1 | 1) => void;
 	onActivatePreset: (entryId: string) => Promise<void>;
-	onNavigationEntriesChange: (entryIds: string[]) => void;
+	onNavigationEntriesChange: (entryIds: string[], filterLabel?: string) => void;
 	onSetPresetFavorite: (id: string, favorite: boolean) => Promise<void>;
 	onSavePreset: (name: string) => Promise<void>;
 	onSavePresetAs: (name: string) => Promise<void>;
@@ -46,6 +47,7 @@ function ArrowIcon({ direction }: { direction: "left" | "right" }) {
 }
 
 export default function PresetNavigator({
+	filterLabel,
 	navigationIds,
 	presetCount,
 	entries,
@@ -283,12 +285,12 @@ export default function PresetNavigator({
 					<SynthLcd
 						presetId={activeEntry?.id}
 						idle={{
-							title: program + activePresetNameBase,
+							title:
+								(activeEntry?.starred ? "★ " : "") +
+								program +
+								activePresetNameBase,
 							status: isPresetDirty ? "EDIT" : "",
-							label: activeEntry
-								? (activeEntry.type === "local" ? "USR " : "INT ") +
-									(activeEntry.bankName ?? activeEntry.sourceLabel)
-								: metadata,
+							label: filterLabel || metadata,
 							value: position,
 						}}
 					/>

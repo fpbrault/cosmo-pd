@@ -24,6 +24,7 @@ export default function SynthHeader({
 		allPresetEntries,
 		libraryStatus,
 		navigationEntryIds,
+		navigationFilter,
 		activePresetId,
 		activePresetNameBase,
 		activePresetName,
@@ -58,6 +59,7 @@ export default function SynthHeader({
 			</div>
 
 			<PresetNavigator
+				filterLabel={navigationFilter}
 				navigationIds={navigationEntryIds}
 				presetCount={navigationEntryIds.length}
 				entries={allPresetEntries}

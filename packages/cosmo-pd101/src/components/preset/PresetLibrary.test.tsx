@@ -132,15 +132,32 @@ describe("PresetLibrary", () => {
 		const { rerender } = render(<PresetLibrary {...props} />);
 
 		expect(props.onNavigationEntriesChange).toHaveBeenCalledTimes(1);
-		expect(props.onNavigationEntriesChange).toHaveBeenLastCalledWith([
-			"builtin-factory-bass",
-			"library-1",
-			"local-keys",
-		]);
+		expect(props.onNavigationEntriesChange).toHaveBeenLastCalledWith(
+			["builtin-factory-bass", "library-1", "local-keys"],
+			"",
+		);
 
 		rerender(<PresetLibrary {...props} />);
 
 		expect(props.onNavigationEntriesChange).toHaveBeenCalledTimes(1);
+	});
+
+	it("updates the filter label even when the matching presets stay the same", () => {
+		const onNavigationEntriesChange = vi.fn();
+		render(
+			<PresetLibrary
+				{...createProps()}
+				onNavigationEntriesChange={onNavigationEntriesChange}
+			/>,
+		);
+		const search = screen.getByPlaceholderText("Search presets");
+		for (const value of ["bold factory", "Factory Bass"]) {
+			fireEvent.change(search, { target: { value } });
+			expect(onNavigationEntriesChange).toHaveBeenLastCalledWith(
+				["builtin-factory-bass"],
+				value,
+			);
+		}
 	});
 
 	it("matches preset descriptions in search", () => {

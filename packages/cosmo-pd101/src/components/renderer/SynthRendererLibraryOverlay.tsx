@@ -23,7 +23,7 @@ function downloadPresetFile(file: ExportedPresetFile) {
 
 type SynthRendererLibraryOverlayProps = {
 	isOpen: boolean;
-	onNavigationEntriesChange: (entryIds: string[]) => void;
+	onNavigationEntriesChange: (entryIds: string[], filterLabel?: string) => void;
 	onClose: () => void;
 };
 

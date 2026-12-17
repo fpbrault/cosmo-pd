@@ -29,6 +29,7 @@ export interface PresetManagerController {
 	allPresetEntries: PresetEntry[];
 	libraryStatus: PresetLibraryStatus;
 	navigationEntryIds: PresetEntryId[];
+	navigationFilter?: string;
 	activePresetId: string | null;
 	activePresetNameBase: string;
 	activePresetName: string;
@@ -38,7 +39,10 @@ export interface PresetManagerController {
 		options?: { stateSync?: PresetStateSync },
 	) => void;
 	activatePreset: (ref: PresetRef) => Promise<void>;
-	setNavigationEntryIds: (entryIds: PresetEntryId[]) => void;
+	setNavigationEntryIds: (
+		entryIds: PresetEntryId[],
+		filterLabel?: string,
+	) => void;
 	stepPreset: (direction: -1 | 1) => Promise<void>;
 	savePreset: (name: string) => Promise<void>;
 	savePresetAs: (name: string) => Promise<void>;
@@ -94,6 +98,7 @@ export function useSynthPresetManager({
 	const [libraryStatus, setLibraryStatus] = useState<PresetLibraryStatus>({
 		state: "loading",
 	});
+	const [navigationFilter, setNavigationFilter] = useState("");
 	const [navigationEntryIds, setNavigationEntryIdsState] = useState<
 		PresetEntryId[]
 	>([]);
@@ -296,7 +301,8 @@ export function useSynthPresetManager({
 	);
 
 	const setNavigationEntryIds = useCallback(
-		(entryIds: PresetEntryId[]) => {
+		(entryIds: PresetEntryId[], filterLabel = "") => {
+			setNavigationFilter(filterLabel);
 			setNavigationEntryIdsState((current) => {
 				const normalizedEntryIds = normalizeNavigationEntryIds(
 					entryIds,
@@ -505,6 +511,7 @@ export function useSynthPresetManager({
 		() => ({
 			allPresetEntries,
 			libraryStatus,
+			navigationFilter,
 			navigationEntryIds,
 			activePresetId,
 			activePresetNameBase,
@@ -547,6 +554,7 @@ export function useSynthPresetManager({
 			importPresetFiles,
 			initPreset,
 			isPresetDirty,
+			navigationFilter,
 			navigationEntryIds,
 			reloadLibrary,
 			repository.rebuildLibrary,

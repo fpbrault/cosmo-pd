@@ -44,7 +44,10 @@ type PresetLibraryProps = {
 	onRepairLibrary?: () => void;
 	onRebuildLibrary?: () => void;
 	onClose: () => void;
-	onNavigationEntriesChange?: (entryIds: string[]) => void;
+	onNavigationEntriesChange?: (
+		entryIds: string[],
+		filterLabel?: string,
+	) => void;
 	isOpen?: boolean;
 };
 
