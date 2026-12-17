@@ -16,6 +16,8 @@ import {
 	MOD_SOURCE_OPTIONS,
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
+import { useMidiLearnStore } from "@/features/synth/midiLearnStore";
+import { useModulationTargetStore } from "@/features/synth/modulationTargetStore";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination, ModSource } from "@/lib/synth/bindings/synth";
 import {
@@ -192,7 +194,7 @@ function MatrixSlotPicker({
 				key={option.value}
 				type="button"
 				onClick={() => onSelect(option.value)}
-				className={`btn btn-sm h-auto min-h-9 justify-start border px-2 text-left font-mono text-[0.5rem] uppercase leading-tight tracking-[0.06em] ${currentValue === option.value ? "border-cz-cream bg-cz-light-blue/30 text-cz-cream" : `${style.borderClass} ${style.bgClass} ${style.textClass} hover:brightness-125`} ${compact ? "min-h-8" : ""}`}
+				className={`btn btn-sm h-auto min-h-9 justify-start border px-2 text-left font-mono text-[0.5rem] leading-tight tracking-[0.06em] uppercase ${currentValue === option.value ? "border-cz-cream bg-cz-light-blue/30 text-cz-cream" : `${style.borderClass} ${style.bgClass} ${style.textClass} hover:brightness-125`} ${compact ? "min-h-8" : ""}`}
 			>
 				{option.label}
 			</Button>
@@ -314,7 +316,7 @@ function MatrixSlotPicker({
 												: { kind: "group", groupLabel: group.label },
 										)
 									}
-									className={`btn btn-sm h-auto min-h-14 flex-col justify-center gap-1 border px-1 font-mono text-[0.5rem] uppercase tracking-[0.08em] ${selectedInGroup(group.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${groupStyle.borderClass} ${groupStyle.bgClass} ${groupStyle.textClass} hover:brightness-125`}`}
+									className={`btn btn-sm h-auto min-h-14 flex-col justify-center gap-1 border px-1 font-mono text-[0.5rem] tracking-[0.08em] uppercase ${selectedInGroup(group.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${groupStyle.borderClass} ${groupStyle.bgClass} ${groupStyle.textClass} hover:brightness-125`}`}
 								>
 									<span className="text-base leading-none">
 										{destinationIcon(group.label)}
@@ -343,7 +345,7 @@ function MatrixSlotPicker({
 											branchLabel: branch.label,
 										})
 									}
-									className={`btn btn-sm min-h-12 border px-1 font-mono text-[0.48rem] uppercase tracking-[0.05em] ${selectedInGroup(branch.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${branchStyle.borderClass} ${branchStyle.bgClass} ${branchStyle.textClass} hover:brightness-125`}`}
+									className={`btn btn-sm min-h-12 border px-1 font-mono text-[0.48rem] tracking-[0.05em] uppercase ${selectedInGroup(branch.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${branchStyle.borderClass} ${branchStyle.bgClass} ${branchStyle.textClass} hover:brightness-125`}`}
 								>
 									{branch.label}
 								</Button>
@@ -379,6 +381,14 @@ function MatrixSlotPicker({
 }
 
 export default function ModMatrixPanel() {
+	const armed = useModulationTargetStore((s) => s.modMode);
+	function toggleAssignment() {
+		const targets = useModulationTargetStore.getState();
+		targets.setModMode(!armed);
+		targets.clearPendingDestination();
+		if (!armed) useMidiLearnStore.getState().setLearnMode(false);
+	}
+
 	const { t } = useTranslation("synth");
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const controller = useOptionalSynthController();
@@ -493,6 +503,15 @@ export default function ModMatrixPanel() {
 						{routes.length}
 					</span>
 				</div>
+				<button
+					type="button"
+					className="btn btn-xs btn-ghost font-mono text-cyan-300 aria-pressed:bg-cyan-900"
+					title={t("tooltips.sidebar.modTarget")}
+					aria-pressed={armed}
+					onClick={toggleAssignment}
+				>
+					{t("sidebar.modTarget")}
+				</button>
 			</div>
 
 			<div className="grid shrink-0 grid-cols-3 gap-px border-cz-light-blue/45 border-b bg-cz-light-blue/20 pt-1">
@@ -530,7 +549,7 @@ export default function ModMatrixPanel() {
 									onClick={() =>
 										setPicker({ kind: "destination", index: columnIndex })
 									}
-									className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] uppercase leading-tight tracking-[0.04em] transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
+									className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] leading-tight tracking-[0.04em] uppercase transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
 									aria-label={t("modMatrix.destinationSlotAria", {
 										slot: columnIndex + 1,
 									})}

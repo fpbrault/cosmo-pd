@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { MdDragIndicator, MdPowerSettingsNew } from "react-icons/md";
+import { MdPowerSettingsNew } from "react-icons/md";
 import Button from "@/components/controls/Button";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import { useFxSlotContext } from "@/components/panels/FxSlotContext";
@@ -39,8 +39,8 @@ function ModuleHeader({
 	onToggleEnabled,
 }: ModuleHeaderProps) {
 	const { t } = useTranslation("synth");
-	const slotCtx = useFxSlotContext();
-	const resolvedHeaderAction = headerAction ?? slotCtx?.typeSelector;
+
+	const resolvedHeaderAction = headerAction;
 	const powerTooltip = t(
 		enabled ? "tooltips.module.disable" : "tooltips.module.enable",
 		{ title },
@@ -68,18 +68,7 @@ function ModuleHeader({
 				</Button>
 			)}
 
-			<div
-				{...(slotCtx?.dragListeners as React.HTMLAttributes<HTMLDivElement>)}
-				{...(slotCtx?.dragAttributes as React.HTMLAttributes<HTMLDivElement>)}
-				className={`z-10 flex items-center justify-center ${
-					slotCtx
-						? "group/drag relative flex-1 cursor-grab touch-none select-none gap-1.5 active:cursor-grabbing"
-						: "pointer-events-none absolute inset-0"
-				}`}
-			>
-				{slotCtx && (
-					<MdDragIndicator className="h-2.5 w-2.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover/drag:opacity-35" />
-				)}
+			<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
 				<span className="pointer-events-none font-bold font-mono text-xs uppercase tracking-[0.28em]">
 					{title}
 				</span>
@@ -151,11 +140,45 @@ export default function ModuleFrame({
 	const safeColumns = Math.min(Math.max(columns, 1), 8);
 	const columnClass = MODULE_GRID_COLUMN_CLASS[safeColumns] ?? "grid-cols-4";
 
+	const layout = useFxSlotContext();
+	const preset = showPresetFooter ? (
+		<PresetPopover
+			title={`${title} Presets`}
+			value={presetValue ?? ""}
+			options={presetOptions}
+			onChange={onPresetChange}
+			accentColor={color}
+			disabled={presetDisabled || presetOptions.length === 0}
+			builtinPresetIds={builtinPresetIds}
+			onSavePreset={onSavePreset}
+			onDeletePreset={onDeletePreset}
+		/>
+	) : null;
+	if (layout === "compact")
+		return (
+			<>
+				<div className="flex min-w-0 flex-1 [scrollbar-width:thin] items-center justify-around gap-3 overflow-x-auto overflow-y-hidden [&>*]:shrink-0 [&>.join]:w-auto">
+					{children}
+				</div>
+				{preset}
+			</>
+		);
+	if (layout === "focus")
+		return (
+			<>
+				<div
+					className={`grid ${columnClass} w-full items-center justify-items-center gap-3 py-1`}
+				>
+					{children}
+				</div>
+				<div className="flex justify-end">{preset}</div>
+			</>
+		);
 	return (
 		<section
 			style={{ borderColor: color }}
 			// Removed overflow-hidden so the popover isn't clipped
-			className={`relative flex h-full min-h-0 flex-col rounded-t-lg rounded-b-sm border-4 bg-cz-surface shadow-lg transition-[filter] ${
+			className={`bg-cz-surface relative flex h-full min-h-0 flex-col rounded-t-lg rounded-b-sm border-4 shadow-lg transition-[filter] ${
 				dimmed ? "brightness-80" : ""
 			} ${className}`}
 		>
@@ -185,17 +208,7 @@ export default function ModuleFrame({
 					style={{ backgroundColor: color, color: textColor }}
 					className="relative flex w-full items-end justify-end pt-1 font-medium text-xs"
 				>
-					<PresetPopover
-						title={`${title} Presets`}
-						value={presetValue ?? ""}
-						options={presetOptions}
-						onChange={onPresetChange}
-						accentColor={color}
-						disabled={presetDisabled || presetOptions.length === 0}
-						builtinPresetIds={builtinPresetIds}
-						onSavePreset={onSavePreset}
-						onDeletePreset={onDeletePreset}
-					/>
+					{preset}
 				</div>
 			) : null}
 		</section>

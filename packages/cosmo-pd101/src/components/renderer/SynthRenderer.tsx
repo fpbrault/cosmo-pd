@@ -67,9 +67,6 @@ const SynthRenderer = memo(function SynthRenderer({
 }: SynthRendererProps) {
 	const modMatrix = useSynthStore((s) => s.modMatrix);
 	const setModMatrix = useSynthStore((s) => s.setModMatrix);
-
-	const mainPanelMode = useSynthUiStore((s) => s.mainPanelMode);
-	const setMainPanelMode = useSynthUiStore((s) => s.setMainPanelMode);
 	const workspaceMode = useSynthUiStore((s) => s.workspaceMode);
 	const setWorkspaceMode = useSynthUiStore((s) => s.setWorkspaceMode);
 	const keyboardVisible = useSynthUiStore((s) => s.keyboardVisible);
@@ -249,10 +246,7 @@ const SynthRenderer = memo(function SynthRenderer({
 											className="h-full min-h-0 gap-0"
 										>
 											<Panel minSize="30%">
-												<SynthRendererMainPanel
-													mainPanelMode={mainPanelMode}
-													setMainPanelMode={setMainPanelMode}
-												/>
+												<SynthRendererMainPanel />
 											</Panel>
 											<Separator className={RESIZE_HANDLE_VERTICAL}>
 												<div className="h-1 w-12 rounded-full bg-cz-light-blue/20 transition-colors group-hover:bg-cz-light-blue/60" />

@@ -8,6 +8,7 @@ import {
 } from "@/features/synth/globalSynthSettingsStore";
 import { useHostTransport } from "@/features/synth/hooks/useHostTransport";
 import { useSynthParam } from "@/features/synth/SynthParamController";
+import { useSynthStore } from "@/features/synth/synthStore";
 
 function GlobalSection({
 	title,
@@ -32,6 +33,8 @@ export default function GlobalVoicePanel() {
 	const { value: tempoBpm, setValue: setTempoBpm } = useSynthParam("tempoBpm");
 	const tempoDisplayBpm =
 		typeof tempoBpm === "number" && Number.isFinite(tempoBpm) ? tempoBpm : 120;
+	const vintage = useSynthStore((s) => s.czDacEnabled);
+	const setVintage = useSynthStore((s) => s.setCzDacEnabled);
 	const voiceLimit = useGlobalSynthSettings((s) => s.voiceLimit);
 	const setVoiceLimit = useGlobalSynthSettings((s) => s.setVoiceLimit);
 	const tempoTooltip = t("tooltips.voice.tempo");
@@ -98,6 +101,19 @@ export default function GlobalVoicePanel() {
 							},
 						)}
 					</select>
+				</label>
+				<label
+					className="label gap-2 font-mono text-xs"
+					title={t("tooltips.sidebar.vintage")}
+				>
+					<input
+						type="checkbox"
+						className="checkbox checkbox-xs"
+						checked={vintage}
+						onChange={(e) => setVintage(e.target.checked)}
+					/>
+					{t("sidebar.vintageTop")}
+					{t("sidebar.vintageBottom")} DAC
 				</label>
 			</GlobalSection>
 		</div>

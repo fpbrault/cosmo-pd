@@ -1,12 +1,8 @@
 import type { Placement } from "@floating-ui/react";
 import Popover from "@/components/primitives/Popover";
 import type { FxSlotType } from "@/lib/synth/bindings/synth";
-import { FX_UI_META } from "./drawer-modules/fxSlotModuleConfig";
-import {
-	FX_CATEGORIES,
-	FX_TYPE_ICONS,
-	getFxTypeLabel,
-} from "./fxTypeCategories";
+import FxIcon from "./FxIcon";
+import { FX_CATEGORIES, getFxTypeLabel } from "./fxTypeCategories";
 
 // ---------------------------------------------------------------------------
 // Column layout — which categories appear in which column
@@ -32,9 +28,7 @@ function FxTypeTile({
 	onClick: () => void;
 }) {
 	const isActive = type === currentType;
-	const color = FX_UI_META[type]?.color ?? "#666";
 	const label = getFxTypeLabel(type);
-	const iconPath = FX_TYPE_ICONS[type];
 
 	return (
 		<button
@@ -48,34 +42,14 @@ function FxTypeTile({
 					: "border-transparent hover:border-white/10 hover:bg-white/[0.04]",
 			].join(" ")}
 		>
-			<span
-				className="h-2 w-2 shrink-0 rounded-full transition-transform group-hover:scale-125"
-				style={{ backgroundColor: color }}
-			/>
-			{iconPath && (
-				<svg
-					viewBox="0 0 24 24"
-					width={16}
-					height={16}
-					stroke="currentColor"
-					strokeWidth="1.5"
-					fill="none"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					aria-hidden="true"
-					className="shrink-0 text-cz-cream-dim/60 group-hover:text-cz-cream"
-				>
-					<path d={iconPath} />
-				</svg>
-			)}
-			<span className="truncate font-bold font-mono text-[0.55rem] text-cz-cream-dim/80 uppercase tracking-[0.08em] group-hover:text-cz-cream">
+			<FxIcon type={type} />
+			<span className="text-cz-cream-dim/80 group-hover:text-cz-cream text-left font-mono text-[0.55rem] font-bold tracking-[0.08em] uppercase">
 				{label}
 			</span>
 			{isActive && (
-				<span
-					className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full"
-					style={{ backgroundColor: color }}
-				/>
+				<span aria-hidden="true" className="ml-auto">
+					✓
+				</span>
 			)}
 		</button>
 	);

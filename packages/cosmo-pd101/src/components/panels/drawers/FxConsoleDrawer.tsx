@@ -1,52 +1,30 @@
-import type { DragEndEvent } from "@dnd-kit/core";
-import {
-	closestCenter,
-	DndContext,
-	MouseSensor,
-	TouchSensor,
-	useSensor,
-	useSensors,
-} from "@dnd-kit/core";
-import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { useState } from "react";
 import { useSynthStore } from "@/features/synth/synthStore";
-import FxSlotFrame from "../FxSlotFrame";
-
-const SLOT_IDS = [0, 1, 2, 3, 4, 5];
-
+import SimpleSectionHeader from "../../performance/SimpleSectionHeader";
+import FxChain from "../FxChain";
+import FxEditor from "../FxEditor";
 export default function FxConsoleDrawer() {
-	const reorderFxSlots = useSynthStore((s) => s.reorderFxSlots);
-
-	const sensors = useSensors(
-		useSensor(MouseSensor, {
-			activationConstraint: { distance: 8 },
-		}),
-		useSensor(TouchSensor, {
-			activationConstraint: {
-				delay: 180,
-				tolerance: 10,
-			},
-		}),
+	const [selected, setSelected] = useState<number | null>(null);
+	const first = useSynthStore((s) =>
+		s.fxSlots.findIndex((slot) => slot.type !== "empty"),
 	);
-
-	const handleDragEnd = ({ active, over }: DragEndEvent) => {
-		if (over && active.id !== over.id) {
-			reorderFxSlots(Number(active.id), Number(over.id));
-		}
-	};
-
+	const valid = useSynthStore(
+		(s) => selected !== null && s.fxSlots[selected]?.type !== "empty",
+	);
+	const slot = valid ? selected : first < 0 ? null : first;
 	return (
-		<DndContext
-			sensors={sensors}
-			collisionDetection={closestCenter}
-			onDragEnd={handleDragEnd}
-		>
-			<SortableContext items={SLOT_IDS} strategy={rectSortingStrategy}>
-				<div className="grid h-full min-h-0 grid-cols-3 grid-rows-2 gap-2">
-					{SLOT_IDS.map((slot) => (
-						<FxSlotFrame key={slot} slot={slot} />
-					))}
-				</div>
-			</SortableContext>
-		</DndContext>
+		<div className="flex h-full min-h-0 flex-col gap-1">
+			<SimpleSectionHeader>Effects</SimpleSectionHeader>
+			<div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)] gap-1">
+				<FxChain selected={slot} onSelect={setSelected} layout="focus" />
+				{slot === null ? (
+					<div className="text-cz-cream/60 grid place-items-center font-mono text-xs tracking-widest uppercase">
+						+ Add effect
+					</div>
+				) : (
+					<FxEditor slot={slot} />
+				)}
+			</div>
+		</div>
 	);
 }

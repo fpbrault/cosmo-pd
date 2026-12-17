@@ -53,6 +53,7 @@ export interface ControlKnobProps {
 	color?: string;
 	size?: number;
 	valueFormatter?: (value: number) => string;
+	showReadout?: boolean;
 	valueVisibility?: "always" | "hover" | "never";
 	defaultValue?: number;
 	/** When true, renders a bipolar arc anchored at value = 0. */
@@ -145,6 +146,7 @@ export default function ControlKnob({
 	color,
 	size = 80,
 	valueFormatter,
+	showReadout = false,
 	valueVisibility = "hover",
 	defaultValue,
 	bipolar = false,
@@ -635,7 +637,7 @@ export default function ControlKnob({
 				ref={buttonRef}
 				type="button"
 				role="spinbutton"
-				className={`block touch-none rounded-full p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-base-content/30 disabled:border-transparent! disabled:bg-transparent! disabled:shadow-none! ${
+				className={`focus-visible:ring-base-content/30 block touch-none rounded-full p-0 focus-visible:ring-2 focus-visible:outline-none disabled:border-transparent! disabled:bg-transparent! disabled:shadow-none! ${
 					disabled
 						? "cursor-not-allowed opacity-60"
 						: "cursor-grab active:cursor-grabbing"
@@ -704,6 +706,11 @@ export default function ControlKnob({
 		>
 			<span>{label}</span>
 			{labelAccessory}
+			{showReadout && (
+				<span className="text-cz-cream block font-mono text-xs font-bold tracking-normal normal-case">
+					{displayValue}
+				</span>
+			)}
 		</div>
 	) : null;
 

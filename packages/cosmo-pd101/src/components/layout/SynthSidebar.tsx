@@ -12,7 +12,7 @@ export default memo(function SynthSidebar() {
 	return (
 		<aside className="flex h-full min-h-0 flex-col overflow-hidden">
 			<div className="min-w-full">
-				<div className="relative h-60 overflow-hidden">
+				<div className="relative h-72 overflow-hidden">
 					<div className="absolute inset-0 p-3">
 						<ScopeMiniDisplay />
 					</div>

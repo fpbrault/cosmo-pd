@@ -15,6 +15,7 @@ import { useHostTransport } from "@/features/synth/hooks/useHostTransport";
 import { useMidiLearnTarget } from "@/features/synth/hooks/useMidiLearnTarget";
 import { useSynthParam } from "@/features/synth/SynthParamController";
 import type { LfoSyncDivision } from "@/lib/synth/bindings/synth";
+import { useFxSlotContext } from "../FxSlotContext";
 
 type FxSyncConfig = true | { modeParam: string; divisionParam: string };
 
@@ -94,6 +95,7 @@ export default function FxSlotKnob({
 	sync,
 }: FxSlotKnobProps) {
 	const { config, slot, params, setFxSlotParams } = useFxSlotModule();
+	const layout = useFxSlotContext();
 	const control = controlOverride ?? getKnobControl(config, param);
 	const syncConfig = resolveSyncConfig(param, sync);
 	const transport = useHostTransport();
@@ -165,6 +167,14 @@ export default function FxSlotKnob({
 		: "quarter";
 	const currentValue = resolveValue(params, readKeys, controlDefaultValue);
 
+	const knobSize =
+		layout === "compact"
+			? 50
+			: layout === "focus"
+				? config.controls.filter((c) => c.kind === "knob").length <= 4
+					? 116
+					: 86
+				: (size ?? control.size ?? 64);
 	if (syncConfig && syncMode) {
 		return (
 			<ControlKnob
@@ -181,7 +191,16 @@ export default function FxSlotKnob({
 				max={DEFAULT_SYNC_DIVISIONS.length - 1}
 				step={1}
 				defaultValue={getSyncDivisionIndex("quarter")}
-				size={size ?? control.size ?? 64}
+				showReadout={layout !== null}
+				className={
+					layout === "compact" ? "flex-row! gap-1! text-left!" : undefined
+				}
+				labelClassName={
+					layout === "compact"
+						? "tracking-normal! text-cz-cream!"
+						: "text-cz-cream!"
+				}
+				size={knobSize}
 				color={resolvedColor}
 				label={resolvedLabel}
 				labelAccessory={
@@ -218,7 +237,16 @@ export default function FxSlotKnob({
 			max={controlMax}
 			step={step}
 			defaultValue={controlDefaultValue}
-			size={size ?? control.size ?? 64}
+			showReadout={layout !== null}
+			className={
+				layout === "compact" ? "flex-row! gap-1! text-left!" : undefined
+			}
+			labelClassName={
+				layout === "compact"
+					? "tracking-normal! text-cz-cream!"
+					: "text-cz-cream!"
+			}
+			size={knobSize}
 			color={resolvedColor}
 			label={resolvedLabel}
 			labelAccessory={

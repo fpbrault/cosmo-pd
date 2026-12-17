@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PluginUpdateNotification from "./PluginUpdateNotification";
@@ -37,6 +37,8 @@ describe("PluginUpdateNotification", () => {
 			"href",
 			"https://example.com/releases/v1.2.3",
 		);
-		expect(sessionStorage.getItem(SESSION_KEY)).toBe("1.2.3");
+		await waitFor(() =>
+			expect(sessionStorage.getItem(SESSION_KEY)).toBe("1.2.3"),
+		);
 	});
 });

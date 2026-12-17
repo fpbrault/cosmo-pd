@@ -372,6 +372,22 @@ describe("useSynthStore", () => {
 		expect(useSynthStore.getState()).toEqual(prevState);
 	});
 
+	it("inserts an effect into an empty destination and shifts every intervening slot", () => {
+		const { setFxSlotType, reorderFxSlots } = useSynthStore.getState();
+		act(() => {
+			setFxSlotType(0, "delay");
+			setFxSlotType(1, "chorus");
+			setFxSlotType(2, "reverb");
+			setFxSlotType(3, "empty");
+			reorderFxSlots(0, 3);
+		});
+		expect(
+			useSynthStore
+				.getState()
+				.fxSlots.slice(0, 4)
+				.map((slot) => slot.type),
+		).toEqual(["chorus", "reverb", "empty", "delay"]);
+	});
 	it("manages FX slots", () => {
 		const { setFxSlotType, setFxSlotEnabled, setFxSlotParams, reorderFxSlots } =
 			useSynthStore.getState();

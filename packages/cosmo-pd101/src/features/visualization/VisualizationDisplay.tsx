@@ -34,6 +34,7 @@ import {
 type Props = {
 	surface: VisualizationSurface;
 	modeOverride?: VisualizationMode;
+	hideTheme?: boolean;
 };
 
 type PendingFrame = VisualizationAudioFrame;
@@ -76,7 +77,11 @@ const getModeFrameInterval = (
 		? Math.max(33, profile.frameInterval)
 		: profile.frameInterval;
 
-export function VisualizationDisplay({ surface, modeOverride }: Props) {
+export function VisualizationDisplay({
+	surface,
+	modeOverride,
+	hideTheme,
+}: Props) {
 	const { t } = useTranslation("synth");
 	const {
 		analyserNodeRef,
@@ -427,14 +432,14 @@ export function VisualizationDisplay({ surface, modeOverride }: Props) {
 	const setTheme = useSynthUiStore((state) => state.setScopeColorTheme);
 	const palette = getScopeThemePalette(theme);
 	const modeControl = (
-		<div className="pointer-events-auto w-max min-w-0 max-w-full">
+		<div className="pointer-events-auto w-max max-w-full min-w-0">
 			<VisualizationModeTabs compact={!toolbarAtBottom} />
 		</div>
 	);
-	const themeControl = (
+	const themeControl = !hideTheme && (
 		<button
 			type="button"
-			className="pointer-events-auto rounded border border-cz-cream/40 bg-cz-body/95 px-1.5 py-0.5 font-mono text-4xs text-cz-cream tracking-wide shadow-lg transition-colors hover:border-cz-cream"
+			className="border-cz-cream/40 bg-cz-body/95 text-4xs text-cz-cream hover:border-cz-cream pointer-events-auto rounded border px-1.5 py-0.5 font-mono tracking-wide shadow-lg transition-colors"
 			style={{ color: palette.bright }}
 			onClick={() => setTheme(nextTheme)}
 			aria-label={t("scope.toggleThemeAria")}
@@ -463,7 +468,7 @@ export function VisualizationDisplay({ surface, modeOverride }: Props) {
 				</div>
 			)}
 			<div
-				className={`relative min-h-0 w-full overflow-hidden rounded border border-cz-border bg-cz-lcd-bg ${toolbarAtBottom || isDrawer || isMini ? "order-1 min-h-0 flex-1" : "order-2"}`}
+				className={`border-cz-border bg-cz-lcd-bg relative min-h-0 w-full overflow-hidden rounded border ${toolbarAtBottom || isDrawer || isMini ? "order-1 min-h-0 flex-1" : "order-2"}`}
 			>
 				<canvas
 					ref={canvasRef}
