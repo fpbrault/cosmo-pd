@@ -61,7 +61,7 @@ describe("PerformanceControlsPanel", () => {
 	});
 
 	it("shows exactly one expanded section and switches via the full-height summary", () => {
-		render(<PerformanceControlsPanel />);
+		render(<PerformanceControlsPanel selected={null} onSelect={vi.fn()} />);
 		const sectionRack = screen.getByTestId("simple-section-rack");
 
 		expect(screen.getByTestId("mock-sound-panel")).toBeVisible();

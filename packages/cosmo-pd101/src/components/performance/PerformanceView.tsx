@@ -1,12 +1,20 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { usePresetManager } from "@/context/PresetManagerContext";
+import { useSynthStore } from "@/features/synth/synthStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
+import FxEditor from "../panels/FxEditor";
 import PerformanceAudioDisplay from "./PerformanceAudioDisplay";
 import PerformanceControlsPanel from "./PerformanceControlsPanel";
 
 export default memo(function PerformanceView() {
 	const { activePresetName, allPresetEntries, activePresetId } =
 		usePresetManager();
+	const [slot, select] = useState<number | null>(null);
+	const effects = useSynthUiStore((s) => s.simpleExpandedSection === "effects");
+	const hasEffect = useSynthStore(
+		(s) => slot !== null && s.fxSlots[slot]?.type !== "empty",
+	);
+	const showEditor = effects && hasEffect;
 	const displayMode = useSynthUiStore((state) => state.scopeVisualizationMode);
 	const activeEntry = allPresetEntries.find(
 		(entry) => entry.id === activePresetId,
@@ -16,24 +24,29 @@ export default memo(function PerformanceView() {
 
 	return (
 		<main
-			className="@container/performance flex h-full min-h-0 w-full flex-col gap-2 overflow-hidden bg-cz-panel px-2 py-1"
+			className="bg-cz-panel @container/performance flex h-full min-h-0 w-full flex-col gap-2 overflow-hidden px-2 py-1"
 			data-testid="performance-view"
 		>
-			<section className="relative min-h-0 flex-1 overflow-hidden rounded-xl border-2 border-cz-border bg-cz-lcd-bg shadow-inner">
-				<PerformanceAudioDisplay mode={displayMode} />
+			<section className="border-cz-border bg-cz-lcd-bg relative min-h-0 flex-1 overflow-hidden rounded-xl border-2 shadow-inner">
+				<PerformanceAudioDisplay mode={displayMode} hideTheme={showEditor} />
 				<div className="pointer-events-none absolute top-6 left-8 z-10 text-shadow-lg">
-					<h1 className="font-bold font-mono text-3xl text-cz-cream uppercase tracking-[0.08em]">
+					<h1 className="text-cz-cream font-mono text-3xl font-bold tracking-[0.08em] uppercase">
 						{activePresetName}
 					</h1>
-					<p className="mt-1 font-mono text-cz-light-blue text-sm uppercase tracking-[0.16em]">
+					<p className="text-cz-light-blue mt-1 font-mono text-sm tracking-[0.16em] uppercase">
 						{author}
 					</p>
-					<p className="mt-1 font-mono text-3xs text-cz-cream/75 uppercase tracking-[0.15em]">
+					<p className="text-3xs text-cz-cream/75 mt-1 font-mono tracking-[0.15em] uppercase">
 						{tags}
 					</p>
 				</div>
+				{showEditor && slot !== null && (
+					<div className="absolute inset-x-2 bottom-2 z-20">
+						<FxEditor compact slot={slot} />
+					</div>
+				)}
 			</section>
-			<PerformanceControlsPanel />
+			<PerformanceControlsPanel selected={slot} onSelect={select} />
 		</main>
 	);
 });
