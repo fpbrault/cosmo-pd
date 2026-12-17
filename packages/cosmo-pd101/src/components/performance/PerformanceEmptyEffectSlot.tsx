@@ -1,5 +1,4 @@
 import type { MutableRefObject } from "react";
-import { MdPowerSettingsNew, MdSettings } from "react-icons/md";
 import FxTypeSelectorPopover from "@/components/panels/FxTypeSelectorPopover";
 import type { FxSlotType } from "@/lib/synth/bindings/synth";
 import PerformanceEffectSlotShell from "./PerformanceEffectSlotShell";
@@ -22,29 +21,18 @@ export default function PerformanceEmptyEffectSlot({
 	onSelect,
 }: PerformanceEmptyEffectSlotProps) {
 	return (
-		<PerformanceEffectSlotShell className="gap-1">
-			<MdPowerSettingsNew
-				aria-hidden="true"
-				className="absolute top-2 left-2 size-4 text-cz-cream/25"
-			/>
-			<MdSettings
-				aria-hidden="true"
-				className="absolute top-2 right-2 size-4 text-cz-cream/25"
-			/>
+		<PerformanceEffectSlotShell>
 			<button
 				ref={(element) => {
 					triggerRef.current = element;
 				}}
 				type="button"
 				aria-label={`Add effect in slot ${slot + 1}`}
-				className="btn btn-ghost btn-sm size-[4rem] min-h-0 rounded-full border-2 border-cz-cream/20 border-dashed text-cz-cream/55 text-xl hover:border-cz-light-blue/70 hover:text-cz-light-blue"
+				className="btn btn-ghost btn-sm border-cz-cream/20 text-cz-cream/55 hover:border-cz-light-blue/70 hover:text-cz-light-blue size-[4rem] min-h-0 rounded-full border-2 border-dashed text-xl"
 				onClick={onOpen}
 			>
 				+
 			</button>
-			<span className="font-mono text-[0.55rem] text-cz-cream/55 uppercase tracking-[0.12em]">
-				Slot {slot + 1}
-			</span>
 			<FxTypeSelectorPopover
 				open={open}
 				triggerRef={triggerRef}

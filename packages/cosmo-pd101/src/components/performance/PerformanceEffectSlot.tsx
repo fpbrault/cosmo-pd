@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { MdPowerSettingsNew, MdSettings } from "react-icons/md";
+import { useTranslation } from "react-i18next";
+import { MdArrowDropDown, MdPowerSettingsNew, MdTune } from "react-icons/md";
 import ControlKnob from "@/components/controls/ControlKnob";
 import {
 	FX_SLOT_MODULE_CONFIGS,
@@ -14,6 +15,8 @@ import {
 	type FxSlotType,
 	type ModDestination,
 } from "@/lib/synth/bindings/synth";
+import FxIcon from "../panels/FxIcon";
+import FxTypeSelectorPopover from "../panels/FxTypeSelectorPopover";
 import PerformanceEffectEditor from "./PerformanceEffectEditor";
 import PerformanceEffectSlotShell from "./PerformanceEffectSlotShell";
 import PerformanceEmptyEffectSlot from "./PerformanceEmptyEffectSlot";
@@ -29,6 +32,7 @@ function getQuickControl(type: FxSlotType): FxControlV1 | null {
 }
 
 export default function PerformanceEffectSlot({ slot }: { slot: number }) {
+	const { t } = useTranslation("synth");
 	const config = useSynthStore((state) => state.fxSlots[slot]) as
 		| FxSlotConfig
 		| undefined;
@@ -57,6 +61,7 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 	}
 
 	const params = config.params as Record<string, unknown>;
+	const color = FX_UI_META[config.type].color;
 	const enabled = params.enabled !== false;
 	const effectLabel = getFxTypeLabel(config.type);
 	const moduleConfig = FX_SLOT_MODULE_CONFIGS[config.type];
@@ -71,28 +76,60 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 		: 0;
 	return (
 		<PerformanceEffectSlotShell>
-			<button
-				type="button"
-				role="switch"
-				aria-checked={enabled}
-				aria-label={`${enabled ? "Bypass" : "Enable"} ${effectLabel}`}
-				onClick={() => setFxSlotEnabled(slot, !enabled)}
-				className={`btn btn-circle btn-ghost absolute top-1 left-1 size-7 min-h-0 p-0 ${enabled ? "text-cyan-300" : "text-cz-cream/40"}`}
+			{settingsOpen && (
+				<svg
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 size-full overflow-visible"
+				>
+					<rect
+						width="100%"
+						height="100%"
+						rx="7"
+						fill={color}
+						fillOpacity=".08"
+						stroke={color}
+						strokeWidth="1.5"
+					/>
+				</svg>
+			)}
+			<div className="relative flex h-11 w-full shrink-0 justify-between">
+				<button
+					type="button"
+					role="switch"
+					aria-checked={enabled}
+					aria-label={`${enabled ? "Bypass" : "Enable"} ${effectLabel}`}
+					onClick={() => setFxSlotEnabled(slot, !enabled)}
+					className="btn btn-square btn-ghost text-cz-cream/40 size-11 min-h-0 p-0"
+				>
+					<MdPowerSettingsNew
+						className="size-5"
+						color={enabled ? color : undefined}
+					/>
+				</button>
+				<button
+					ref={settingsRef}
+					type="button"
+					aria-label={`Edit ${effectLabel}`}
+					aria-haspopup="dialog"
+					aria-expanded={settingsOpen}
+					onClick={() => setSettingsOpen((current) => !current)}
+					className="btn btn-ghost btn-square size-11 min-h-0 p-0"
+				>
+					<span className="relative grid size-7 place-items-center rounded border border-white/15 bg-black/25">
+						{settingsOpen && (
+							<svg aria-hidden="true" className="absolute size-full">
+								<rect width="100%" height="100%" rx="4" fill={color} />
+							</svg>
+						)}
+						<MdTune
+							className={`relative size-4 ${settingsOpen ? "text-black" : "text-cz-cream/80"}`}
+						/>
+					</span>
+				</button>
+			</div>
+			<div
+				className={`grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
 			>
-				<MdPowerSettingsNew className="size-4" />
-			</button>
-			<button
-				ref={settingsRef}
-				type="button"
-				aria-label={`Edit ${effectLabel}`}
-				aria-haspopup="dialog"
-				aria-expanded={settingsOpen}
-				onClick={() => setSettingsOpen((current) => !current)}
-				className={`btn btn-circle btn-ghost absolute top-1 right-1 size-7 min-h-0 p-0 hover:text-cz-light-blue ${settingsOpen ? "bg-cz-inset text-cz-light-blue ring-1 ring-cz-light-blue/60" : "text-cz-cream/55"}`}
-			>
-				<MdSettings className="size-4" />
-			</button>
-			<div className={enabled ? "" : "opacity-55"}>
 				{quickControl ? (
 					<ControlKnob
 						label={`${slot + 1} · ${effectLabel}`}
@@ -103,9 +140,9 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 						min={quickControl.min ?? 0}
 						max={quickControl.max ?? 1}
 						defaultValue={quickControl.defaultF32 ?? undefined}
-						size={72}
-						variant="accent"
-						color={FX_UI_META[config.type].color}
+						size={86}
+						labelClassName="hidden"
+						color={color}
 						modDestination={
 							(quickControl.modDestinationKey ?? undefined) as
 								| ModDestination
@@ -117,16 +154,39 @@ export default function PerformanceEffectSlot({ slot }: { slot: number }) {
 						}
 					/>
 				) : (
-					<div className="flex flex-col items-center gap-1">
-						<div className="flex size-[4.5rem] items-center justify-center rounded-full border-2 border-cz-border text-cz-cream/60">
-							—
-						</div>
-						<span className="max-w-24 truncate font-mono text-[0.55rem] text-cz-cream uppercase tracking-[0.08em]">
-							{slot + 1} · {effectLabel}
-						</span>
-					</div>
+					<span className="text-cz-cream/50">—</span>
 				)}
 			</div>
+			<button
+				type="button"
+				ref={triggerRef}
+				aria-haspopup="dialog"
+				aria-expanded={pickerOpen}
+				aria-label={t("fxSlot.changeTypeAria", { label: effectLabel })}
+				onClick={() => setPickerOpen((open) => !open)}
+				className="relative flex h-11 w-full shrink-0 items-center"
+			>
+				<span className="text-cz-cream flex min-h-8 w-full items-center justify-between gap-0.5 rounded border border-white/10 bg-black/35 px-1 font-mono text-[0.6rem] leading-tight font-bold uppercase hover:border-white/30">
+					<FxIcon type={config.type} />
+					<span>{effectLabel}</span>
+					<MdArrowDropDown className="size-4 shrink-0" />
+				</span>
+			</button>
+			<FxTypeSelectorPopover
+				open={pickerOpen}
+				triggerRef={triggerRef}
+				placement="top-end"
+				currentType={config.type}
+				showRemove
+				onClose={() => setPickerOpen(false)}
+				onSelect={(type) => {
+					setPickerOpen(false);
+					if (type === config.type) return;
+					setSettingsOpen(false);
+					setFxSlotType(slot, type);
+					if (type !== "empty" && !enabled) setFxSlotEnabled(slot, false);
+				}}
+			/>
 			<PerformanceEffectEditor
 				open={settingsOpen}
 				triggerRef={settingsRef}
