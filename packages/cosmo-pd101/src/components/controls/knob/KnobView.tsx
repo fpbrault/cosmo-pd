@@ -22,7 +22,7 @@ export interface KnobViewProps {
 	/** Normalized position of the modulated value; renders animated mod dot when set. */
 	modulatedNorm?: number;
 	variant?: KnobVariant;
-	/** Escape-hatch raw CSS color; overrides the variant's value/indicator tokens. */
+	/** Escape-hatch raw CSS color; sets the arc color and the accent variant’s face. */
 	colorOverride?: string;
 	/** Pixel width and height of the rendered knob. */
 	size?: number;
@@ -80,7 +80,7 @@ export default function KnobView({
 		sweepAngle,
 	);
 	const thinTrackWidth = Math.max(1, trackWidth - 2);
-	const thickTrackWidth = trackWidth + 1;
+	const thickTrackWidth = trackWidth - 1;
 	const currentTrackWidth = hovered ? thickTrackWidth : thinTrackWidth;
 
 	const trackPath = describeArc(
@@ -149,59 +149,19 @@ export default function KnobView({
 		: undefined;
 
 	// Calculate knob body dimensions - centered at arc center (cx, cy)
-	const knobBodyRadius = radius * 0.8; // Main knob body, proportional to arc radius
-	const centerBrightenOpacity = hovered ? 0.14 : 0;
-
-	const resolvedVariant: KnobVariant =
-		variant === "light" || colorOverride === "#a0a0a0" ? "light" : variant;
-	const bodyGradientByVariant: Record<
-		KnobVariant,
-		{
-			top: string;
-			bottom: string;
-			tick: string;
-			outerEdge: string;
-		}
-	> = {
-		default: {
-			top: "#434851",
-			bottom: "#232830",
-			tick: "#f4f5f6",
-			outerEdge: "#1a1f27",
-		},
-		accent: {
-			top: "var(--knob-value-color)",
-			bottom: "var(--knob-value-color)",
-			tick: "#f4f5f6",
-			outerEdge: "var(--knob-value-color)",
-		},
-		muted: {
-			top: "color-mix(in srgb, var(--knob-value-color) 62%, black)",
-			bottom: "color-mix(in srgb, var(--knob-value-color) 62%, black)",
-			tick: "#f4f5f6",
-			outerEdge: "color-mix(in srgb, var(--knob-value-color) 62%, black)",
-		},
-		light: {
-			top: "#e5e5e5",
-			bottom: "#c4c4c4",
-			tick: "#333",
-			outerEdge: "#b0b0b0",
-		},
-		dark: {
-			top: "#323232",
-			bottom: "#303030",
-			tick: "#f7f7f8",
-			outerEdge: "#454545",
-		},
-	};
-	const bodyGradient = bodyGradientByVariant[resolvedVariant];
-	const isAccentOrMuted =
-		resolvedVariant === "accent" || resolvedVariant === "muted";
+	const knobBodyRadius = radius - 2;
+	const accent = variant === "accent";
+	const faceTop = accent
+		? "color-mix(in srgb, var(--knob-value-color) 92%, white)"
+		: "#424245";
+	const faceBottom = accent
+		? "color-mix(in srgb, var(--knob-value-color) 74%, black)"
+		: "#242426";
 	const midiLearnRingColor =
 		midiLearnState === "mapped"
 			? "rgba(192, 132, 252, 0.96)"
 			: "rgba(56, 221, 255, 0.96)";
-	const midiLearnDiskRadius = knobBodyRadius + 4.2;
+	const midiLearnDiskRadius = knobBodyRadius + 3.5;
 	const midiLearnDiskOpacity = 0.6;
 	const bottomCropPx = 12;
 
@@ -212,6 +172,7 @@ export default function KnobView({
 		>
 			<svg
 				ref={svgRef}
+				className="overflow-visible"
 				width={size}
 				height={size - bottomCropPx}
 				viewBox={`0 0 ${viewBoxSize} ${viewBoxSize - bottomCropPx}`}
@@ -230,9 +191,9 @@ export default function KnobView({
 					>
 						<feDropShadow
 							dx="0"
-							dy="0"
-							stdDeviation="1.8"
-							floodColor="#2c2c2c"
+							dy="1.2"
+							stdDeviation="1.15"
+							floodColor="#000"
 							floodOpacity="0.52"
 						/>
 					</filter>
@@ -242,11 +203,32 @@ export default function KnobView({
 						id={`knob-grad-body-${_uid}`}
 						x1="0%"
 						y1="0%"
-						x2="100%"
+						x2="0%"
 						y2="100%"
 					>
-						<stop offset="0%" stopColor={bodyGradient.top} />
-						<stop offset="100%" stopColor={bodyGradient.bottom} />
+						<stop offset="0%" stopColor={faceTop} />
+						<stop offset="100%" stopColor={faceBottom} />
+					</linearGradient>
+					<linearGradient
+						id={`knob-bevel-${_uid}`}
+						x1="0%"
+						x2="0%"
+						y1="0%"
+						y2="100%"
+					>
+						<stop
+							offset="0%"
+							stopColor={
+								accent
+									? "color-mix(in srgb, var(--knob-value-color) 62%, white)"
+									: "#88888b"
+							}
+						/>
+						<stop
+							offset="55%"
+							stopColor={accent ? "var(--knob-value-color)" : "#404043"}
+						/>
+						<stop offset="100%" stopColor="#19191b" />
 					</linearGradient>
 				</defs>
 
@@ -325,39 +307,29 @@ export default function KnobView({
 					r={knobBodyRadius}
 					fill={`url(#knob-grad-body-${_uid})`}
 					filter={`url(#knob-shadow-${_uid})`}
-					className="stroke-[0.5px] stroke-base-content/10"
+					stroke="#101011"
+					strokeWidth="1.1"
 				/>
 				<circle
 					cx={cx}
 					cy={cy}
-					r={knobBodyRadius - 1}
-					fill="#ffffff"
-					style={{
-						opacity: centerBrightenOpacity,
-						transition: "opacity 420ms ease-out",
-					}}
-				/>
-				<circle
-					cx={cx}
-					cy={cy}
-					r={knobBodyRadius - 0.25}
-					fill="none"
-					stroke={bodyGradient.outerEdge}
-					strokeWidth="1.25"
-					opacity={isAccentOrMuted ? 0.72 : 0.95}
+					r={knobBodyRadius - 0.8}
+					fill="white"
+					fillOpacity={hovered ? 0.1 : 0}
+					stroke={`url(#knob-bevel-${_uid})`}
+					strokeWidth=".65"
 				/>
 
 				{/* Indicator Tick on Knob Body */}
 				<g transform={`rotate(${indicatorAngle + 90} ${cx} ${cy})`}>
 					<line
 						x1={cx}
-						y1={cy - knobBodyRadius + 3}
+						y1={cy - knobBodyRadius + 1.8}
 						x2={cx}
-						y2={cy - knobBodyRadius + 10}
-						stroke={bodyGradient.tick}
-						strokeWidth="2.5"
-						strokeLinecap="round"
-						className="opacity-90"
+						y2={cy - knobBodyRadius + 7.2}
+						stroke="#fff9eb"
+						strokeWidth={size < 55 ? 2 : 1.6}
+						strokeLinecap="butt"
 					/>
 				</g>
 			</svg>
