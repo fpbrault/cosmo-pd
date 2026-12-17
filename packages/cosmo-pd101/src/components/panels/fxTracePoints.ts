@@ -7,6 +7,16 @@ function noise(i: number) {
 	return 2 * (n - Math.floor(n)) - 1;
 }
 
+export function traceTiming(params: Record<string, unknown>, tempo: number) {
+	const hz =
+		(Math.max(1, tempo) / 60) *
+		getSyncCyclesPerBeat(params.syncDivision as LfoSyncDivision);
+	return {
+		time: params.timeMode === "sync" ? 1 / hz : Number(params.time ?? 0.25),
+		rate: params.rateMode === "sync" ? hz : Number(params.rate ?? 1),
+	};
+}
+
 // Parameter sketches, independent of the audio and spectrum render loops.
 export function trace(
 	type: FxSlotType,
@@ -16,12 +26,8 @@ export function trace(
 ) {
 	const value = (key: string, fallback = 0) =>
 		typeof params[key] === "number" ? params[key] : fallback;
-	const syncedHz =
-		(Math.max(1, tempo) / 60) *
-		getSyncCyclesPerBeat(params.syncDivision as LfoSyncDivision);
-	const time = params.timeMode === "sync" ? 1 / syncedHz : value("time", 0.25);
-	const rate = params.rateMode === "sync" ? syncedHz : value("rate", 1),
-		depth = value("depth", 1);
+	const { time, rate } = traceTiming(params, tempo);
+	const depth = value("depth", 1);
 	const points = [];
 	for (let i = 0; i <= 320; i++) {
 		const x = i / 320;
