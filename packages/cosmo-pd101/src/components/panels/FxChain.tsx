@@ -42,7 +42,7 @@ export default function FxChain({
 	) => {
 		const index = keyboardTarget.current;
 		if (index === null) return;
-		const columns = layout === "focus" ? 1 : FX_SLOT_INDICES.length;
+		const columns = layout === "focus" ? 2 : FX_SLOT_INDICES.length;
 		let next = index;
 		switch (event.code) {
 			case "ArrowUp":
@@ -114,7 +114,7 @@ export default function FxChain({
 					}
 					className={
 						layout === "focus"
-							? "bg-cz-border grid min-h-0 grid-rows-6 gap-px"
+							? "grid min-h-0 grid-cols-2 grid-rows-[repeat(3,minmax(9.5rem,1fr))] gap-1 overflow-y-auto"
 							: "divide-cz-border mt-1 grid min-h-0 flex-1 grid-cols-6 divide-x"
 					}
 				>

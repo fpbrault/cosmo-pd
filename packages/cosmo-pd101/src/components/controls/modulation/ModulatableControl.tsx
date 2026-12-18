@@ -125,9 +125,12 @@ const ModulatableControl = memo(function ModulatableControl({
 
 	const hasActiveRoutes = activeRoutes.length > 0;
 
-	const openPopover = useCallback(() => {
+	// The quick knob and editor can share a destination. Only the control
+	// that received the gesture owns the menu.
+	function openPopover() {
+		onTarget();
 		setPopoverOpen(true);
-	}, []);
+	}
 
 	const closePopover = useCallback(() => {
 		setPopoverOpen(false);
@@ -148,16 +151,14 @@ const ModulatableControl = memo(function ModulatableControl({
 		if (!isTargeted) {
 			setPopoverOpen(false);
 			setHighlightedSource(null);
-			return;
 		}
-		openPopover();
-	}, [isTargeted, openPopover]);
+	}, [isTargeted]);
 
 	return (
 		<div
 			ref={wrapperRef}
 			className={`group relative inline-flex rounded-xl transition-all ${className} ${
-				modulationTargetState === "targeted"
+				modulationTargetState === "targeted" && popoverOpen
 					? "ring-cz-light-blue/90 ring-offset-cz-panel ring-2 ring-offset-2"
 					: modulationTargetState === "available"
 						? "ring-cz-light-blue/28 ring-1 ring-offset-1 ring-offset-transparent"
@@ -172,7 +173,7 @@ const ModulatableControl = memo(function ModulatableControl({
 				}
 				event.preventDefault();
 				event.stopPropagation();
-				onTarget();
+				openPopover();
 			}}
 			onClickCapture={(event) => {
 				if (!modMode) {
@@ -194,7 +195,7 @@ const ModulatableControl = memo(function ModulatableControl({
 				if (event.key === "Enter" || event.key === " ") {
 					event.preventDefault();
 					event.stopPropagation();
-					onTarget();
+					openPopover();
 				}
 			}}
 		>

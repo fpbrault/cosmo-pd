@@ -599,3 +599,41 @@ test.describe("Fast FX grip drags", () => {
 		}
 	});
 });
+
+test("Advanced FX cards share quick edits and follow the grid with arrow keys", async ({
+	page,
+}) => {
+	await page.getByRole("button", { name: /^fx$/i }).click();
+	const cards = page.getByTestId("fx-focus");
+	const slot = (i: number) => cards.locator(`[data-fx-slot="${i}"]`);
+	await expect(cards.locator("[data-fx-slot]")).toHaveCount(6);
+	await cards.getByRole("button", { name: "Add effect in slot 1" }).click();
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: "Delay", exact: true })
+		.click();
+	const quick = slot(0).getByRole("spinbutton");
+	const mix = page
+		.getByTestId("fx-editor")
+		.getByRole("spinbutton", { name: /^mix$/i });
+	await quick.press("End");
+	await expect(mix).toHaveAttribute("aria-valuenow", "1");
+	await slot(0).getByRole("switch").click();
+	await expect(slot(0).getByRole("switch")).toHaveAttribute(
+		"aria-checked",
+		"false",
+	);
+	await slot(0)
+		.getByRole("button", { name: "Move Delay" })
+		.press("Space", { delay: 80 });
+	await expect(page.getByTestId("fx-drag-preview")).toBeVisible();
+	await page.keyboard.press("ArrowRight");
+	await expect(slot(1)).toHaveClass(/ring-inset/);
+	await page.keyboard.press("ArrowDown");
+	await expect(slot(3)).toHaveClass(/ring-inset/);
+	await page.keyboard.press("Enter");
+	await expect(
+		slot(3).getByRole("button", { name: "Edit Delay" }),
+	).toHaveAttribute("aria-expanded", "true");
+	await expect(page.getByTestId("fx-editor")).toContainText("04 · Delay");
+});

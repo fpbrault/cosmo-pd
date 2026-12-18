@@ -34,6 +34,7 @@ async function expectAddRouteForDestination(
 	const modulationMenu = page.getByRole("dialog", {
 		name: options.dialogName,
 	});
+	await expect(modulationMenu).toHaveCount(1);
 	await expect(modulationMenu.first()).toBeVisible();
 	await modulationMenu
 		.first()
