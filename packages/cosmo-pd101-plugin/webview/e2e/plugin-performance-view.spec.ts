@@ -250,19 +250,36 @@ test.describe("Simple workspace", () => {
 		}
 		const vibrato = slots.locator('[data-fx-slot="2"]').getByRole("spinbutton");
 		await vibrato.hover();
+		await expect(
+			slots.locator('[data-fx-slot="2"]').getByTestId("fx-drag-grip"),
+		).toHaveCSS("opacity", "0");
+		await expect(vibrato.locator("[data-knob-body]:hover")).toHaveCount(1);
 		await expect(bubbles).toHaveCount(beforeAddingEffects);
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
 		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
-		const drag = async (from: number, to: number) => {
-			const source = await slot(from)
-				.getByRole("button", { name: "Edit Delay" })
-				.boundingBox();
+		const drag = async (
+			from: number,
+			to: number,
+			view: "simple" | "advanced",
+		) => {
+			// Start the Simple drag in the transparent space above the dial.
+			const simple = view === "simple";
+			const source = await (simple
+				? slot(from).getByRole("spinbutton")
+				: slot(from).getByRole("button", { name: "Edit Delay" })
+			).boundingBox();
 			const target = await slot(to).boundingBox();
 			if (!source || !target) throw new Error("FX slot missing");
 			await page.mouse.move(
 				source.x + source.width / 2,
-				source.y + source.height / 2,
+				source.y + source.height * (simple ? 0.15 : 0.5),
 			);
+			if (simple) {
+				await expect(slot(from).getByTestId("fx-drag-grip")).toHaveCSS(
+					"opacity",
+					"1",
+				);
+			}
 			await page.mouse.down();
 			await page.mouse.move(
 				target.x + target.width / 2,
@@ -282,7 +299,7 @@ test.describe("Simple workspace", () => {
 			).toBeLessThan(box.height);
 			await page.mouse.up();
 		};
-		await drag(0, 3);
+		await drag(0, 3, "simple");
 		await expect(slot(0)).toHaveText(/Chorus/i);
 		await expect(slot(1)).toHaveText(/Vibrato/i);
 		await expect(
@@ -296,7 +313,7 @@ test.describe("Simple workspace", () => {
 		await page.getByRole("button", { name: /^fx$/i }).click();
 		await expect(slot(0)).toBeInViewport({ ratio: 0.99 });
 		await slot(3).getByRole("button", { name: "Edit Delay" }).click();
-		await drag(3, 0);
+		await drag(3, 0, "advanced");
 		await expect(slot(0)).toHaveText(/Delay/i);
 		await expect(slot(1)).toHaveText(/Chorus/i);
 		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");

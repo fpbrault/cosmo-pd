@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	MdArrowDropDown,
+	MdDragIndicator,
 	MdKeyboardArrowDown,
 	MdPowerSettingsNew,
 	MdTune,
@@ -69,9 +70,16 @@ export default function FxSlotFrame({
 				<>
 					<div
 						aria-hidden="true"
-						className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+						className={`group/drag absolute inset-0 cursor-grab touch-none rounded active:cursor-grabbing ${active ? "" : "hover:ring-cz-cream/40 hover:bg-white/5 hover:ring-1 hover:ring-inset"}`}
 						{...listeners}
-					/>
+					>
+						{!active && (
+							<MdDragIndicator
+								data-testid="fx-drag-grip"
+								className="text-cz-cream/80 pointer-events-none absolute top-1 left-1/2 size-5 -translate-x-1/2 rotate-90 opacity-0 group-hover/drag:opacity-100"
+							/>
+						)}
+					</div>
 					{current && (
 						<svg
 							aria-hidden="true"
@@ -121,8 +129,11 @@ export default function FxSlotFrame({
 					<div
 						className={`pointer-events-none relative bottom-2.5 grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
 					>
+						{/* Let slot drags start anywhere outside the painted dial. */}
 						<div
-							className={active ? "pointer-events-none" : "pointer-events-auto"}
+							className={
+								active ? undefined : "[&_[data-knob-body]]:pointer-events-auto"
+							}
 						>
 							<PerformanceEffectSlot config={config} slot={slot} />
 						</div>
