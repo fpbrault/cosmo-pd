@@ -825,6 +825,20 @@
 			}
 		},
 		"controls": {
+			"multimodeFilter": {
+				"mode": {
+					"label": "Mode",
+					"options": { "0": "Low-pass", "1": "High-pass", "2": "Band-pass" }
+				},
+				"poles": {
+					"label": "Slope",
+					"options": { "0": "12 dB", "1": "24 dB" },
+					"optionTooltips": {
+						"0": "Use a two-pole filter (12 dB/oct for low-pass and high-pass).",
+						"1": "Use a four-pole filter (24 dB/oct for low-pass and high-pass)."
+					}
+				}
+			},
 			"delay": {
 				"tapeMode": {
 					"label": "Mode",

@@ -1,13 +1,16 @@
 import CzButton from "@/components/primitives/CzButton";
 
 const paths = {
+	lowPass: "M1 3 H10 Q14 3 16 7 L22 14",
+	highPass: "M2 14 L8 7 Q10 3 14 3 H23",
+	bandPass: "M1 14 L7 6 Q12 -1 17 6 L23 14",
 	sine: "M1 8 C4 0 9 0 12 8 S20 16 23 8",
 	triangle: "M1 14 L7 2 L17 14 L23 2",
 	saw: "M1 14 L12 2 V14 L23 2 V14",
 	invertedSaw: "M1 2 L12 14 V2 L23 14 V2",
 	square: "M1 14 V2 H12 V14 H23 V2",
 };
-export type WaveShape = keyof typeof paths;
+export type SelectorIcon = keyof typeof paths;
 
 interface SelectorProps<T extends string | number> {
 	label: string;
@@ -16,7 +19,8 @@ interface SelectorProps<T extends string | number> {
 		value: T;
 		label: string;
 		tooltip: string;
-		shape?: WaveShape;
+		preserveCase?: boolean;
+		shape?: SelectorIcon;
 	}>;
 	onChange: (value: T) => void;
 }
@@ -55,6 +59,8 @@ export default function CzSelector<T extends string | number>({
 						>
 							<path d={paths[option.shape]} />
 						</svg>
+					) : option.preserveCase ? (
+						<span className="normal-case">{option.label}</span>
 					) : (
 						option.label
 					)}

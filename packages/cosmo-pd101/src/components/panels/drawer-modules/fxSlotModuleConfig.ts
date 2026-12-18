@@ -385,6 +385,7 @@ export const FX_UI_META = {
 	},
 	multimodeFilter: {
 		moduleKey: "multimodeFilter",
+		controlLayout: { mode: { colSpan: 1 }, poles: { colSpan: 1 } },
 		title: "Multimode Filter",
 		shortTitle: "MMF",
 		color: "#fca5a5",

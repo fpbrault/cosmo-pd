@@ -329,6 +329,35 @@ test.describe("Simple workspace", () => {
 		await expect(slot(1)).toHaveText(/Chorus/i);
 		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");
 	});
+	test("selects filter modes and slopes in the compact CZ strip", async ({
+		page,
+	}) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		await slots.getByRole("button", { name: /add effect in slot 1/i }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Multimode Filter", exact: true })
+			.click();
+		const bar = page.getByTestId("fx-editor");
+		await slots.getByRole("button", { name: "Edit Multimode Filter" }).click();
+		const mode = bar.getByRole("group", { name: "Mode" });
+		await expect(mode.locator("svg")).toHaveCount(3);
+		for (const name of ["High-pass", "Band-pass", "Low-pass"]) {
+			const button = mode.getByRole("button", { name, exact: true });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-pressed", "true");
+		}
+		const slope = bar.getByRole("group", { name: "Slope" });
+		for (const name of ["24 dB", "12 dB"]) {
+			const button = slope.getByRole("button", { name });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-pressed", "true");
+			await expect(slope.getByText(name)).toBeVisible();
+		}
+	});
+
 	test("selects vibrato shapes in the compact CZ strip", async ({ page }) => {
 		await page.getByRole("button", { name: "Simple" }).click();
 		await page.getByRole("button", { name: "Expand Effects section" }).click();
