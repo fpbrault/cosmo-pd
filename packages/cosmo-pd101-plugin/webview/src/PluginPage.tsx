@@ -548,12 +548,12 @@ export default function PluginPage({
 				<div
 					ref={frameRef}
 					data-auv3-hosted
-					className="relative h-full w-full overflow-hidden bg-cz-panel"
+					className="bg-cz-panel relative h-full w-full overflow-hidden"
 				>
 					<div
 						ref={hostedScrollViewportRef}
 						id="auv3-hosted-scroll-viewport"
-						className="h-full w-[calc(100%_-_2rem)] overflow-y-auto overflow-x-hidden"
+						className="h-full w-[calc(100%_-_2rem)] overflow-x-hidden overflow-y-auto"
 					>
 						<div className="relative w-full" style={{ height: scaledHeight }}>
 							<div
@@ -602,7 +602,7 @@ export default function PluginPage({
 	return (
 		<div
 			ref={frameRef}
-			className="relative flex h-full w-full items-center justify-center overflow-hidden bg-cz-panel"
+			className="bg-cz-panel relative flex h-full w-full items-center justify-center overflow-hidden"
 		>
 			<div
 				className="relative shrink-0 overflow-hidden"

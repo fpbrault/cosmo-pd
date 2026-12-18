@@ -69,7 +69,7 @@ function ModuleHeader({
 			)}
 
 			<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-				<span className="pointer-events-none font-bold font-mono text-xs uppercase tracking-[0.28em]">
+				<span className="pointer-events-none font-mono text-xs font-bold tracking-[0.28em] uppercase">
 					{title}
 				</span>
 			</div>
@@ -206,7 +206,7 @@ export default function ModuleFrame({
 				<div
 					data-footer
 					style={{ backgroundColor: color, color: textColor }}
-					className="relative flex w-full items-end justify-end pt-1 font-medium text-xs"
+					className="relative flex w-full items-end justify-end pt-1 text-xs font-medium"
 				>
 					{preset}
 				</div>

@@ -103,7 +103,7 @@ function PerformanceWheel({
 
 	return (
 		<div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-			<span className="font-medium text-[0.65rem] text-cz-cream-dim leading-none">
+			<span className="text-cz-cream-dim text-[0.65rem] leading-none font-medium">
 				{label}
 			</span>
 			<div
@@ -113,7 +113,7 @@ function PerformanceWheel({
 				aria-valuemax={max}
 				aria-valuemin={min}
 				aria-valuenow={value}
-				className="relative min-h-0 w-full flex-1 touch-none rounded-md border border-black/70 bg-black/80 shadow-inner outline-none ring-cz-light-blue focus-visible:ring-2"
+				className="ring-cz-light-blue relative min-h-0 w-full flex-1 touch-none rounded-md border border-black/70 bg-black/80 shadow-inner outline-none focus-visible:ring-2"
 				data-performance-wheel={label.toLowerCase()}
 				onKeyDown={handleKeyDown}
 				onKeyUp={(event) => {
@@ -137,10 +137,10 @@ function PerformanceWheel({
 				tabIndex={0}
 			>
 				{centered ? (
-					<div className="pointer-events-none absolute top-1/2 right-1 left-1 h-px bg-cz-border/80" />
+					<div className="bg-cz-border/80 pointer-events-none absolute top-1/2 right-1 left-1 h-px" />
 				) : null}
 				<div
-					className="pointer-events-none absolute right-1 left-1 h-0.5 -translate-y-1/2 rounded-full bg-cz-light-blue shadow-[0_0_5px_rgba(54,170,255,0.9)]"
+					className="bg-cz-light-blue pointer-events-none absolute right-1 left-1 h-0.5 -translate-y-1/2 rounded-full shadow-[0_0_5px_rgba(54,170,255,0.9)]"
 					style={{ bottom: `${position}%` }}
 				/>
 			</div>
@@ -224,7 +224,7 @@ const PerformanceWheels = memo(function PerformanceWheels({
 	useEffect(() => cancelPitchReturn, [cancelPitchReturn]);
 
 	return (
-		<div className="flex h-full w-24 shrink-0 gap-2 border-cz-border/70 border-r bg-cz-body px-2 py-1.5">
+		<div className="border-cz-border/70 bg-cz-body flex h-full w-24 shrink-0 gap-2 border-r px-2 py-1.5">
 			<PerformanceWheel
 				label="Pitch"
 				value={localPitchBend}

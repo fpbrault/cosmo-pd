@@ -122,7 +122,7 @@ function AlgoControlsGroupInner({
 							<div
 								key={positionId}
 								title={`Unused algorithm control ${index + 1}`}
-								className="flex h-20 min-w-0 items-center justify-center rounded border border-cz-border/45 bg-cz-inset/25 text-cz-cream/20"
+								className="border-cz-border/45 bg-cz-inset/25 text-cz-cream/20 flex h-20 min-w-0 items-center justify-center rounded border"
 							>
 								—
 							</div>
@@ -137,7 +137,7 @@ function AlgoControlsGroupInner({
 	return (
 		<Card
 			variant="panel"
-			className={`mt-2 flex h-full min-h-0 flex-col bg-cz-surface p-3 pt-4 [@container_phase_(max-height:620px)]:mt-1 [@container_phase_(max-height:620px)]:p-1.5 ${controls.length > 0 ? "justify-center overflow-visible" : ""} ${disabled ? "opacity-45" : ""} ${controls.length > 0 && disabled ? "pointer-events-none" : ""}`}
+			className={`bg-cz-surface mt-2 flex h-full min-h-0 flex-col p-3 pt-4 [@container_phase_(max-height:620px)]:mt-1 [@container_phase_(max-height:620px)]:p-1.5 ${controls.length > 0 ? "justify-center overflow-visible" : ""} ${disabled ? "opacity-45" : ""} ${controls.length > 0 && disabled ? "pointer-events-none" : ""}`}
 		>
 			{controls.length > 0 ? (
 				isCzAlgo ? (
@@ -191,7 +191,7 @@ function AlgoControlsGroupInner({
 					</div>
 				)
 			) : (
-				<div className="text-3xs text-cz-cream/70 uppercase tracking-[0.2em]">
+				<div className="text-3xs text-cz-cream/70 tracking-[0.2em] uppercase">
 					{noControlsLabel}
 				</div>
 			)}

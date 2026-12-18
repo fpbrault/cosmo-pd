@@ -26,7 +26,7 @@ export function MacroLabelEditorPopover({
 		>
 			<div className="w-[min(30rem,94vw)] p-3">
 				<div className="mb-2 flex items-center justify-between px-1">
-					<p className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.18em]">
+					<p className="text-2xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 						Macro Labels
 					</p>
 				</div>
@@ -34,7 +34,7 @@ export function MacroLabelEditorPopover({
 					{[0, 1, 2, 3].map((idx) => (
 						<label
 							key={`macro-label-editor-${idx}`}
-							className="flex flex-col gap-1 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.12em]"
+							className="text-4xs text-cz-cream-dim flex flex-col gap-1 font-mono tracking-[0.12em] uppercase"
 							htmlFor={`macro-label-${idx}`}
 						>
 							Macro {idx + 1}
@@ -43,7 +43,7 @@ export function MacroLabelEditorPopover({
 								value={labels[idx]}
 								onChange={(value) => setMacroLabel(idx, value)}
 								maxLength={18}
-								className="font-mono text-2xs"
+								className="text-2xs font-mono"
 							/>
 						</label>
 					))}

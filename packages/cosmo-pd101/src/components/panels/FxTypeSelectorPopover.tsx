@@ -73,10 +73,10 @@ function FxCategorySection({
 	return (
 		<section>
 			<div className="mb-1 flex items-center gap-1.5">
-				<span className="font-bold font-mono text-[0.5rem] text-cz-cream-dim/50 uppercase tracking-[0.2em]">
+				<span className="text-cz-cream-dim/50 font-mono text-[0.5rem] font-bold tracking-[0.2em] uppercase">
 					{label}
 				</span>
-				<span className="h-px flex-1 bg-cz-border/30" />
+				<span className="bg-cz-border/30 h-px flex-1" />
 			</div>
 			<div className="flex flex-col gap-0.5">
 				{effects.map((type) => (
@@ -125,8 +125,8 @@ export default function FxTypeSelectorPopover({
 			placement={placement}
 		>
 			{/* Header */}
-			<div className="flex items-center gap-2 border-cz-border/60 border-b bg-cz-surface/80 px-3 py-2">
-				<span className="font-bold font-mono text-[0.58rem] text-cz-cream uppercase tracking-[0.22em]">
+			<div className="border-cz-border/60 bg-cz-surface/80 flex items-center gap-2 border-b px-3 py-2">
+				<span className="text-cz-cream font-mono text-[0.58rem] font-bold tracking-[0.22em] uppercase">
 					Effect Type
 				</span>
 			</div>
@@ -137,7 +137,7 @@ export default function FxTypeSelectorPopover({
 					<button
 						type="button"
 						onClick={() => onSelect("empty")}
-						className="mb-3 flex w-full items-center gap-2 rounded-md border border-red-400/20 px-2.5 py-2 font-mono text-[0.55rem] text-red-400/70 uppercase tracking-[0.12em] transition-colors hover:border-red-400/40 hover:bg-red-500/8 hover:text-red-300"
+						className="mb-3 flex w-full items-center gap-2 rounded-md border border-red-400/20 px-2.5 py-2 font-mono text-[0.55rem] tracking-[0.12em] text-red-400/70 uppercase transition-colors hover:border-red-400/40 hover:bg-red-500/8 hover:text-red-300"
 					>
 						<span className="h-px flex-1 bg-red-400/20" />
 						Remove Effect

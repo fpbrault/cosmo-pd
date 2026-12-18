@@ -35,20 +35,20 @@ export default function ModulationMenu({
 			className="max-h-[calc(100vh-1rem)] w-140 max-w-[calc(100vw-1rem)]"
 			aria-label={`Modulation for ${title}`}
 		>
-			<div className="flex items-center justify-between bg-cz-surface px-3.5 py-2.5">
+			<div className="bg-cz-surface flex items-center justify-between px-3.5 py-2.5">
 				<div className="flex items-center gap-3">
-					<span className="h-2 w-2 rounded-full bg-cz-light-blue shadow-[0_0_10px_rgba(127,157,228,0.75)]" />
+					<span className="bg-cz-light-blue h-2 w-2 rounded-full shadow-[0_0_10px_rgba(127,157,228,0.75)]" />
 					<div>
-						<div className="font-bold font-mono text-[0.7rem] text-cz-cream uppercase tracking-[0.24em]">
+						<div className="text-cz-cream font-mono text-[0.7rem] font-bold tracking-[0.24em] uppercase">
 							{t("modulation.panelTitle")}
 						</div>
-						<div className="font-mono text-5xs text-cz-cream-dim/60 uppercase tracking-[0.18em]">
+						<div className="text-5xs text-cz-cream-dim/60 font-mono tracking-[0.18em] uppercase">
 							{title}
 						</div>
 					</div>
 				</div>
 				<div className="flex items-center gap-2">
-					<span className="rounded-full border border-cz-light-blue/35 bg-cz-light-blue/10 px-2 py-0.5 font-mono text-[0.48rem] text-cz-light-blue uppercase tracking-[0.16em]">
+					<span className="border-cz-light-blue/35 bg-cz-light-blue/10 text-cz-light-blue rounded-full border px-2 py-0.5 font-mono text-[0.48rem] tracking-[0.16em] uppercase">
 						{routes.length}{" "}
 						{t(
 							routes.length === 1
@@ -60,7 +60,7 @@ export default function ModulationMenu({
 						type="button"
 						onClick={onClose}
 						aria-label={t("modulation.closeAria")}
-						className="btn btn-ghost btn-square btn-xs h-7 w-7 text-cz-cream-dim/60 hover:bg-cz-border/40 hover:text-cz-cream"
+						className="btn btn-ghost btn-square btn-xs text-cz-cream-dim/60 hover:bg-cz-border/40 hover:text-cz-cream h-7 w-7"
 					>
 						✕
 					</Button>
@@ -69,7 +69,7 @@ export default function ModulationMenu({
 
 			<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 p-3">
 				<div className="flex flex-col gap-2">
-					<div className="font-mono text-[0.52rem] text-cz-cream-dim/60 uppercase tracking-[0.22em]">
+					<div className="text-cz-cream-dim/60 font-mono text-[0.52rem] tracking-[0.22em] uppercase">
 						{t("modulation.sectionAddSource")}
 					</div>
 					<div className="grid auto-rows-min grid-cols-2 gap-2 pr-1">
@@ -84,7 +84,7 @@ export default function ModulationMenu({
 									key={source.value}
 									type="button"
 									onClick={() => onAddRoute(source.value)}
-									className={`btn h-auto min-h-0 justify-between rounded-lg border px-2.5 py-2 text-left font-mono text-[0.64rem] uppercase tracking-[0.16em] ${
+									className={`btn h-auto min-h-0 justify-between rounded-lg border px-2.5 py-2 text-left font-mono text-[0.64rem] tracking-[0.16em] uppercase ${
 										isHighlighted
 											? "border-cz-light-blue/80 bg-cz-light-blue/20 shadow-[0_0_0_1px_rgba(127,157,228,0.35)]"
 											: isExisting
@@ -105,7 +105,7 @@ export default function ModulationMenu({
 				</div>
 
 				<div className="flex min-h-0 flex-col gap-2 self-stretch">
-					<div className="font-mono text-[0.52rem] text-cz-cream-dim/60 uppercase tracking-[0.22em]">
+					<div className="text-cz-cream-dim/60 font-mono text-[0.52rem] tracking-[0.22em] uppercase">
 						{t("modulation.sectionRoutes")}
 					</div>
 					{routes.length > 0 ? (
@@ -135,11 +135,11 @@ export default function ModulationMenu({
 											<div className="flex items-start justify-between gap-3">
 												<div className="space-y-2">
 													<span
-														className={`badge border font-bold font-mono text-[0.54rem] uppercase tracking-[0.14em] ${meta.colorClass} ${meta.bgClass}`}
+														className={`badge border font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase ${meta.colorClass} ${meta.bgClass}`}
 													>
 														{meta.label}
 													</span>
-													<label className="flex items-center gap-2 font-mono text-5xs text-cz-cream-dim/75 uppercase tracking-[0.14em]">
+													<label className="text-5xs text-cz-cream-dim/75 flex items-center gap-2 font-mono tracking-[0.14em] uppercase">
 														<input
 															type="checkbox"
 															className="toggle toggle-secondary toggle-sm"
@@ -162,16 +162,16 @@ export default function ModulationMenu({
 													aria-label={t("modulation.removeRouteAria", {
 														label: meta.label,
 													})}
-													className="btn btn-ghost btn-sm h-8 min-h-0 rounded-lg border border-cz-border/40 px-2.5 font-mono text-5xs text-cz-cream-dim/70 uppercase tracking-[0.16em] hover:border-red-400/50 hover:bg-red-400/10 hover:text-red-200"
+													className="btn btn-ghost btn-sm border-cz-border/40 text-5xs text-cz-cream-dim/70 h-8 min-h-0 rounded-lg border px-2.5 font-mono tracking-[0.16em] uppercase hover:border-red-400/50 hover:bg-red-400/10 hover:text-red-200"
 												>
 													{t("modulation.removeButton")}
 												</Button>
 											</div>
 											<div className="mt-2.5 flex items-center justify-between gap-2.5">
-												<div className="font-mono text-[0.48rem] text-cz-cream-dim/55 uppercase tracking-[0.18em]">
+												<div className="text-cz-cream-dim/55 font-mono text-[0.48rem] tracking-[0.18em] uppercase">
 													{t("modulation.depthLabel")}
 												</div>
-												<div className="rounded-lg border border-cz-border/60 bg-black/10 px-2 py-1">
+												<div className="border-cz-border/60 rounded-lg border bg-black/10 px-2 py-1">
 													<input
 														type="range"
 														min={-1}
@@ -186,7 +186,7 @@ export default function ModulationMenu({
 															label: meta.label,
 														})}
 													/>
-													<div className="mt-1 text-center font-mono text-[0.52rem] text-cz-cream uppercase tracking-[0.18em]">
+													<div className="text-cz-cream mt-1 text-center font-mono text-[0.52rem] tracking-[0.18em] uppercase">
 														{amount >= 0 ? "+" : ""}
 														{(amount * 100).toFixed(0)}%
 													</div>
@@ -198,7 +198,7 @@ export default function ModulationMenu({
 							</AnimatePresence>
 						</div>
 					) : (
-						<div className="flex min-h-74 items-center justify-center rounded-xl border border-cz-border/40 border-dashed bg-black/10 px-3 py-5 text-center font-mono text-[0.56rem] text-cz-cream-dim/55 uppercase tracking-[0.2em]">
+						<div className="border-cz-border/40 text-cz-cream-dim/55 flex min-h-74 items-center justify-center rounded-xl border border-dashed bg-black/10 px-3 py-5 text-center font-mono text-[0.56rem] tracking-[0.2em] uppercase">
 							{t("modulation.emptyState")}
 						</div>
 					)}

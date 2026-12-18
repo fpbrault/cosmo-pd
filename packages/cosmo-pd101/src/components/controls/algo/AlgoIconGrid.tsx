@@ -130,7 +130,7 @@ export default function AlgoIconGrid({
 									onChange(algorithm.value);
 									setPopoverOpen(false);
 								}}
-								className="flex size-16 flex-col items-center justify-center border border-cz-border bg-cz-surface font-mono text-[0.45rem] text-cz-gold uppercase hover:border-cz-light-blue hover:text-white aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset aria-pressed:text-white"
+								className="border-cz-border bg-cz-surface text-cz-gold hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset flex size-16 flex-col items-center justify-center border font-mono text-[0.45rem] uppercase hover:text-white aria-pressed:text-white"
 							>
 								<AlgorithmMark value={algorithm.value} size="popover" />
 								<span className="max-w-14 truncate">{algorithm.label}</span>
@@ -153,7 +153,7 @@ export default function AlgoIconGrid({
 								onChange(null);
 								setPopoverOpen(false);
 							}}
-							className="flex size-16 flex-col items-center justify-center border border-cz-border bg-cz-surface font-mono text-[0.45rem] text-cz-gold uppercase hover:border-cz-light-blue hover:text-white aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset aria-pressed:text-white"
+							className="border-cz-border bg-cz-surface text-cz-gold hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset flex size-16 flex-col items-center justify-center border font-mono text-[0.45rem] uppercase hover:text-white aria-pressed:text-white"
 						>
 							<span className="text-2xl">—</span>
 							<span>None</span>
@@ -168,11 +168,11 @@ export default function AlgoIconGrid({
 		return (
 			<>
 				<div
-					className={`grid shrink-0 grid-cols-[1fr_1.25rem] grid-rows-[1.1rem_1fr_1fr_1.35rem] overflow-hidden border border-cz-border bg-cz-surface [grid-template-areas:'spacer_spacer''icon_up''icon_down''label_label'] focus-within:ring-1 focus-within:ring-cz-light-blue ${disabled ? "opacity-35" : ""} ${className ?? "w-[4.25rem]"}`}
+					className={`border-cz-border bg-cz-surface focus-within:ring-cz-light-blue grid shrink-0 grid-cols-[1fr_1.25rem] grid-rows-[1.1rem_1fr_1fr_1.35rem] overflow-hidden border [grid-template-areas:'spacer_spacer''icon_up''icon_down''label_label'] focus-within:ring-1 ${disabled ? "opacity-35" : ""} ${className ?? "w-[4.25rem]"}`}
 				>
 					<span
 						aria-hidden="true"
-						className="border-cz-border border-b bg-cz-inset [grid-area:spacer]"
+						className="border-cz-border bg-cz-inset border-b [grid-area:spacer]"
 					/>
 					<button
 						ref={triggerRef}
@@ -182,7 +182,7 @@ export default function AlgoIconGrid({
 						aria-haspopup="dialog"
 						aria-expanded={popoverOpen}
 						onClick={togglePopover}
-						className="flex items-center justify-center text-cz-gold transition-colors [grid-area:icon] hover:bg-cz-inset focus:outline-none"
+						className="text-cz-gold hover:bg-cz-inset flex items-center justify-center transition-colors [grid-area:icon] focus:outline-none"
 					>
 						{currentAlgo ? (
 							<AlgorithmMark value={currentAlgo.value} size="compact" />
@@ -195,7 +195,7 @@ export default function AlgoIconGrid({
 						disabled={disabled}
 						aria-label={previousLabel}
 						onClick={() => navigate(-1)}
-						className="flex items-center justify-center border-cz-border border-b text-[0.55rem] transition-colors [grid-area:up] hover:bg-cz-inset focus:outline-none disabled:cursor-not-allowed"
+						className="border-cz-border hover:bg-cz-inset flex items-center justify-center border-b text-[0.55rem] transition-colors [grid-area:up] focus:outline-none disabled:cursor-not-allowed"
 						style={color ? { color } : undefined}
 					>
 						▲
@@ -205,7 +205,7 @@ export default function AlgoIconGrid({
 						disabled={disabled}
 						aria-label={nextLabel}
 						onClick={() => navigate(1)}
-						className="flex items-center justify-center text-[0.55rem] transition-colors [grid-area:down] hover:bg-cz-inset focus:outline-none disabled:cursor-not-allowed"
+						className="hover:bg-cz-inset flex items-center justify-center text-[0.55rem] transition-colors [grid-area:down] focus:outline-none disabled:cursor-not-allowed"
 						style={color ? { color } : undefined}
 					>
 						▼
@@ -217,7 +217,7 @@ export default function AlgoIconGrid({
 						aria-haspopup="dialog"
 						aria-expanded={popoverOpen}
 						onClick={togglePopover}
-						className="flex min-w-0 items-center justify-center border-cz-border border-t bg-cz-inset px-1 font-mono text-[0.52rem] uppercase tracking-[0.1em] transition-colors [grid-area:label] hover:bg-cz-inset focus:outline-none"
+						className="border-cz-border bg-cz-inset hover:bg-cz-inset flex min-w-0 items-center justify-center border-t px-1 font-mono text-[0.52rem] tracking-[0.1em] uppercase transition-colors [grid-area:label] focus:outline-none"
 						style={color ? { color } : undefined}
 					>
 						<span className="max-w-full truncate">{currentLabel}</span>
@@ -239,10 +239,10 @@ export default function AlgoIconGrid({
 	return (
 		<div
 			ref={rootRef}
-			className={`relative w-30 bg-base-100 ${disabled ? "pointer-events-none opacity-30" : ""}`}
+			className={`bg-base-100 relative w-30 ${disabled ? "pointer-events-none opacity-30" : ""}`}
 		>
-			<div className="grid @max-[780px]:grid-cols-[auto_1fr_auto] grid-cols-[auto_auto] @max-[780px]:grid-rows-[auto] grid-rows-[1fr_1fr_auto] items-stretch border border-cz-border bg-cz-surface @max-[780px]:[grid-template-areas:'prev_label_next'] [grid-template-areas:'icon_up''icon_down''label_label'] [@container_phase_(max-height:500px)]:grid-cols-[auto_1fr_auto] [@container_phase_(max-height:500px)]:grid-rows-[auto] [@container_phase_(max-height:500px)]:[grid-template-areas:'prev_label_next']">
-				<div className="flex @max-[780px]:hidden items-center justify-center [grid-area:icon] [@container_phase_(max-height:500px)]:hidden">
+			<div className="border-cz-border bg-cz-surface grid grid-cols-[auto_auto] grid-rows-[1fr_1fr_auto] items-stretch border [grid-template-areas:'icon_up''icon_down''label_label'] @max-[780px]:grid-cols-[auto_1fr_auto] @max-[780px]:grid-rows-[auto] @max-[780px]:[grid-template-areas:'prev_label_next'] [@container_phase_(max-height:500px)]:grid-cols-[auto_1fr_auto] [@container_phase_(max-height:500px)]:grid-rows-[auto] [@container_phase_(max-height:500px)]:[grid-template-areas:'prev_label_next']">
+				<div className="flex items-center justify-center [grid-area:icon] @max-[780px]:hidden [@container_phase_(max-height:500px)]:hidden">
 					<HoverInfoTrigger message={tooltipText}>
 						{(hoverHandlers) => (
 							<button
@@ -250,7 +250,7 @@ export default function AlgoIconGrid({
 								{...hoverHandlers}
 								onClick={togglePopover}
 								aria-label={algoButtonLabel}
-								className="flex items-center justify-center text-cz-gold transition-colors hover:bg-cz-inset focus:outline-none"
+								className="text-cz-gold hover:bg-cz-inset flex items-center justify-center transition-colors focus:outline-none"
 								style={{ width: size, height: size - 8 }}
 							>
 								{currentAlgo ? (
@@ -270,7 +270,7 @@ export default function AlgoIconGrid({
 					title={previousTooltip}
 					data-hover-info={previousTooltip}
 					{...previousHoverHandlers}
-					className="flex items-center justify-center border-cz-border @max-[780px]:border-r border-b @max-[780px]:px-1.5 text-xs transition-colors @max-[780px]:[grid-area:prev] [grid-area:up] hover:bg-cz-inset focus:outline-none [@container_phase_(max-height:500px)]:border-r [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:prev]"
+					className="border-cz-border hover:bg-cz-inset flex items-center justify-center border-b text-xs transition-colors [grid-area:up] focus:outline-none @max-[780px]:border-r @max-[780px]:px-1.5 @max-[780px]:[grid-area:prev] [@container_phase_(max-height:500px)]:border-r [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:prev]"
 					style={color ? { color } : undefined}
 				>
 					▲
@@ -283,7 +283,7 @@ export default function AlgoIconGrid({
 					title={nextTooltip}
 					data-hover-info={nextTooltip}
 					{...nextHoverHandlers}
-					className="flex items-center justify-center @max-[780px]:px-1.5 text-xs transition-colors @max-[780px]:[grid-area:next] [grid-area:down] hover:bg-cz-inset focus:outline-none [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:next]"
+					className="hover:bg-cz-inset flex items-center justify-center text-xs transition-colors [grid-area:down] focus:outline-none @max-[780px]:px-1.5 @max-[780px]:[grid-area:next] [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:next]"
 					style={color ? { color } : undefined}
 				>
 					▼
@@ -295,7 +295,7 @@ export default function AlgoIconGrid({
 							{...hoverHandlers}
 							onClick={togglePopover}
 							aria-label={algoButtonLabel}
-							className="flex items-center justify-center bg-cz-inset px-1 py-1 font-mono text-xs uppercase tracking-widest transition-colors [grid-area:label] hover:bg-cz-inset focus:outline-none"
+							className="bg-cz-inset hover:bg-cz-inset flex items-center justify-center px-1 py-1 font-mono text-xs tracking-widest uppercase transition-colors [grid-area:label] focus:outline-none"
 							style={color ? { color } : undefined}
 						>
 							{currentLabel}
@@ -304,7 +304,7 @@ export default function AlgoIconGrid({
 				</HoverInfoTrigger>
 			</div>
 			<div
-				className={`absolute top-full left-1/2 z-20 mt-1 origin-top -translate-x-1/2 border border-cz-border bg-cz-surface p-1 transition-all duration-150 ease-out ${popoverOpen ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
+				className={`border-cz-border bg-cz-surface absolute top-full left-1/2 z-20 mt-1 origin-top -translate-x-1/2 border p-1 transition-all duration-150 ease-out ${popoverOpen ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
 			>
 				{picker}
 			</div>

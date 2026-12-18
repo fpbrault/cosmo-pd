@@ -25,9 +25,9 @@ function AlgoControlToggleInner({
 	const hoverHandlers = useHoverInfoHandlers(description ?? label ?? "");
 
 	return (
-		<div className="flex items-center justify-between rounded-md bg-cz-inset/70 px-2 py-1.5">
+		<div className="bg-cz-inset/70 flex items-center justify-between rounded-md px-2 py-1.5">
 			<div className="flex items-center gap-2">
-				<span className="text-4xs text-cz-cream uppercase tracking-[0.18em]">
+				<span className="text-4xs text-cz-cream tracking-[0.18em] uppercase">
 					{label}
 				</span>
 				<AlgoControlTooltip description={description} />

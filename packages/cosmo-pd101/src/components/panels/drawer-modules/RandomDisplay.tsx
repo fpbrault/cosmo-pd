@@ -53,7 +53,7 @@ export default function RandomDisplay({
 	const markerY = valueToY(currentValue);
 
 	return (
-		<div className="col-span-full rounded-md border border-cz-border/55 bg-cz-bg/35 px-2 py-1.5">
+		<div className="border-cz-border/55 bg-cz-bg/35 col-span-full rounded-md border px-2 py-1.5">
 			<svg
 				viewBox="0 0 220 56"
 				className="h-14 w-full"

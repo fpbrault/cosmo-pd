@@ -310,19 +310,19 @@ export default function PresetLibrary({
 			onDrop={dragHandlers.handleDrop}
 		>
 			{isDragActive ? (
-				<div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center border-2 border-cz-light-blue border-dashed bg-cz-body/80">
-					<p className="rounded border border-cz-light-blue bg-cz-panel px-5 py-3 font-mono text-cz-light-blue text-sm uppercase tracking-[0.18em]">
+				<div className="border-cz-light-blue bg-cz-body/80 pointer-events-none absolute inset-0 z-40 flex items-center justify-center border-2 border-dashed">
+					<p className="border-cz-light-blue bg-cz-panel text-cz-light-blue rounded border px-5 py-3 font-mono text-sm tracking-[0.18em] uppercase">
 						{t("presetLibrary.dropFiles")}
 					</p>
 				</div>
 			) : null}
-			<div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-cz-border bg-cz-panel">
+			<div className="border-cz-border bg-cz-panel flex min-h-0 flex-1 flex-col overflow-hidden border">
 				{libraryStatus.state === "degraded" && (
 					<div
 						className="alert alert-error rounded-none border-x-0 border-t-0"
 						role="alert"
 					>
-						<div className="min-w-0 max-w-90 flex-1">
+						<div className="max-w-90 min-w-0 flex-1">
 							<p className="font-semibold">
 								{t("presetLibrary.databaseErrorTitle")}
 							</p>
@@ -331,7 +331,7 @@ export default function PresetLibrary({
 							</p>
 							<details className="mt-1 text-xs">
 								<summary>{t("presetLibrary.errorDetails")}</summary>
-								<p className="mt-1 break-all font-mono">
+								<p className="mt-1 font-mono break-all">
 									{libraryStatus.message}
 								</p>
 							</details>
@@ -394,7 +394,7 @@ export default function PresetLibrary({
 				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem]">
 					<div
 						ref={scrollContainerRef}
-						className="min-h-0 overflow-y-auto [scrollbar-gutter:stable]"
+						className="min-h-0 [scrollbar-gutter:stable] overflow-y-auto"
 						role="listbox"
 						aria-label={t("presetLibrary.ariaLabel")}
 						data-preset-library="true"
@@ -406,11 +406,11 @@ export default function PresetLibrary({
 						onKeyDown={handleListKeyDown}
 					>
 						{libraryStatus.state === "loading" ? (
-							<div className="px-5 py-10 text-cz-cream text-sm">
+							<div className="text-cz-cream px-5 py-10 text-sm">
 								{t("presetLibrary.loading")}
 							</div>
 						) : sortedEntries.length === 0 ? (
-							<div className="px-5 py-10 text-cz-cream text-sm">
+							<div className="text-cz-cream px-5 py-10 text-sm">
 								{t("presetLibrary.emptyState")}
 							</div>
 						) : (

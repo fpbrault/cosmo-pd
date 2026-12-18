@@ -37,7 +37,7 @@ export default function ModEnvDisplay({
 }: ModEnvDisplayProps) {
 	const { t } = useTranslation("synth");
 	return (
-		<div className="col-span-full rounded-md border border-cz-border/55 bg-cz-bg/35 px-2 py-1.5">
+		<div className="border-cz-border/55 bg-cz-bg/35 col-span-full rounded-md border px-2 py-1.5">
 			<svg ref={previewSvgRef} viewBox="0 0 220 64" className="h-16 w-full">
 				<title>{t("modEnv.displayTitle")}</title>
 				<defs>

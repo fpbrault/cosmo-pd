@@ -63,7 +63,7 @@ export const SingleCycleDisplay = memo(function SingleCycleDisplay({
 
 	return (
 		<div className="col-span-2 flex flex-col items-center">
-			<span className="mb-1 text-3xs text-base-content/55 uppercase tracking-[0.24em]">
+			<span className="text-3xs text-base-content/55 mb-1 tracking-[0.24em] uppercase">
 				{label}
 			</span>
 			<Card
@@ -334,7 +334,7 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 	}, [waveform, width, height, lineIndex, color, resizeTick]);
 
 	return (
-		<div className="relative aspect-5/2 w-full overflow-hidden bg-base-300/30">
+		<div className="bg-base-300/30 relative aspect-5/2 w-full overflow-hidden">
 			<canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 		</div>
 	);

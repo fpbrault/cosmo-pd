@@ -77,14 +77,14 @@ function SaveAsDialog({
 				onClose();
 			}}
 		>
-			<div className="modal-box rounded-md border border-cz-border bg-cz-panel">
-				<h3 id={titleId} className="mb-4 font-bold text-cz-cream-light text-lg">
+			<div className="modal-box border-cz-border bg-cz-panel rounded-md border">
+				<h3 id={titleId} className="text-cz-cream-light mb-4 text-lg font-bold">
 					{title}
 				</h3>
 				<input
 					ref={inputRef}
 					type="text"
-					className="input input-bordered w-full rounded-md border-cz-border bg-cz-surface text-cz-cream-light"
+					className="input input-bordered border-cz-border bg-cz-surface text-cz-cream-light w-full rounded-md"
 					placeholder={t("modulePreset.presetNamePlaceholder")}
 					value={name}
 					onChange={(e) => setName(e.target.value)}
@@ -205,13 +205,13 @@ export default function PresetPopover({
 			<Button
 				type="button"
 				disabled
-				className="btn btn-xs flex h-5 min-h-0 min-w-20 cursor-not-allowed flex-nowrap items-center gap-1.5 rounded-sm border border-cz-border/65 px-2 font-bold font-mono text-[0.54rem] text-cz-cream/40 uppercase tracking-[0.14em] opacity-70"
+				className="btn btn-xs border-cz-border/65 text-cz-cream/40 flex h-5 min-h-0 min-w-20 cursor-not-allowed flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase opacity-70"
 				aria-label={t("modulePreset.unavailableAria", { title })}
 				title={presetTooltip}
 				data-hover-info={presetTooltip}
 				{...presetHoverHandlers}
 			>
-				<span className="inline-block h-1 w-1 shrink-0 rounded-full bg-cz-cream/25" />
+				<span className="bg-cz-cream/25 inline-block h-1 w-1 shrink-0 rounded-full" />
 				<span>{t("modulePreset.presets")}</span>
 				<span className="text-cz-cream/30">▾</span>
 			</Button>
@@ -230,7 +230,7 @@ export default function PresetPopover({
 				{...presetHoverHandlers}
 				aria-haspopup="listbox"
 				aria-expanded={popoverOpen}
-				className="btn btn-xs flex h-5 min-h-0 min-w-20 flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-bold font-mono text-[0.54rem] text-cz-cream-light uppercase tracking-[0.14em] shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
+				className="btn btn-xs text-cz-cream-light flex h-5 min-h-0 min-w-20 flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
 			>
 				<span
 					className="inline-block h-1 w-1 shrink-0 rounded-full"
@@ -277,11 +277,11 @@ export default function PresetPopover({
 											}
 										}}
 										onPointerEnter={() => setFocusedIndex(idx)}
-										className={`cursor-pointer select-none rounded-sm px-2 py-1 text-xs ${
+										className={`cursor-pointer rounded-sm px-2 py-1 text-xs select-none ${
 											active
 												? "text-cz-cream-light"
 												: "text-cz-cream hover:bg-cz-surface"
-										} ${focusedIndex === idx ? "ring-1 ring-cz-light-blue/40" : ""}`}
+										} ${focusedIndex === idx ? "ring-cz-light-blue/40 ring-1" : ""}`}
 										style={
 											active ? { backgroundColor: activeBgColor } : undefined
 										}
@@ -295,7 +295,7 @@ export default function PresetPopover({
 					{hasManageActions ? (
 						<>
 							{options.length > 0 ? (
-								<hr className="mx-2 border-cz-border/50 border-t" />
+								<hr className="border-cz-border/50 mx-2 border-t" />
 							) : null}
 							<div className="p-1" role="presentation">
 								{onSavePreset ? (
@@ -305,7 +305,7 @@ export default function PresetPopover({
 											handleClose();
 											setSaveDialogOpen(true);
 										}}
-										className="btn btn-ghost btn-sm min-h-0 w-full justify-start px-2 py-1 text-cz-cream-dim text-xs hover:text-cz-cream-light"
+										className="btn btn-ghost btn-sm text-cz-cream-dim hover:text-cz-cream-light min-h-0 w-full justify-start px-2 py-1 text-xs"
 									>
 										{t("modulePreset.savePlus")}
 									</button>
@@ -320,7 +320,7 @@ export default function PresetPopover({
 											onDeletePreset(value);
 											handleClose();
 										}}
-										className="btn btn-ghost btn-sm min-h-0 w-full justify-start px-2 py-1 text-red-400 text-xs hover:text-red-300"
+										className="btn btn-ghost btn-sm min-h-0 w-full justify-start px-2 py-1 text-xs text-red-400 hover:text-red-300"
 									>
 										{t("modulePreset.delete")}
 									</button>
