@@ -22,6 +22,7 @@ import { SynthParamControllerProvider } from "@/features/synth/SynthParamControl
 import { useSynthStore } from "@/features/synth/synthStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { HoverInfoProvider, useHoverInfo } from "../layout/HoverInfo";
+import { PresetLibraryFiltersProvider } from "../preset/PresetLibraryFiltersContext";
 import { useAudioLevelMonitor } from "./hooks/useAudioLevelMonitor";
 import SynthRendererLibraryOverlay from "./SynthRendererLibraryOverlay";
 import SynthRendererMainPanel from "./SynthRendererMainPanel";
@@ -312,7 +313,11 @@ const SynthRenderer = memo(function SynthRenderer({
 			</ModMatrixProvider>
 		</HoverInfoProvider>
 	);
-	return <LcdProvider>{instrument}</LcdProvider>;
+	return (
+		<LcdProvider>
+			<PresetLibraryFiltersProvider>{instrument}</PresetLibraryFiltersProvider>
+		</LcdProvider>
+	);
 });
 
 type SynthBottomSectionProps = {

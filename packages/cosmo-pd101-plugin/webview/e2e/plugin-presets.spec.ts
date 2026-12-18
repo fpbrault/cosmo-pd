@@ -34,6 +34,10 @@ test.describe("Preset management", () => {
 
 		await page.getByRole("option", { name: /Factory Brass/ }).click();
 
+		await expect(
+			page.getByRole("dialog", { name: "Quick preset select" }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
 		await expect(presetScreen).toContainText("Factory Brass");
 		await expect(presetScreen).toContainText("Cosmo Factory Library · Factory");
 		await expect(presetScreen).not.toContainText("*");
@@ -165,6 +169,10 @@ test.describe("Preset quick select touch", () => {
 		await expect(search).not.toBeFocused();
 
 		await page.getByRole("option", { name: /Factory Brass/ }).tap();
+		await expect(
+			page.getByRole("dialog", { name: "Quick preset select" }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
 		await expect(presetScreen).toContainText("Factory Brass");
 	});
 });
