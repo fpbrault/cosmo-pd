@@ -191,7 +191,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												/>
 											</Separator>
 											<Panel
-												defaultSize="35%"
+												defaultSize="40%"
 												minSize="20%"
 												collapsible
 												maxSize="50%"
@@ -234,7 +234,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												<Separator className={RESIZE_HANDLE_VERTICAL}>
 													<div className={`${RESIZE_GRIP} h-1 w-12`} />
 												</Separator>
-												<Panel defaultSize="25%" minSize="15%" maxSize="30%">
+												<Panel defaultSize="30%" minSize="15%" maxSize="30%">
 													<MacroKnobsPanel />
 												</Panel>
 											</Group>
@@ -257,9 +257,9 @@ const SynthRenderer = memo(function SynthRenderer({
 											<Panel
 												collapsible
 												collapsedSize="0%"
-												defaultSize="23%"
+												defaultSize="30%"
 												minSize="22%"
-												maxSize="30%"
+												maxSize="35%"
 												panelRef={keyboardPanelRef}
 												onResize={(_size, _id, prevSize) => {
 													if (prevSize === undefined) return;
