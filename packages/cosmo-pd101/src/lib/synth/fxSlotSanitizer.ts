@@ -56,7 +56,7 @@ function coerceBoolean(value: unknown, fallback: boolean): boolean {
 	return fallback;
 }
 
-function normalizeFxParamKey(
+export function normalizeFxParamKey(
 	type: NonEmptyFxSlotType,
 	controlId: string,
 ): string {

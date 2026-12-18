@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
+import Button from "@/components/controls/Button";
 import {
 	MAX_VOICE_LIMIT,
 	MIN_VOICE_LIMIT,
@@ -9,97 +9,83 @@ import {
 import { useHostTransport } from "@/features/synth/hooks/useHostTransport";
 import { useSynthParam } from "@/features/synth/SynthParamController";
 
-function GlobalSection({
-	title,
-	children,
-}: {
-	title: string;
-	children: ReactNode;
-}) {
-	return (
-		<fieldset className="fieldset rounded-box border border-cz-cream bg-cz-panel px-3">
-			<legend className="fieldset-legend font-mono text-4xs text-cz-cream/60 uppercase tracking-[0.24em]">
-				{title}
-			</legend>
-			{children}
-		</fieldset>
-	);
-}
-
 export default function GlobalVoicePanel() {
 	const { t } = useTranslation("synth");
-	const transport = useHostTransport();
-	const { value: tempoBpm, setValue: setTempoBpm } = useSynthParam("tempoBpm");
-	const tempoDisplayBpm =
-		typeof tempoBpm === "number" && Number.isFinite(tempoBpm) ? tempoBpm : 120;
-	const voiceLimit = useGlobalSynthSettings((s) => s.voiceLimit);
-	const setVoiceLimit = useGlobalSynthSettings((s) => s.setVoiceLimit);
-	const tempoTooltip = t("tooltips.voice.tempo");
-	const voiceLimitTooltip = t("tooltips.voice.voiceLimit");
-	const tempoHoverHandlers = useHoverInfoHandlers(tempoTooltip);
-	const voiceLimitHoverHandlers = useHoverInfoHandlers(voiceLimitTooltip);
+	const { value, setValue } = useSynthParam("tempoBpm");
+	const tempo = Number(value);
+	const [draft, setDraft] = useState<string | null>(null);
+	const { available } = useHostTransport();
+	const voices = useGlobalSynthSettings((s) => s.voiceLimit);
+	const setVoices = useGlobalSynthSettings((s) => s.setVoiceLimit);
+	function update(next: number) {
+		if (!available && Number.isFinite(next))
+			setValue(Math.max(20, Math.min(300, Math.round(next * 10) / 10)));
+		setDraft(null);
+	}
+	const label =
+		"mb-1.5 block text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase";
 	return (
-		<div className="grid grid-cols-2 gap-4">
-			<GlobalSection title={t("globalVoice.transportSection")}>
-				<label className="input bg-neutral">
-					<span className="label pr-2 font-mono text-4xs text-cz-cream/55 uppercase tracking-[0.24em]">
-						{t("globalVoice.tempo")}
-					</span>
+		<div className="border-cz-border mb-3 grid grid-cols-2 gap-3 border-b pb-3">
+			<div>
+				<label className={label} htmlFor="tempo-input">
+					{t("globalVoice.tempo")} ·{" "}
+					{available ? t("globalVoice.host") : t("globalVoice.bpm")}
+				</label>
+				<div className="join flex">
+					{[-1, 1].map((delta) => (
+						<Button
+							key={delta}
+							type="button"
+							disabled={available}
+							aria-label={
+								delta < 0
+									? t("globalVoice.tempoDec")
+									: t("globalVoice.tempoInc")
+							}
+							className={`join-item btn btn-sm border-cz-border bg-cz-inset text-cz-cream ${delta > 0 ? "order-last" : ""}`}
+							onClick={() => update(tempo + delta)}
+						>
+							{delta < 0 ? "−" : "+"}
+						</Button>
+					))}
 					<input
+						id="tempo-input"
+						className="join-item border-cz-border bg-cz-inset text-cz-gold h-8 min-w-0 flex-1 border text-center font-mono text-sm"
 						type="number"
 						min={20}
 						max={300}
 						step={0.1}
-						value={tempoDisplayBpm.toFixed(1)}
-						disabled={transport.available}
-						title={tempoTooltip}
-						data-hover-info={tempoTooltip}
-						{...tempoHoverHandlers}
-						onChange={(event) => {
-							const nextValue = Number(event.target.value);
-							if (!Number.isFinite(nextValue)) {
-								return;
-							}
-							setTempoBpm(Math.min(300, Math.max(20, nextValue)));
+						disabled={available}
+						value={available ? tempo.toFixed(1) : (draft ?? tempo.toFixed(1))}
+						onChange={(e) => setDraft(e.target.value)}
+						onBlur={() => (draft ? update(Number(draft)) : setDraft(null))}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") e.currentTarget.blur();
+							if (e.key === "Escape") setDraft(null);
 						}}
 					/>
-					<span className="label font-mono text-4xs text-cz-cream/45 uppercase tracking-[0.18em]">
-						{t("globalVoice.bpm")}
-					</span>
-				</label>
-			</GlobalSection>
-			<GlobalSection title={t("globalVoice.voiceSection")}>
-				<label className="form-control w-full">
-					<div className="label">
-						<span className="label-text font-mono text-4xs text-cz-cream/55 uppercase tracking-[0.24em]">
-							{t("globalVoice.voiceLimit")}
-						</span>
-					</div>
-					<select
-						className="select select-sm select-bordered bg-neutral font-mono text-cz-cream/80"
-						value={voiceLimit}
-						onChange={(e) => setVoiceLimit(Number(e.target.value))}
-						aria-label={t("globalVoice.voiceLimitAria", {
-							value: voiceLimit,
-						})}
-						title={voiceLimitTooltip}
-						data-hover-info={voiceLimitTooltip}
-						{...voiceLimitHoverHandlers}
-					>
-						{Array.from(
-							{ length: MAX_VOICE_LIMIT - MIN_VOICE_LIMIT + 1 },
-							(_, i) => {
-								const v = MIN_VOICE_LIMIT + i;
-								return (
-									<option key={v} value={v}>
-										{v}
-									</option>
-								);
-							},
-						)}
-					</select>
-				</label>
-			</GlobalSection>
+				</div>
+			</div>
+			<label>
+				<span className={label}>{t("globalVoice.voiceLimit")}</span>
+				<select
+					aria-label={t("globalVoice.voiceLimitAria", { value: voices })}
+					value={voices}
+					onChange={(e) => setVoices(Number(e.target.value))}
+					className="select select-sm border-cz-border bg-cz-inset text-cz-gold w-full font-mono text-sm"
+				>
+					{Array.from(
+						{ length: MAX_VOICE_LIMIT - MIN_VOICE_LIMIT + 1 },
+						(_, i) => i + MIN_VOICE_LIMIT,
+					).map((n) => (
+						<option key={n} value={n}>
+							{n === 1
+								? t("voiceMode.mono")
+								: t("globalVoice.polyphony", { voices: n })}
+						</option>
+					))}
+				</select>
+			</label>
 		</div>
 	);
 }

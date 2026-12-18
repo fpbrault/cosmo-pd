@@ -36,7 +36,7 @@ function AlgoControlDropdownInner({
 
 	return (
 		<div className="space-y-1.5">
-			<div className="flex items-end text-3xs text-cz-cream/85 uppercase leading-tight tracking-[0.2em]">
+			<div className="text-3xs text-cz-cream/85 flex items-end leading-tight tracking-[0.2em] uppercase">
 				{label}
 			</div>
 			<div className="grid grid-cols-2 gap-0">

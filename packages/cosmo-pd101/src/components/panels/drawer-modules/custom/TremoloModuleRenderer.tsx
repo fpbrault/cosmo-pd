@@ -41,7 +41,7 @@ export default function TremoloModuleRenderer() {
 			onSavePreset={handleSavePreset}
 			onDeletePreset={handleDeletePreset}
 		>
-			<div className="join col-span-3 w-full overflow-hidden rounded-md border border-cz-border/65">
+			<div className="join border-cz-border/65 col-span-3 w-full overflow-hidden rounded-md border">
 				{waveformControl?.options.map((option) => {
 					const tooltip = getFxControlOptionTooltip(
 						config.type,
@@ -59,7 +59,7 @@ export default function TremoloModuleRenderer() {
 									className={`join-item btn btn-xs h-8 min-h-0 flex-1 rounded-none border-0 px-2 ${
 										waveformValue === option.value
 											? "border-amber-500/60 bg-amber-500/20 text-amber-300"
-											: "bg-transparent text-cz-cream/60 hover:text-cz-cream/90"
+											: "text-cz-cream/60 hover:text-cz-cream/90 bg-transparent"
 									}`}
 									onClick={() =>
 										setFxSlotParams(slot, { waveform: option.value })

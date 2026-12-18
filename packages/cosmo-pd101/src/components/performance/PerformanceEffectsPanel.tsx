@@ -1,23 +1,24 @@
-import PerformanceEffectSlot from "./PerformanceEffectSlot";
+import FxChain, { type FxSelection } from "../panels/FxChain";
 import SimpleSectionHeader from "./SimpleSectionHeader";
-
-export default function PerformanceEffectsPanel() {
+export default function PerformanceEffectsPanel({
+	onCollapse,
+	...selection
+}: FxSelection & { onCollapse: () => void }) {
 	return (
 		<div
-			className="flex h-full min-w-0 flex-1 flex-col border-cz-border border-l pl-2"
+			className="border-cz-border flex h-full min-w-0 flex-col border-l pl-2"
 			data-testid="simple-effects-panel"
 		>
-			<SimpleSectionHeader className="text-[0.6rem]">
-				Effects
+			<SimpleSectionHeader>
+				<button
+					type="button"
+					className="size-full text-[0.6rem] uppercase"
+					onClick={onCollapse}
+				>
+					Effects −
+				</button>
 			</SimpleSectionHeader>
-			<div
-				className="flex min-h-0 flex-1 gap-1.5"
-				data-testid="performance-fx-slots"
-			>
-				{[0, 1, 2, 3, 4, 5].map((slot) => (
-					<PerformanceEffectSlot key={slot} slot={slot} />
-				))}
-			</div>
+			<FxChain layout="simple" {...selection} />
 		</div>
 	);
 }

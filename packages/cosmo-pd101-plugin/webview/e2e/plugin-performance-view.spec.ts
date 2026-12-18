@@ -183,6 +183,119 @@ test.describe("Simple workspace", () => {
 		}
 	});
 
+	test("shows live output peaks and returns to silence in the compressor", async ({
+		page,
+	}) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		await page.getByRole("button", { name: "Add effect in slot 1" }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Compressor", exact: true })
+			.click();
+		await page.getByRole("button", { name: "Edit Compressor" }).click();
+		const meter = page
+			.getByRole("img", { name: /output peak/i })
+			.locator("rect");
+		await expect(meter).toHaveAttribute("height", "0");
+		await page.evaluate(() =>
+			window.__czOnScope?.([0, -0.5, 0.25], 48000, 440),
+		);
+		await expect
+			.poll(async () => Number(await meter.getAttribute("height")))
+			.toBeGreaterThan(30);
+		await expect(meter).toHaveAttribute("height", "0");
+	});
+	test("moves an FX slot one position per keyboard arrow", async ({ page }) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		await slots.getByRole("button", { name: "Add effect in slot 3" }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Delay", exact: true })
+			.click();
+		await slots.getByRole("button", { name: "Edit Delay" }).click();
+		const delay = page.getByRole("button", { name: "Edit Delay" });
+		await delay.focus();
+		await page.keyboard.press("Space", { delay: 80 });
+		await expect(delay).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByTestId("fx-drag-preview")).toBeVisible();
+		await page.keyboard.press("ArrowLeft");
+		await expect(page.locator('[data-fx-slot="1"]')).toHaveClass(/ring-inset/);
+		await page.keyboard.press("Space");
+		await expect(
+			page
+				.locator('[data-fx-slot="1"]')
+				.getByRole("button", { name: "Edit Delay" }),
+		).toHaveAttribute("aria-expanded", "true");
+	});
+
+	test("inserts FX across other slots and keeps the edited module selected", async ({
+		page,
+	}) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		for (const [index, name] of ["Delay", "Chorus", "Vibrato"].entries()) {
+			await slots
+				.getByRole("button", { name: `Add effect in slot ${index + 1}` })
+				.click();
+			await page
+				.getByRole("dialog", { name: "Select effect type" })
+				.getByRole("button", { name, exact: true })
+				.click();
+		}
+		await slots.getByRole("button", { name: "Edit Delay" }).click();
+		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
+		const drag = async (from: number, to: number) => {
+			const source = await slot(from)
+				.getByRole("button", { name: "Edit Delay" })
+				.boundingBox();
+			const target = await slot(to).boundingBox();
+			if (!source || !target) throw new Error("FX slot missing");
+			await page.mouse.move(
+				source.x + source.width / 2,
+				source.y + source.height / 2,
+			);
+			await page.mouse.down();
+			await page.mouse.move(
+				target.x + target.width / 2,
+				target.y + target.height / 2,
+				{ steps: 15 },
+			);
+			await expect(slot(to)).toHaveClass(/ring-inset/);
+			const preview = page.getByTestId("fx-drag-preview");
+			await expect(preview).toBeVisible();
+			const box = await preview.boundingBox();
+			if (!box) throw new Error("Missing drag preview");
+			expect(
+				Math.abs(box.x + box.width / 2 - (target.x + target.width / 2)),
+			).toBeLessThan(box.width);
+			expect(
+				Math.abs(box.y + box.height / 2 - (target.y + target.height / 2)),
+			).toBeLessThan(box.height);
+			await page.mouse.up();
+		};
+		await drag(0, 3);
+		await expect(slot(0)).toHaveText(/Chorus/i);
+		await expect(slot(1)).toHaveText(/Vibrato/i);
+		await expect(
+			slot(2).getByRole("button", { name: "Add effect in slot 3" }),
+		).toBeVisible();
+		await expect(
+			slot(3).getByRole("button", { name: "Edit Delay" }),
+		).toHaveAttribute("aria-expanded", "true");
+		// dnd-kit suppresses click events for 50 ms after a pointer drop.
+		await page.getByRole("button", { name: "Advanced" }).click({ delay: 80 });
+		await page.getByRole("button", { name: /^fx$/i }).click();
+		await expect(slot(0)).toBeInViewport({ ratio: 0.99 });
+		await slot(3).getByRole("button", { name: "Edit Delay" }).click();
+		await drag(3, 0);
+		await expect(slot(0)).toHaveText(/Delay/i);
+		await expect(slot(1)).toHaveText(/Chorus/i);
+		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");
+	});
 	test("opens detailed effect controls and supports bypass and removal", async ({
 		page,
 	}) => {
@@ -198,30 +311,45 @@ test.describe("Simple workspace", () => {
 		await expect(power).toHaveAttribute("aria-checked", "true");
 		await power.click();
 		await expect(power).toHaveAttribute("aria-checked", "false");
-		await expect(
-			slots.locator('[aria-roledescription="sortable"]'),
-		).toHaveCount(0);
-
-		const settingsButton = slots
-			.getByRole("button", { name: /^edit /i })
+		const edit = slots.getByRole("button", { name: "Edit Vibrato" });
+		const picker = slots
+			.getByRole("button", { name: /change effect type/i })
 			.first();
-		await settingsButton.click();
-		const editor = page.getByRole("dialog", { name: /^edit /i });
-		await expect(editor).toBeVisible();
-		await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
-		await expect(settingsButton).toHaveClass(/text-cz-light-blue/);
-		await settingsButton.click();
-		await expect(editor).toBeHidden();
-		await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
-		await settingsButton.click();
-		await expect(editor).toBeVisible();
-		await page.getByText("Macros", { exact: true }).click();
-		await expect(editor).toBeVisible();
-		await editor.getByRole("button", { name: /^close .* editor$/i }).click();
-		await expect(editor).toBeHidden();
-		await settingsButton.click();
-		await expect(editor).toBeVisible();
-		await editor.getByRole("button", { name: /^remove /i }).click();
+		const knob = slots.getByRole("spinbutton").first();
+		const [left, right, dial, bottom] = await Promise.all(
+			[power, edit, knob, picker].map((control) => control.boundingBox()),
+		);
+		if (!left || !right || !dial || !bottom)
+			throw new Error("Missing FX control");
+		expect(left.x).toBeLessThan(right.x);
+		expect(left.y).toBeCloseTo(right.y, 0);
+		expect(right.y).toBeLessThan(dial.y);
+		expect(dial.y + dial.height / 2).toBeLessThan(bottom.y);
+		expect(bottom.width).toBeGreaterThan(left.width + right.width);
+		await edit.click();
+		const bar = page.getByTestId("fx-editor");
+		await expect(bar).toBeVisible();
+		const theme = page.getByRole("button", {
+			name: "Toggle scope color theme",
+		});
+		await expect(theme).toBeHidden();
+		await expect(
+			bar.getByRole("button", { name: /close|remove|•••/i }),
+		).toHaveCount(0);
+		await edit.click();
+		await expect(bar).toBeHidden();
+		await expect(theme).toBeVisible();
+		await page.getByRole("button", { name: /Effects −/i }).click();
+		const summary = page.getByTestId("simple-effects-summary");
+		await expect(summary.getByRole("switch")).toHaveCount(0);
+		await expect(
+			summary.locator("[aria-haspopup], [aria-roledescription]"),
+		).toHaveCount(0);
+		await expect(summary.getByText("06", { exact: true })).toBeVisible();
+		await summary.getByRole("button", { name: "Edit Vibrato, slot 1" }).click();
+		await expect(bar).toBeVisible();
+		await slots.getByRole("button", { name: /change effect type/i }).click();
+		await page.getByRole("button", { name: "Remove Effect" }).click();
 		await expect(
 			page.getByRole("button", { name: /add effect in slot 1/i }),
 		).toBeVisible();

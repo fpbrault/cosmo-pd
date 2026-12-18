@@ -6,8 +6,12 @@ const reorderFxSlots = vi.fn();
 
 vi.mock("@/features/synth/synthStore", () => ({
 	useSynthStore: vi.fn(
-		(selector: (state: { reorderFxSlots: typeof reorderFxSlots }) => unknown) =>
-			selector({ reorderFxSlots }),
+		(
+			selector: (state: {
+				reorderFxSlots: typeof reorderFxSlots;
+				fxSlots: unknown[];
+			}) => unknown,
+		) => selector({ reorderFxSlots, fxSlots: [] }),
 	),
 }));
 

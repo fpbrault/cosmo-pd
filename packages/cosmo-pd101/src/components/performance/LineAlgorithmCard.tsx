@@ -40,11 +40,11 @@ export default function LineAlgorithmCard({
 				const selected = selectedLine === lineIndex && selectedAlgo === slot;
 				const content = (
 					<>
-						<span className="flex h-4 w-full shrink-0 items-center bg-cz-inset px-1 font-bold font-mono text-[0.38rem] text-cz-cream/75 uppercase tracking-[0.08em]">
+						<span className="bg-cz-inset text-cz-cream/75 flex h-4 w-full shrink-0 items-center px-1 font-mono text-[0.38rem] font-bold tracking-[0.08em] uppercase">
 							{lineIndex}
 							{slot.toUpperCase()}
 						</span>
-						<span className="flex min-h-0 flex-1 items-center justify-center text-cz-gold">
+						<span className="text-cz-gold flex min-h-0 flex-1 items-center justify-center">
 							{algo ? (
 								<span className={compact ? "scale-[0.62]" : "scale-[0.72]"}>
 									<AlgorithmMark value={algo} size="compact" />
@@ -54,7 +54,7 @@ export default function LineAlgorithmCard({
 							)}
 						</span>
 						<span
-							className={`flex h-[1.15rem] w-full shrink-0 items-center justify-center truncate border-cz-border border-t bg-cz-inset px-1 font-bold font-mono text-[0.38rem] uppercase tracking-[0.07em] ${colorClass}`}
+							className={`border-cz-border bg-cz-inset flex h-[1.15rem] w-full shrink-0 items-center justify-center truncate border-t px-1 font-mono text-[0.38rem] font-bold tracking-[0.07em] uppercase ${colorClass}`}
 						>
 							{definition?.label ?? "None"}
 						</span>
@@ -69,7 +69,7 @@ export default function LineAlgorithmCard({
 						aria-pressed={selected}
 						disabled={inactive}
 						onClick={() => onSelect(lineIndex, slot)}
-						className={`${itemClass} focus:outline-none focus:ring-1 focus:ring-current focus:ring-inset`}
+						className={`${itemClass} focus:ring-1 focus:ring-current focus:outline-none focus:ring-inset`}
 					>
 						{content}
 					</button>

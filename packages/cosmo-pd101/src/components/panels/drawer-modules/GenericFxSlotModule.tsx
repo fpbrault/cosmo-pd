@@ -113,7 +113,7 @@ const FxButtonGroupControl = memo(function FxButtonGroupControl({
 		<div className="min-w-0" style={gridPlacementStyle}>
 			<div className={`flex flex-col gap-1.5 ${groupAlignment}`}>
 				{!ctrl.hideLabel ? (
-					<span className="text-center text-3xs text-base-content/58 uppercase tracking-[0.2em]">
+					<span className="text-3xs text-base-content/58 text-center tracking-[0.2em] uppercase">
 						{resolvedLabel}
 					</span>
 				) : null}
@@ -135,7 +135,7 @@ const FxButtonGroupControl = memo(function FxButtonGroupControl({
 								className={`btn btn-xs h-8 min-h-0 justify-self-center px-4 ${
 									binaryToggleState.isOn
 										? "border-amber-500/60 bg-amber-500/20 text-amber-300"
-										: "border-cz-border bg-transparent text-cz-cream/60 hover:text-cz-cream/90"
+										: "border-cz-border text-cz-cream/60 hover:text-cz-cream/90 bg-transparent"
 								}`}
 							>
 								{binaryToggleState.isOn
@@ -145,7 +145,7 @@ const FxButtonGroupControl = memo(function FxButtonGroupControl({
 						)}
 					</HoverInfoTrigger>
 				) : (
-					<div className="join w-full overflow-hidden rounded-md border border-cz-border/65">
+					<div className="join border-cz-border/65 w-full overflow-hidden rounded-md border">
 						{localizedOptions.map((option) => {
 							const tooltip = getFxControlOptionTooltip(
 								config.type,
@@ -163,7 +163,7 @@ const FxButtonGroupControl = memo(function FxButtonGroupControl({
 											className={`join-item btn btn-xs h-8 min-h-0 flex-1 rounded-none border-0 px-2 ${
 												params[ctrl.param] === option.value
 													? "border-amber-500/60 bg-amber-500/20 text-amber-300"
-													: "bg-transparent text-cz-cream/60 hover:text-cz-cream/90"
+													: "text-cz-cream/60 hover:text-cz-cream/90 bg-transparent"
 											}`}
 											onClick={() =>
 												setFxSlotParams(slot, { [ctrl.param]: option.value })

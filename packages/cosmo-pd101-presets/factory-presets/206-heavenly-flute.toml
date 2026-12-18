@@ -10,7 +10,6 @@ source = "cosmo-factory"
 sortIndex = 3
 
 [params]
-czDacEnabled = false
 frequency = 440
 legato = false
 lineSelect = "L2"

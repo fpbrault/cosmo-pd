@@ -53,6 +53,7 @@ export interface ControlKnobProps {
 	color?: string;
 	size?: number;
 	valueFormatter?: (value: number) => string;
+	showReadout?: boolean;
 	valueVisibility?: "always" | "hover" | "never";
 	defaultValue?: number;
 	/** When true, renders a bipolar arc anchored at value = 0. */
@@ -145,6 +146,7 @@ export default function ControlKnob({
 	color,
 	size = 80,
 	valueFormatter,
+	showReadout = false,
 	valueVisibility = "hover",
 	defaultValue,
 	bipolar = false,
@@ -570,7 +572,7 @@ export default function ControlKnob({
 						ref={setValueBubbleInputRef}
 						type="text"
 						aria-label={valueControlLabel}
-						className={`${valueBubbleBodyClass} w-16 text-center text-base-content outline-none focus:border-primary`}
+						className={`${valueBubbleBodyClass} text-base-content focus:border-primary w-16 text-center outline-none`}
 						style={
 							{
 								"--knob-bubble-arrow-left": `${valueBubbleLayout.arrowLeft}px`,
@@ -635,7 +637,7 @@ export default function ControlKnob({
 				ref={buttonRef}
 				type="button"
 				role="spinbutton"
-				className={`block touch-none rounded-full p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-base-content/30 disabled:border-transparent! disabled:bg-transparent! disabled:shadow-none! ${
+				className={`focus-visible:ring-base-content/30 block touch-none rounded-full p-0 focus-visible:ring-2 focus-visible:outline-none disabled:border-transparent! disabled:bg-transparent! disabled:shadow-none! ${
 					disabled
 						? "cursor-not-allowed opacity-60"
 						: "cursor-grab active:cursor-grabbing"
@@ -700,10 +702,15 @@ export default function ControlKnob({
 
 	const labelEl = label ? (
 		<div
-			className={`max-w-24 gap-1 truncate text-4xs text-base-content/55 uppercase tracking-[0.24em] ${labelClassName ?? ""}`}
+			className={`text-4xs text-base-content/55 max-w-24 gap-1 truncate tracking-[0.24em] uppercase ${labelClassName ?? ""}`}
 		>
 			<span>{label}</span>
 			{labelAccessory}
+			{showReadout && (
+				<span className="text-cz-cream block font-mono text-xs font-bold tracking-normal normal-case">
+					{displayValue}
+				</span>
+			)}
 		</div>
 	) : null;
 

@@ -83,7 +83,7 @@ export default function FxVerticalSliderGroup({
 									{rulerTicks.map((tick) => (
 										<div
 											key={`ruler-${childKey}-tick-${tick.id}`}
-											className="h-px rounded-full bg-cz-cream/65"
+											className="bg-cz-cream/65 h-px rounded-full"
 											style={{
 												width: isMajorTick(tick.tickIndex, rulerTickCount)
 													? rulerTickWidthMajor

@@ -1,65 +1,62 @@
 import { useSynthStore } from "@/features/synth/synthStore";
-import type { FxSlotType } from "@/lib/synth/bindings/synth";
-import CollapsedSectionSummary from "./CollapsedSectionSummary";
-
-const FX_SLOT_IDS = ["fx-1", "fx-2", "fx-3", "fx-4", "fx-5", "fx-6"];
-const COLORS: Record<FxSlotType, string> = {
-	empty: "bg-[#3b3b3b]",
-	chorus: "bg-[#818cf8]",
-	delay: "bg-[#fbbf24]",
-	phaseMod: "bg-[#f43f5e]",
-	vibrato: "bg-[#f472b6]",
-	phaser: "bg-[#a78bfa]",
-	reverb: "bg-[#f97316]",
-	compressor: "bg-[#fb923c]",
-	eq8Band: "bg-[#34d399]",
-	grainDelay: "bg-[#a78bfa]",
-	bitcrusher: "bg-[#f87171]",
-	shimmerVerb: "bg-[#60a5fa]",
-	distortion: "bg-[#f59e0b]",
-	loFi: "bg-[#38bdf8]",
-	ringMod: "bg-[#e879f9]",
-	wavefolder: "bg-[#c084fc]",
-	junoChorus: "bg-[#22d3ee]",
-	tremolo: "bg-[#4ade80]",
-	multimodeFilter: "bg-[#fca5a5]",
-	flanger: "bg-[#67e8f9]",
-};
-
+import { FX_SLOT_INDICES } from "../panels/FxChain";
+import FxIcon from "../panels/FxIcon";
+import { getFxTypeLabel } from "../panels/fxTypeCategories";
+import SimpleSectionHeader from "./SimpleSectionHeader";
 export default function CollapsedEffectsSummary({
 	onExpand,
+	onSelect,
 }: {
 	onExpand: () => void;
+	onSelect: (slot: number | null) => void;
 }) {
-	const slots = useSynthStore((state) => state.fxSlots);
-	const activeCount = slots.filter(
+	const slots = useSynthStore((s) => s.fxSlots);
+	const count = slots.filter(
 		(slot) => slot.type !== "empty" && slot.params.enabled !== false,
 	).length;
 	return (
-		<CollapsedSectionSummary
-			title="FX +"
-			ariaLabel="Expand Effects section"
-			testId="simple-effects-summary"
-			onExpand={onExpand}
-			className="border-cz-border border-l"
-			headerClassName="text-[0.5rem] tracking-[0.12em]"
+		<div
+			data-testid="simple-effects-summary"
+			className="border-cz-border flex h-full flex-col border-l pl-1"
 		>
-			<div className="pointer-events-none my-auto grid grid-cols-3 gap-1">
-				{slots.map((slot, index) => {
-					const enabled =
-						slot.type !== "empty" && slot.params.enabled !== false;
+			<SimpleSectionHeader>
+				<button
+					type="button"
+					className="size-full text-[0.55rem]"
+					aria-label="Expand Effects section"
+					onClick={onExpand}
+				>
+					FX +
+				</button>
+			</SimpleSectionHeader>
+			<div className="my-auto grid grid-cols-2 gap-1 px-1">
+				{FX_SLOT_INDICES.map((index) => {
+					const config = slots[index];
+					const empty = config.type === "empty";
+					const enabled = !empty && config.params.enabled !== false;
 					return (
-						<span
-							key={FX_SLOT_IDS[index]}
-							title={`Effect slot ${index + 1}: ${slot.type}${enabled ? " enabled" : " inactive"}`}
-							className={`size-3 rounded-sm border border-cz-border ${COLORS[slot.type]} ${enabled ? "opacity-100" : "opacity-25"}`}
-						/>
+						<button
+							key={index}
+							type="button"
+							className="bg-cz-inset hover:bg-cz-light-blue/20 flex h-10 items-center justify-center gap-1 rounded-sm font-mono text-xs"
+							aria-label={
+								empty
+									? `Expand effects, slot ${index + 1} empty`
+									: `Edit ${getFxTypeLabel(config.type)}, slot ${index + 1}`
+							}
+							onClick={() => onSelect(empty ? null : index)}
+						>
+							<span className="text-cz-cream/70">0{index + 1}</span>
+							<span className={enabled ? "" : "opacity-40"}>
+								{empty ? "—" : <FxIcon type={config.type} />}
+							</span>
+						</button>
 					);
 				})}
 			</div>
-			<span className="font-mono text-[0.48rem] uppercase tracking-[0.12em]">
-				{activeCount} on
+			<span className="text-4xs text-center font-mono tracking-widest uppercase">
+				{count} on
 			</span>
-		</CollapsedSectionSummary>
+		</div>
 	);
 }

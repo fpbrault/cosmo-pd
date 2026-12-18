@@ -60,10 +60,10 @@ export default memo(function PresetLibrarySidebar({
 }: PresetLibrarySidebarProps) {
 	const { t } = useTranslation("synth");
 	return (
-		<aside className="flex h-full min-h-0 flex-col overflow-hidden border-cz-border border-t-0 border-l bg-cz-surface p-4">
+		<aside className="border-cz-border bg-cz-surface flex h-full min-h-0 flex-col overflow-hidden border-t-0 border-l p-4">
 			<div className="flex min-h-0 flex-1 flex-col gap-5">
 				<section className="shrink-0">
-					<h3 className="mb-2 font-mono text-4xs text-cz-gold uppercase tracking-[0.28em]">
+					<h3 className="text-4xs text-cz-gold mb-2 font-mono tracking-[0.28em] uppercase">
 						{t("presetLibrary.currentState")}
 					</h3>
 					<div className="mt-2 grid grid-cols-2 gap-2">
@@ -114,14 +114,14 @@ export default memo(function PresetLibrarySidebar({
 					<div className="grid grid-cols-2 gap-2"></div>
 				</section>
 
-				<section className="min-h-0 flex-1 overflow-y-auto border-cz-border/70 border-t pt-5">
-					<h3 className="mb-2 font-mono text-4xs text-cz-gold uppercase tracking-[0.28em]">
+				<section className="border-cz-border/70 min-h-0 flex-1 overflow-y-auto border-t pt-5">
+					<h3 className="text-4xs text-cz-gold mb-2 font-mono tracking-[0.28em] uppercase">
 						{t("presetLibrary.selectedPreset")}
 					</h3>
 					{selectedEntry ? (
 						<div className="mr-3 space-y-3">
 							<div>
-								<p className="mb-1 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.2em]">
+								<p className="text-4xs text-cz-cream-dim mb-1 font-mono tracking-[0.2em] uppercase">
 									{t("presetLibrary.nameLabel")}
 								</p>
 								{selectedEntry.type === "local" ? (
@@ -137,7 +137,7 @@ export default memo(function PresetLibrarySidebar({
 								)}
 							</div>
 							<div>
-								<p className="mb-1 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.2em]">
+								<p className="text-4xs text-cz-cream-dim mb-1 font-mono tracking-[0.2em] uppercase">
 									{t("presetLibrary.authorLabel")}
 								</p>
 								{selectedEntry.type === "local" ? (
@@ -154,13 +154,13 @@ export default memo(function PresetLibrarySidebar({
 									</p>
 								)}
 								{selectedEntry.type === "local" && !selectedEntry.author ? (
-									<p className="mt-1 text-cz-cream-dim text-xs">
+									<p className="text-cz-cream-dim mt-1 text-xs">
 										{t("presetLibrary.noAuthor")}
 									</p>
 								) : null}
 							</div>
 							<div>
-								<p className="mb-1 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.2em]">
+								<p className="text-4xs text-cz-cream-dim mb-1 font-mono tracking-[0.2em] uppercase">
 									{t("presetLibrary.descriptionLabel")}
 								</p>
 								{selectedEntry.type === "local" ? (
@@ -173,14 +173,14 @@ export default memo(function PresetLibrarySidebar({
 										placeholder={t("presetLibrary.descriptionPlaceholder")}
 									/>
 								) : (
-									<p className="whitespace-pre-wrap text-cz-cream text-sm">
+									<p className="text-cz-cream text-sm whitespace-pre-wrap">
 										{selectedEntry.description ||
 											t("presetLibrary.noDescription")}
 									</p>
 								)}
 							</div>
 							<div>
-								<p className="mb-1 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.2em]">
+								<p className="text-4xs text-cz-cream-dim mb-1 font-mono tracking-[0.2em] uppercase">
 									{t("presetLibrary.tagsLabel")}
 								</p>
 								<div className="mb-2 flex flex-wrap gap-2">
@@ -194,7 +194,7 @@ export default memo(function PresetLibrarySidebar({
 											</span>
 										))
 									) : (
-										<span className="font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.16em]">
+										<span className="text-4xs text-cz-cream-dim font-mono tracking-[0.16em] uppercase">
 											{t("presetLibrary.noTags")}
 										</span>
 									)}

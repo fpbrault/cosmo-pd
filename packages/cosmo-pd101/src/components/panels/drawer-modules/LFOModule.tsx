@@ -130,7 +130,7 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				showLoop={transport.available && transport.loopActive}
 			/>
 			<div className="col-span-4 flex items-center gap-1.5">
-				<div className="join flex-1 overflow-hidden rounded-md border border-cz-border/65">
+				<div className="join border-cz-border/65 flex-1 overflow-hidden rounded-md border">
 					{(
 						[
 							["sine", "sine"],

@@ -106,7 +106,7 @@ export default function Popover({
 						aria-describedby={ariaDescribedby}
 						aria-labelledby={ariaLabelledby}
 						aria-modal={modal ? true : undefined}
-						className="pointer-events-auto overflow-hidden rounded-lg border border-cz-panel bg-base-200 shadow-xl"
+						className="border-cz-panel bg-base-200 pointer-events-auto overflow-hidden rounded-lg border shadow-xl"
 						{...getFloatingProps()}
 					>
 						{children}

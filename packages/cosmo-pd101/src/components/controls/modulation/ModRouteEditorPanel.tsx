@@ -51,21 +51,21 @@ export default function ModRouteEditorPanel({
 }: ModRouteEditorPanelProps) {
 	const { t } = useTranslation("synth");
 	return (
-		<div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-cz-border/70 bg-cz-panel p-2 shadow-2xl">
-			<div className="mb-2 flex items-center justify-between gap-2 border-cz-border/40 border-b pb-2">
-				<div className="font-bold font-mono text-5xs text-cz-cream-dim/60 uppercase tracking-[0.2em]">
+		<div className="border-cz-border/70 bg-cz-panel flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border p-2 shadow-2xl">
+			<div className="border-cz-border/40 mb-2 flex items-center justify-between gap-2 border-b pb-2">
+				<div className="text-5xs text-cz-cream-dim/60 font-mono font-bold tracking-[0.2em] uppercase">
 					{title}
 				</div>
 				<Button
 					type="button"
 					onClick={onCancel}
-					className="btn btn-ghost btn-square btn-xs h-6 w-6 text-cz-cream-dim/70 hover:bg-cz-border/40 hover:text-cz-cream"
+					className="btn btn-ghost btn-square btn-xs text-cz-cream-dim/70 hover:bg-cz-border/40 hover:text-cz-cream h-6 w-6"
 					aria-label={t("modulation.closeRouteEditorAria")}
 				>
 					✕
 				</Button>
 			</div>
-			<div className="mb-1 font-mono text-5xs text-cz-cream-dim/60 uppercase tracking-[0.18em]">
+			<div className="text-5xs text-cz-cream-dim/60 mb-1 font-mono tracking-[0.18em] uppercase">
 				{t("modulation.sourceHeading")}
 			</div>
 			<div className="mb-3 grid grid-cols-2 gap-1">
@@ -74,20 +74,20 @@ export default function ModRouteEditorPanel({
 						key={option.value}
 						type="button"
 						onClick={() => onSourceChange(option.value)}
-						className={`btn btn-xs justify-start px-2 font-mono text-[0.52rem] uppercase tracking-[0.12em] ${MOD_SOURCE_META[option.value].colorClass} border-current/30 ${source === option.value ? "bg-current/30" : "bg-current/10"} hover:bg-current/20`}
+						className={`btn btn-xs justify-start px-2 font-mono text-[0.52rem] tracking-[0.12em] uppercase ${MOD_SOURCE_META[option.value].colorClass} border-current/30 ${source === option.value ? "bg-current/30" : "bg-current/10"} hover:bg-current/20`}
 					>
 						{option.label}
 					</Button>
 				))}
 			</div>
-			<div className="mb-1 font-mono text-5xs text-cz-cream-dim/60 uppercase tracking-[0.18em]">
+			<div className="text-5xs text-cz-cream-dim/60 mb-1 font-mono tracking-[0.18em] uppercase">
 				{t("modulation.destinationHeading")}
 			</div>
 			<div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
 				{destinationGroups.map((group) => (
 					<div key={group.label} className="space-y-1">
 						<div
-							className={`font-mono text-5xs uppercase tracking-[0.16em] ${DESTINATION_GROUP_META[group.label]?.colorClass ?? "text-cz-cream-dim/50"}`}
+							className={`text-5xs font-mono tracking-[0.16em] uppercase ${DESTINATION_GROUP_META[group.label]?.colorClass ?? "text-cz-cream-dim/50"}`}
 						>
 							{group.label}
 						</div>
@@ -97,7 +97,7 @@ export default function ModRouteEditorPanel({
 									key={option.value}
 									type="button"
 									onClick={() => onDestinationChange(option.value)}
-									className={`btn btn-sm btn-neutral py-1 font-mono text-4xs uppercase leading-tight tracking-widest`}
+									className={`btn btn-sm btn-neutral text-4xs py-1 font-mono leading-tight tracking-widest uppercase`}
 								>
 									{option.label}
 								</Button>

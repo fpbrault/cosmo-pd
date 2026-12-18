@@ -60,16 +60,16 @@ export default function Auv3StandaloneSettingsSection() {
 	};
 
 	return (
-		<div className="space-y-3 border-cz-border/70 border-t pt-3">
-			<p className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.18em]">
+		<div className="border-cz-border/70 space-y-3 border-t pt-3">
+			<p className="text-2xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 				AUv3 App
 			</p>
 			<div className="space-y-1.5">
-				<p className="font-mono text-3xs text-cz-cream-dim uppercase tracking-[0.18em]">
+				<p className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 					MIDI Channel
 				</p>
 				<select
-					className="select select-xs w-full border-cz-border bg-cz-inset font-mono text-[0.6rem] text-cz-cream"
+					className="select select-xs border-cz-border bg-cz-inset text-cz-cream w-full font-mono text-[0.6rem]"
 					value={String(settings.midiChannel)}
 					onChange={(event) =>
 						updateSettings({
@@ -87,7 +87,7 @@ export default function Auv3StandaloneSettingsSection() {
 				</select>
 			</div>
 			<div className="flex items-center justify-between gap-3">
-				<span className="font-mono text-3xs text-cz-cream-dim uppercase tracking-[0.18em]">
+				<span className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 					Run In Background
 				</span>
 				<input
@@ -102,7 +102,7 @@ export default function Auv3StandaloneSettingsSection() {
 				/>
 			</div>
 			<div className="space-y-1.5">
-				<p className="font-mono text-3xs text-cz-cream-dim uppercase tracking-[0.18em]">
+				<p className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 					Buffer Size
 				</p>
 				<div className="flex gap-1">

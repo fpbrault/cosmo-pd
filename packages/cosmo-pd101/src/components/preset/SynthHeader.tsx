@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { usePresetManager } from "@/context/PresetManagerContext";
+import MasterVolumeControl from "../controls/MasterVolumeControl";
 import PresetNavigator from "./PresetNavigator";
 
 export type SynthHeaderProps = {
@@ -37,22 +38,22 @@ export default function SynthHeader({
 		allPresetEntries.find((entry) => entry.id === activePresetId) ?? null;
 
 	return (
-		<header className="flex shrink-0 flex-row items-center justify-between gap-3 border-cz-border border-b-4 bg-cz-body px-8 py-2 shadow-inner">
+		<header className="border-cz-border bg-cz-body flex shrink-0 flex-row items-center justify-between gap-3 border-b-4 px-8 py-2 shadow-inner">
 			{/* Hardware nameplate logo */}
 			<div className="flex shrink-0 items-center gap-4">
-				<div className="flex select-none flex-col items-start leading-none">
+				<div className="flex flex-col items-start leading-none select-none">
 					<div className="flex items-baseline gap-2">
 						<span
-							className="font-black text-[2.1rem] text-cz-cream uppercase leading-none"
+							className="text-cz-cream text-[2.1rem] leading-none font-black uppercase"
 							style={{ fontFamily: "'Michroma', sans-serif" }}
 						>
 							{t("synthHeader.brandCosmo")}
 						</span>
-						<span className="font-['Arial_Narrow','Arial',sans-serif] font-black text-[2.1rem] text-transparent uppercase leading-none tracking-[-0.02em] [-webkit-text-stroke:1.5px_var(--color-cz-gold)]">
+						<span className="font-['Arial_Narrow','Arial',sans-serif] text-[2.1rem] leading-none font-black tracking-[-0.02em] text-transparent uppercase [-webkit-text-stroke:1.5px_var(--color-cz-gold)]">
 							{t("synthHeader.brandPd")}
 						</span>
 					</div>
-					<span className="mt-0.75 block h-0.75 w-full rounded-full bg-cz-gold" />
+					<span className="bg-cz-gold mt-0.75 block h-0.75 w-full rounded-full" />
 				</div>
 			</div>
 
@@ -78,17 +79,18 @@ export default function SynthHeader({
 
 			<button
 				type="button"
-				className="group flex flex-col justify-center border-cz-border border-l pl-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cz-light-blue/70"
+				className="group border-cz-border focus-visible:ring-cz-light-blue/70 flex flex-col justify-center border-l pl-4 text-left focus-visible:ring-2 focus-visible:outline-none"
 				aria-label={t("synthHeader.openInfoAria")}
 				onClick={onBrandInfoClick}
 			>
-				<span className="font-mono text-4xs text-cz-light-blue uppercase tracking-[0.3em] transition-colors group-hover:text-cz-cream group-focus-visible:text-cz-cream">
+				<span className="text-4xs text-cz-light-blue group-hover:text-cz-cream group-focus-visible:text-cz-cream font-mono tracking-[0.3em] uppercase transition-colors">
 					{t("synthHeader.phaseDistortion")}
 				</span>
-				<span className="font-mono font-semibold text-cz-cream text-xs uppercase tracking-[0.18em] transition-colors group-hover:text-cz-gold group-focus-visible:text-cz-gold">
+				<span className="text-cz-cream group-hover:text-cz-gold group-focus-visible:text-cz-gold font-mono text-xs font-semibold tracking-[0.18em] uppercase transition-colors">
 					{t("synthHeader.synthesizerLab")}
 				</span>
 			</button>
+			<MasterVolumeControl />
 		</header>
 	);
 }

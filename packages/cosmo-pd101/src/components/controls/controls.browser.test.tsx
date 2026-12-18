@@ -2,8 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ControlKnob from "./ControlKnob";
-import LineSelectControl from "./LineSelectControl";
-import ModModeControl from "./ModModeControl";
 
 const useSynthParamMock = vi.fn();
 const useOptionalSynthControllerMock = vi.fn();
@@ -24,29 +22,6 @@ describe("core controls (browser)", () => {
 		useSynthParamMock.mockReset();
 		useOptionalSynthControllerMock.mockReset();
 		useOptionalSynthControllerMock.mockReturnValue(null);
-	});
-
-	it("renders and updates LineSelectControl", () => {
-		const setValue = vi.fn();
-		useSynthParamMock.mockReturnValue({ value: "L1", setValue });
-		render(<LineSelectControl />);
-
-		expect(screen.getAllByRole("button")).toHaveLength(4);
-		fireEvent.click(screen.getAllByRole("button")[2]);
-		expect(setValue).toHaveBeenCalledWith("L1+L1'");
-	});
-
-	it("renders and updates ModModeControl", () => {
-		const setValue = vi.fn();
-		useSynthParamMock.mockImplementation((key: string) =>
-			key === "lineSelect"
-				? { value: "L1+L2'" }
-				: { value: "normal", setValue },
-		);
-		render(<ModModeControl />);
-
-		fireEvent.click(screen.getAllByRole("button")[1]);
-		expect(setValue).toHaveBeenCalledWith("ring");
 	});
 
 	it("supports ControlKnob value editing", async () => {

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { MacroKnob } from "@/components/panels/macro/MacroKnobsPanel";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
+import type { FxSelection } from "../panels/FxChain";
 import CollapsedEffectsSummary from "./CollapsedEffectsSummary";
 import CollapsedEnvelopeSummary from "./CollapsedEnvelopeSummary";
 import CollapsedSoundSummary from "./CollapsedSoundSummary";
@@ -9,7 +10,10 @@ import PerformanceEnvelopePanel from "./PerformanceEnvelopePanel";
 import PerformanceSoundPanel from "./PerformanceSoundPanel";
 import SimpleSectionHeader from "./SimpleSectionHeader";
 
-export default memo(function PerformanceControlsPanel() {
+export default memo(function PerformanceControlsPanel({
+	selected,
+	onSelect,
+}: FxSelection) {
 	const expandedSection = useSynthUiStore(
 		(state) => state.simpleExpandedSection,
 	);
@@ -27,7 +31,7 @@ export default memo(function PerformanceControlsPanel() {
 			className="flex h-48 shrink-0 items-stretch gap-2 p-1 shadow-lg"
 			data-testid="performance-controls"
 		>
-			<div className="flex w-[12.5rem] shrink-0 flex-col rounded-lg bg-cz-surface/95 p-1">
+			<div className="bg-cz-surface/95 flex w-[12.5rem] shrink-0 flex-col rounded-lg p-1">
 				<SimpleSectionHeader className="text-[0.6rem]">
 					Macros
 				</SimpleSectionHeader>
@@ -38,7 +42,7 @@ export default memo(function PerformanceControlsPanel() {
 				</div>
 			</div>
 			<div
-				className={`grid min-w-0 flex-1 gap-1 overflow-hidden rounded-lg bg-cz-surface/95 p-1 ${sectionColumns}`}
+				className={`bg-cz-surface/95 grid min-w-0 flex-1 gap-1 overflow-hidden rounded-lg p-1 ${sectionColumns}`}
 				data-testid="simple-section-rack"
 			>
 				<div className="min-w-0 overflow-hidden">
@@ -52,7 +56,7 @@ export default memo(function PerformanceControlsPanel() {
 				</div>
 				<div className="min-w-0 overflow-hidden">
 					{expandedSection === "envelope" ? (
-						<div className="flex h-full min-w-0 flex-col border-cz-border border-l pl-2">
+						<div className="border-cz-border flex h-full min-w-0 flex-col border-l pl-2">
 							<SimpleSectionHeader className="text-[0.6rem]">
 								Envelope
 							</SimpleSectionHeader>
@@ -66,9 +70,17 @@ export default memo(function PerformanceControlsPanel() {
 				</div>
 				<div className="min-w-0 overflow-hidden">
 					{expandedSection === "effects" ? (
-						<PerformanceEffectsPanel />
+						<PerformanceEffectsPanel
+							selected={selected}
+							onSelect={onSelect}
+							onCollapse={() => setExpandedSection("envelope")}
+						/>
 					) : (
 						<CollapsedEffectsSummary
+							onSelect={(slot) => {
+								onSelect(slot);
+								setExpandedSection("effects");
+							}}
 							onExpand={() => setExpandedSection("effects")}
 						/>
 					)}

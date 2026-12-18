@@ -35,7 +35,7 @@ function EnvelopeCopyPopover({
 				aria-label={t("envelopePreset.copyAria")}
 				aria-haspopup="menu"
 				aria-expanded={open}
-				className="btn btn-xs h-5 min-h-0 shrink-0 rounded-sm border border-cz-border/65 px-2 font-bold font-mono text-[0.54rem] text-cz-cream-light uppercase tracking-[0.14em] shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
+				className="btn btn-xs border-cz-border/65 text-cz-cream-light h-5 min-h-0 shrink-0 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
 			>
 				{t("envelopePreset.copy")}
 			</Button>
@@ -49,7 +49,7 @@ function EnvelopeCopyPopover({
 				placement="bottom-end"
 			>
 				<div className="w-48 p-1">
-					<div className="px-2 py-1 font-bold text-[0.55rem] text-cz-cream-dim uppercase tracking-[0.16em]">
+					<div className="text-cz-cream-dim px-2 py-1 text-[0.55rem] font-bold tracking-[0.16em] uppercase">
 						{t("envelopePreset.copyTargets")}
 					</div>
 					{targets.map((target) => {
@@ -72,7 +72,7 @@ function EnvelopeCopyPopover({
 							>
 								<span>{target.label}</span>
 								{isCurrent ? (
-									<span className="text-[0.55rem] uppercase tracking-[0.12em]">
+									<span className="text-[0.55rem] tracking-[0.12em] uppercase">
 										{t("envelopePreset.current")}
 									</span>
 								) : null}

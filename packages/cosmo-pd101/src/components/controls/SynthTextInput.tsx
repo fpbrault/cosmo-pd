@@ -88,7 +88,7 @@ export default forwardRef(function SynthTextInput(
 		return (
 			<textarea
 				ref={setRef}
-				className={`textarea textarea-sm min-h-24 w-full resize-y border-cz-border bg-cz-inset text-cz-cream ${className}`}
+				className={`textarea textarea-sm border-cz-border bg-cz-inset text-cz-cream min-h-24 w-full resize-y ${className}`}
 				{...commonProps}
 			/>
 		);
@@ -98,7 +98,7 @@ export default forwardRef(function SynthTextInput(
 		<input
 			ref={setRef}
 			type="text"
-			className={`input input-sm w-full border-cz-border bg-cz-inset text-cz-cream ${className}`}
+			className={`input input-sm border-cz-border bg-cz-inset text-cz-cream w-full ${className}`}
 			{...commonProps}
 		/>
 	);

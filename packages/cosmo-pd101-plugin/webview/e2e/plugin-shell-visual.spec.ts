@@ -39,11 +39,11 @@ test.describe("Plugin shell visual smoke", () => {
 		});
 	});
 
-	test("shows automatic scope controls without a manual trigger", async ({
+	test("keeps the scope free of scaling and trigger controls", async ({
 		page,
 	}) => {
-		await expect(page.getByText("Cycles", { exact: true })).toBeVisible();
-		await expect(page.getByText("Zoom", { exact: true })).toBeVisible();
+		await expect(page.getByText("Cycles", { exact: true })).toHaveCount(0);
+		await expect(page.getByText("Zoom", { exact: true })).toHaveCount(0);
 		await expect(page.getByText("Trig", { exact: true })).toHaveCount(0);
 	});
 
@@ -105,4 +105,55 @@ test.describe("Plugin shell visual smoke", () => {
 		await page.getByRole("button", { name: "Main", exact: true }).click();
 		await expect(line2EnvButton).toHaveAttribute("aria-pressed", "true");
 	});
+});
+
+test("steps the mini keyboard range and width with the CZ buttons", async ({
+	page,
+}, testInfo) => {
+	const keyboard = page.getByTestId("mini-keyboard-overlay");
+	const button = (name: string) =>
+		keyboard.getByRole("button", { name, exact: true });
+	const notes = keyboard.locator("[data-mini-note]");
+	await expect(keyboard).toBeVisible();
+	const toggle = button("Octave controls");
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(button("Increase Range")).toBeHidden();
+	await keyboard.screenshot({ path: testInfo.outputPath("keyboard.png") });
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	for (const direction of ["Decrease", "Increase"]) {
+		for (const label of ["Range", "Octaves"]) {
+			const control = button(`${direction} ${label}`);
+			for (let i = 0; i < 4 && (await control.isEnabled()); i++)
+				await control.click();
+			await expect(control).toBeDisabled();
+		}
+		const low = direction === "Decrease";
+		await expect(notes).toHaveCount(low ? 12 : 60);
+		await expect(notes.first()).toHaveAttribute(
+			"data-mini-note",
+			low ? "12" : "60",
+		);
+	}
+
+	const keyWidth = await notes
+		.first()
+		.evaluate((key) => key.getBoundingClientRect().width);
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(button("Increase Range")).toBeHidden();
+	await expect(notes).toHaveCount(60);
+	await expect
+		.poll(() =>
+			notes.first().evaluate((key) => key.getBoundingClientRect().width),
+		)
+		.toBeGreaterThan(keyWidth);
+	await toggle.press("Enter");
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	await expect(button("Increase Range")).toBeDisabled();
+	await expect(button("Increase Octaves")).toBeDisabled();
+	await page.getByRole("button", { name: /Hide Keys/i }).click();
+	await page.getByRole("button", { name: /Show Keys/i }).click();
+	await expect(notes).toHaveCount(60);
+	await expect(notes.first()).toHaveAttribute("data-mini-note", "60");
 });

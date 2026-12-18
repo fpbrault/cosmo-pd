@@ -55,12 +55,13 @@ export const FX_TYPE_ICONS: Record<FxSlotType, string> = {
 	grainDelay:
 		"M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M8 9h1 M10 7h1 M14 15h1 M17 14h1",
 	reverb: "M4 12a8 6 0 0 0 16 0 M7 12a5 4 0 0 0 10 0 M10 12a2 2 0 0 0 4 0",
-	shimmerVerb: "M4 12a8 6 0 0 0 16 0 M7 12a5 4 0 0 0 10 0 M12 4v2 M12 18v2",
-	chorus: "M4 14q2-4 4 0t4 0t4 0t4 0 M4 10q2 4 4 0t4 0t4 0t4 0",
+	shimmerVerb:
+		"M3 12Q12 28 21 12M7 11Q12 20 17 11M12 2L13 5L16 6L13 7L12 10L11 7L8 6L11 5Z",
+	chorus: "M2 9Q5 2 9 9T16 9T22 9 M2 15Q5 8 9 15T16 15T22 15",
 	junoChorus: "M4 12q2-4 4 0t4 0 M14 12q2-4 4 0t4 0",
-	phaser: "M4 14q2-4 4 0t4 0t4 0t4 0 M6 10q2 4 4 0t4 0t4 0t2 0",
+	phaser: "M2 8C8 8 14 16 22 16M2 16C8 16 14 8 22 8",
 	flanger: "M4 8v8 M8 8v8 M12 8v8 M16 8v8 M20 8v8 M22 12l-2-2v4z",
-	vibrato: "M4 12q2-5 4 0t4 0t4 0t4 0",
+	vibrato: "M2 12Q4.5 2 7 12T12 12T17 12T22 12",
 	tremolo: "M4 14q2-5 4 2t4-4t4 2t4-5",
 	ringMod: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M8 8l8 8 M16 8l-8 8",
 	phaseMod: "M4 12q2-4 4 0t4-3 4 0t4 0 M4 16q2 2 4-1t4 2 4-2",

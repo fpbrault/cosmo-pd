@@ -1,12 +1,8 @@
 import type { Placement } from "@floating-ui/react";
 import Popover from "@/components/primitives/Popover";
 import type { FxSlotType } from "@/lib/synth/bindings/synth";
-import { FX_UI_META } from "./drawer-modules/fxSlotModuleConfig";
-import {
-	FX_CATEGORIES,
-	FX_TYPE_ICONS,
-	getFxTypeLabel,
-} from "./fxTypeCategories";
+import FxIcon from "./FxIcon";
+import { FX_CATEGORIES, getFxTypeLabel } from "./fxTypeCategories";
 
 // ---------------------------------------------------------------------------
 // Column layout — which categories appear in which column
@@ -32,9 +28,7 @@ function FxTypeTile({
 	onClick: () => void;
 }) {
 	const isActive = type === currentType;
-	const color = FX_UI_META[type]?.color ?? "#666";
 	const label = getFxTypeLabel(type);
-	const iconPath = FX_TYPE_ICONS[type];
 
 	return (
 		<button
@@ -48,34 +42,14 @@ function FxTypeTile({
 					: "border-transparent hover:border-white/10 hover:bg-white/[0.04]",
 			].join(" ")}
 		>
-			<span
-				className="h-2 w-2 shrink-0 rounded-full transition-transform group-hover:scale-125"
-				style={{ backgroundColor: color }}
-			/>
-			{iconPath && (
-				<svg
-					viewBox="0 0 24 24"
-					width={16}
-					height={16}
-					stroke="currentColor"
-					strokeWidth="1.5"
-					fill="none"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					aria-hidden="true"
-					className="shrink-0 text-cz-cream-dim/60 group-hover:text-cz-cream"
-				>
-					<path d={iconPath} />
-				</svg>
-			)}
-			<span className="truncate font-bold font-mono text-[0.55rem] text-cz-cream-dim/80 uppercase tracking-[0.08em] group-hover:text-cz-cream">
+			<FxIcon type={type} />
+			<span className="text-cz-cream-dim/80 group-hover:text-cz-cream text-left font-mono text-[0.55rem] font-bold tracking-[0.08em] uppercase">
 				{label}
 			</span>
 			{isActive && (
-				<span
-					className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full"
-					style={{ backgroundColor: color }}
-				/>
+				<span aria-hidden="true" className="ml-auto">
+					✓
+				</span>
 			)}
 		</button>
 	);
@@ -99,10 +73,10 @@ function FxCategorySection({
 	return (
 		<section>
 			<div className="mb-1 flex items-center gap-1.5">
-				<span className="font-bold font-mono text-[0.5rem] text-cz-cream-dim/50 uppercase tracking-[0.2em]">
+				<span className="text-cz-cream-dim/50 font-mono text-[0.5rem] font-bold tracking-[0.2em] uppercase">
 					{label}
 				</span>
-				<span className="h-px flex-1 bg-cz-border/30" />
+				<span className="bg-cz-border/30 h-px flex-1" />
 			</div>
 			<div className="flex flex-col gap-0.5">
 				{effects.map((type) => (
@@ -151,8 +125,8 @@ export default function FxTypeSelectorPopover({
 			placement={placement}
 		>
 			{/* Header */}
-			<div className="flex items-center gap-2 border-cz-border/60 border-b bg-cz-surface/80 px-3 py-2">
-				<span className="font-bold font-mono text-[0.58rem] text-cz-cream uppercase tracking-[0.22em]">
+			<div className="border-cz-border/60 bg-cz-surface/80 flex items-center gap-2 border-b px-3 py-2">
+				<span className="text-cz-cream font-mono text-[0.58rem] font-bold tracking-[0.22em] uppercase">
 					Effect Type
 				</span>
 			</div>
@@ -163,7 +137,7 @@ export default function FxTypeSelectorPopover({
 					<button
 						type="button"
 						onClick={() => onSelect("empty")}
-						className="mb-3 flex w-full items-center gap-2 rounded-md border border-red-400/20 px-2.5 py-2 font-mono text-[0.55rem] text-red-400/70 uppercase tracking-[0.12em] transition-colors hover:border-red-400/40 hover:bg-red-500/8 hover:text-red-300"
+						className="mb-3 flex w-full items-center gap-2 rounded-md border border-red-400/20 px-2.5 py-2 font-mono text-[0.55rem] tracking-[0.12em] text-red-400/70 uppercase transition-colors hover:border-red-400/40 hover:bg-red-500/8 hover:text-red-300"
 					>
 						<span className="h-px flex-1 bg-red-400/20" />
 						Remove Effect

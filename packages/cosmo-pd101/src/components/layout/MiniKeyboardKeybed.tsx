@@ -65,7 +65,7 @@ function PianoKey({
 			) : null}
 			{showOctaveLabel ? (
 				<span
-					className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-center font-mono font-semibold text-[0.72rem] text-gray-500 leading-none"
+					className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-center font-mono text-[0.72rem] leading-none font-semibold text-gray-500"
 					data-mini-note-label={note}
 				>
 					{noteName}
@@ -96,8 +96,8 @@ export default function MiniKeyboardKeybed({
 	pcKeyLabels,
 }: MiniKeyboardKeybedProps) {
 	return (
-		<div className="relative h-full min-w-0 flex-1 overflow-hidden rounded-none border border-cz-border/70 border-x-0 border-b-0 bg-cz-inset px-2">
-			<div className="relative flex h-full gap-0.5 overflow-hidden rounded-md border border-cz-border/65 bg-cz-surface p-1">
+		<div className="border-cz-border/70 bg-cz-inset relative h-full min-w-0 flex-1 overflow-hidden rounded-none border border-x-0 border-b-0 px-2">
+			<div className="border-cz-border/65 bg-cz-surface relative flex h-full gap-0.5 overflow-hidden rounded-md border p-1">
 				{whiteKeys.map((key) => (
 					<PianoKey
 						key={key.note}
