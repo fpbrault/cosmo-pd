@@ -130,6 +130,23 @@ test("steps the mini keyboard range and width with the CZ buttons", async ({
 			low ? "12" : "60",
 		);
 	}
+	const toggle = button("Octave controls");
+	const keyWidth = await notes
+		.first()
+		.evaluate((key) => key.getBoundingClientRect().width);
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(button("Increase Range")).toBeHidden();
+	await expect(notes).toHaveCount(60);
+	await expect
+		.poll(() =>
+			notes.first().evaluate((key) => key.getBoundingClientRect().width),
+		)
+		.toBeGreaterThan(keyWidth);
+	await toggle.press("Enter");
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	await expect(button("Increase Range")).toBeDisabled();
+	await expect(button("Increase Octaves")).toBeDisabled();
 	await page.getByRole("button", { name: /Hide Keys/i }).click();
 	await page.getByRole("button", { name: /Show Keys/i }).click();
 	await expect(notes).toHaveCount(60);

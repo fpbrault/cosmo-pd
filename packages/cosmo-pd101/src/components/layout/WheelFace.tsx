@@ -28,7 +28,7 @@ export default function WheelFace({ position, centered }: WheelFaceProps) {
 	return (
 		<svg
 			aria-hidden="true"
-			viewBox="0 0 46 100"
+			viewBox="5 0 36 100"
 			preserveAspectRatio="none"
 			className="pointer-events-none absolute inset-0 h-full w-full"
 		>
@@ -61,7 +61,7 @@ export default function WheelFace({ position, centered }: WheelFaceProps) {
 			</g>
 			{centered && (
 				<path
-					d="M39 47h4L41 9ZM39 53h4L41 91Z"
+					d="M38 47h2.5L39.25 9ZM38 53h2.5L39.25 91Z"
 					stroke="#d5d2ca"
 					strokeWidth=".9"
 					fill="none"

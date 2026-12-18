@@ -219,7 +219,7 @@ const PerformanceWheels = memo(function PerformanceWheels({
 	useEffect(() => cancelPitchReturn, [cancelPitchReturn]);
 
 	return (
-		<div className="border-cz-border/70 bg-cz-body flex h-full w-24 shrink-0 gap-2 border-r px-2 py-1.5">
+		<div className="border-cz-border/70 bg-cz-body flex h-full w-34 shrink-0 gap-2 border-r px-2 py-1.5">
 			<PerformanceWheel
 				label="Pitch"
 				value={localPitchBend}

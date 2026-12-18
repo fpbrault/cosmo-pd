@@ -13,6 +13,7 @@ type CzButtonProps = {
 	className?: string;
 	disabled?: boolean;
 	type?: "button" | "submit" | "reset";
+	compact?: boolean; // Put the label on the face and omit the LED row.
 	led?: boolean; // whether to show the LED indicator above the button
 	style?: React.CSSProperties;
 	tooltip?: string;
@@ -39,6 +40,7 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 		className = "",
 		disabled = false,
 		type = "button",
+		compact = false,
 		led = true,
 		style,
 		tooltip,
@@ -76,9 +78,15 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 			whileHover={disabled ? undefined : { y: -1 }}
 			transition={{ duration: 0.08, ease: "easeOut" }}
 			className={`border-cz-btn-border bg-cz-btn inline-flex h-5 w-8 cursor-pointer items-center justify-center rounded-[3px] border px-2 py-0.75 select-none disabled:cursor-not-allowed disabled:opacity-40 ${
-				active ? "text-cz-cream" : "text-cz-cream-dim"
+				compact
+					? "text-xs font-semibold text-black/80"
+					: active
+						? "text-cz-cream"
+						: "text-cz-cream-dim"
 			}`}
-		/>
+		>
+			{compact ? children : null}
+		</motion.button>
 	);
 
 	return (
@@ -87,7 +95,7 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 			style={style}
 		>
 			{/* LED above the button */}
-			{led ? (
+			{compact ? null : led ? (
 				<motion.span
 					animate={
 						active
@@ -117,9 +125,11 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 			)}
 			{/* Button face */}
 			{buttonFace}
-			<div className="font-mono text-[0.6rem] font-semibold tracking-[0.12em] uppercase">
-				{children}
-			</div>
+			{!compact && (
+				<div className="font-mono text-[0.6rem] font-semibold tracking-[0.12em] uppercase">
+					{children}
+				</div>
+			)}
 		</div>
 	);
 });
