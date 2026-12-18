@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import {
 	MdArrowDropDown,
 	MdDragIndicator,
-	MdKeyboardArrowDown,
 	MdPowerSettingsNew,
 	MdTune,
 } from "react-icons/md";
@@ -68,6 +67,60 @@ export default function FxSlotFrame({
 			</span>
 		</button>
 	);
+	const powerButton = (
+		<button
+			type="button"
+			role="switch"
+			aria-checked={enabled}
+			aria-label={`${enabled ? "Bypass" : "Enable"} ${label}`}
+			onClick={() => setEnabled(slot, !enabled)}
+			className={`group/fx text-cz-cream/40 pointer-events-auto flex cursor-pointer focus-visible:outline-none ${focus ? "h-11 w-9 shrink-0 items-center justify-center" : "h-9 min-w-0 flex-1 justify-start pl-0.5"}`}
+		>
+			<span className={iconSurface}>
+				<MdPowerSettingsNew
+					className="size-5"
+					color={enabled ? color : undefined}
+				/>
+			</span>
+		</button>
+	);
+	const editButton = (
+		<button
+			type="button"
+			aria-label={`Edit ${label}`}
+			aria-expanded={current}
+			onClick={() => onSelect(current && !focus ? null : slot)}
+			className={`group/fx pointer-events-auto flex cursor-pointer focus-visible:outline-none ${focus ? "h-11 w-9 shrink-0 items-center justify-center" : "h-9 min-w-0 flex-1 justify-end pr-0.5"}`}
+		>
+			<span className={iconSurface}>
+				{current && (
+					<svg aria-hidden="true" className="absolute size-full">
+						<rect width="100%" height="100%" rx="4" fill={color} />
+					</svg>
+				)}
+				<MdTune
+					className={`relative size-5 ${current ? "text-black" : "text-cz-cream/80"}`}
+				/>
+			</span>
+		</button>
+	);
+	const typePicker = (
+		<button
+			type="button"
+			ref={trigger}
+			aria-haspopup="dialog"
+			aria-expanded={open}
+			aria-label={t("fxSlot.changeTypeAria", { label })}
+			onClick={() => setOpen(!open)}
+			className={`relative flex h-11 cursor-pointer items-center ${focus ? "min-w-0 flex-1" : "w-full shrink-0 px-1.5"} ${focus && !enabled ? "opacity-55" : ""}`}
+		>
+			<span className="text-cz-cream flex min-h-8 w-full items-center justify-between gap-0.5 rounded border border-white/10 bg-black/35 px-1 font-mono text-[0.6rem] leading-tight font-bold uppercase hover:border-white/30">
+				<FxIcon type={config.type} />
+				<span>{label}</span>
+				<MdArrowDropDown className="size-4 shrink-0" />
+			</span>
+		</button>
+	);
 	return (
 		<div
 			ref={setNodeRef}
@@ -91,40 +144,9 @@ export default function FxSlotFrame({
 						</svg>
 					)}
 					<div className="pointer-events-none relative z-10 flex h-11 w-full shrink-0 justify-between">
-						<button
-							type="button"
-							role="switch"
-							aria-checked={enabled}
-							aria-label={`${enabled ? "Bypass" : "Enable"} ${label}`}
-							onClick={() => setEnabled(slot, !enabled)}
-							className="group/fx text-cz-cream/40 pointer-events-auto flex h-9 min-w-0 flex-1 cursor-pointer justify-start pl-0.5 focus-visible:outline-none"
-						>
-							<span className={iconSurface}>
-								<MdPowerSettingsNew
-									className="size-5"
-									color={enabled ? color : undefined}
-								/>
-							</span>
-						</button>
+						{powerButton}
 						{moveHandle}
-						<button
-							type="button"
-							aria-label={`Edit ${label}`}
-							aria-expanded={current}
-							onClick={() => onSelect(current ? null : slot)}
-							className="group/fx pointer-events-auto flex h-9 min-w-0 flex-1 cursor-pointer justify-end pr-0.5 focus-visible:outline-none"
-						>
-							<span className={iconSurface}>
-								{current && (
-									<svg aria-hidden="true" className="absolute size-full">
-										<rect width="100%" height="100%" rx="4" fill={color} />
-									</svg>
-								)}
-								<MdTune
-									className={`relative size-5 ${current ? "text-black" : "text-cz-cream/80"}`}
-								/>
-							</span>
-						</button>
+						{editButton}
 					</div>
 					<div
 						className={`pointer-events-none relative bottom-2.5 grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
@@ -138,21 +160,7 @@ export default function FxSlotFrame({
 							<PerformanceEffectSlot config={config} slot={slot} />
 						</div>
 					</div>
-					<button
-						type="button"
-						ref={trigger}
-						aria-haspopup="dialog"
-						aria-expanded={open}
-						aria-label={t("fxSlot.changeTypeAria", { label })}
-						onClick={() => setOpen(!open)}
-						className="relative flex h-11 w-full shrink-0 items-center px-1.5"
-					>
-						<span className="text-cz-cream flex min-h-8 w-full items-center justify-between gap-0.5 rounded border border-white/10 bg-black/35 px-1 font-mono text-[0.6rem] leading-tight font-bold uppercase hover:border-white/30">
-							<FxIcon type={config.type} />
-							<span>{label}</span>
-							<MdArrowDropDown className="size-4 shrink-0" />
-						</span>
-					</button>
+					{typePicker}
 				</>
 			) : (
 				<div className="relative flex w-full min-w-0 items-center justify-center">
@@ -166,53 +174,29 @@ export default function FxSlotFrame({
 							{!empty && moveHandle}
 						</div>
 					)}
-					{!empty && (
+					{empty ? (
+						<button
+							ref={trigger}
+							type="button"
+							aria-expanded={open}
+							aria-haspopup="dialog"
+							aria-label={`Add effect in slot ${slot + 1}`}
+							onClick={() => setOpen(!open)}
+							className={
+								focus
+									? "btn btn-ghost text-cz-cream/80 h-full min-h-8 flex-1 p-0 font-mono text-lg"
+									: "text-cz-cream/80 focus-visible:ring-cz-cream grid size-14 cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none"
+							}
+						>
+							+
+						</button>
+					) : (
 						<>
-							<button
-								type="button"
-								aria-label={`Edit ${label}`}
-								aria-expanded={current}
-								onClick={() => onSelect(slot)}
-								className={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1 text-left font-mono text-xs font-bold tracking-wider uppercase ${enabled ? "text-cz-cream" : "text-cz-cream/50"}`}
-							>
-								<span
-									className={`flex items-center ${enabled ? "" : "opacity-40"}`}
-								>
-									<FxIcon type={config.type} />
-								</span>
-								<span className="truncate">{label}</span>
-							</button>
-							<button
-								type="button"
-								role="switch"
-								aria-checked={enabled}
-								aria-label={`${enabled ? "Bypass" : "Enable"} ${label}`}
-								onClick={() => setEnabled(slot, !enabled)}
-								className="btn btn-ghost btn-square text-cz-cream/45 size-11 min-h-0 shrink-0 p-0 aria-checked:text-cyan-300"
-							>
-								<MdPowerSettingsNew className="size-5" />
-							</button>
+							{powerButton}
+							{typePicker}
+							{editButton}
 						</>
 					)}
-					<button
-						ref={trigger}
-						type="button"
-						aria-expanded={open}
-						aria-haspopup="dialog"
-						aria-label={
-							empty
-								? `Add effect in slot ${slot + 1}`
-								: t("fxSlot.changeTypeAria", { label })
-						}
-						onClick={() => setOpen(!open)}
-						className={
-							empty && !focus
-								? "text-cz-cream/80 focus-visible:ring-cz-cream grid size-14 cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none"
-								: `btn btn-ghost text-cz-cream/80 min-h-0 p-0 ${empty ? "h-full min-h-8 flex-1 font-mono text-lg" : "size-11 shrink-0"}`
-						}
-					>
-						{empty ? "+" : <MdKeyboardArrowDown className="size-5" />}
-					</button>
 				</div>
 			)}
 			<FxTypeSelectorPopover
