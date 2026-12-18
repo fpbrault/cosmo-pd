@@ -134,7 +134,6 @@ export const FX_UI_META = {
 		presets: CHORUS_PRESET_DATA,
 		formatters: {
 			rate: (v) => `${v.toFixed(1)}Hz`,
-			depth: (v) => `${Math.round(v / 5)}%`,
 			mix: pct,
 		},
 	},
@@ -178,7 +177,6 @@ export const FX_UI_META = {
 		presets: VIBRATO_PRESET_DATA,
 		formatters: {
 			rate: (v) => `${v.toFixed(1)}Hz`,
-			depth: (v) => `${Math.round(v)}%`,
 			delay: (v) => `${(v).toFixed(0)}ms`,
 			waveform: (v) => {
 				switch (v) {
@@ -208,7 +206,6 @@ export const FX_UI_META = {
 		presets: PHASER_PRESET_DATA,
 		formatters: {
 			rate: (v) => `${v.toFixed(1)}Hz`,
-			depth: pct,
 			feedback: (v) =>
 				v >= 0 ? `+${Math.round(v * 100)}%` : `${Math.round(v * 100)}%`,
 			mix: pct,
@@ -383,7 +380,6 @@ export const FX_UI_META = {
 		presets: TREMOLO_PRESET_DATA,
 		formatters: {
 			rate: (v) => `${v.toFixed(1)}Hz`,
-			depth: pct,
 			mix: pct,
 		},
 	},
@@ -410,7 +406,6 @@ export const FX_UI_META = {
 		presets: FLANGER_PRESET_DATA,
 		formatters: {
 			rate: (v) => `${v.toFixed(2)}Hz`,
-			depth: pct,
 			delayMs: (v) => `${v.toFixed(1)}ms`,
 			feedback: (v) => `${v >= 0 ? "+" : ""}${Math.round(v * 100)}%`,
 			mix: pct,
@@ -474,7 +469,10 @@ function buildControls(
 				min,
 				max,
 				defaultValue,
-				formatter: resolveKnobFormatter(ctrl.id, meta),
+				formatter:
+					ctrl.id === "depth"
+						? (value: number) => pct((value - min) / (max - min))
+						: resolveKnobFormatter(ctrl.id, meta),
 				order: layout?.order,
 				row: layout?.row,
 				colSpan: layout?.colSpan,

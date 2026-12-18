@@ -237,6 +237,8 @@ test.describe("Simple workspace", () => {
 		await page.getByRole("button", { name: "Simple" }).click();
 		await page.getByRole("button", { name: "Expand Effects section" }).click();
 		const slots = page.getByTestId("performance-fx-slots");
+		const bubbles = page.getByTestId("knob-value-bubble");
+		const beforeAddingEffects = await bubbles.count();
 		for (const [index, name] of ["Delay", "Chorus", "Vibrato"].entries()) {
 			await slots
 				.getByRole("button", { name: `Add effect in slot ${index + 1}` })
@@ -246,6 +248,9 @@ test.describe("Simple workspace", () => {
 				.getByRole("button", { name, exact: true })
 				.click();
 		}
+		const vibrato = slots.locator('[data-fx-slot="2"]').getByRole("spinbutton");
+		await vibrato.hover();
+		await expect(bubbles).toHaveCount(beforeAddingEffects);
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
 		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
 		const drag = async (from: number, to: number) => {
