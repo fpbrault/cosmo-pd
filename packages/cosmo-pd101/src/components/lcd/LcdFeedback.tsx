@@ -1,5 +1,4 @@
 import { createContext, type ReactNode, useContext, useRef } from "react";
-import { LcdThemeProvider } from "./LcdTheme";
 
 export interface Readout {
 	title?: string;
@@ -32,7 +31,7 @@ export function LcdProvider({ children }: { children: ReactNode }) {
 	});
 	return (
 		<LcdContext.Provider value={channel.current}>
-			<LcdThemeProvider>{children}</LcdThemeProvider>
+			{children}
 		</LcdContext.Provider>
 	);
 }

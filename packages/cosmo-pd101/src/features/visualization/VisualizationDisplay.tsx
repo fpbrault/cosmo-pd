@@ -428,7 +428,13 @@ export function VisualizationDisplay({
 	const isMini = surface === "mini";
 	const toolbarAtBottom = surface === "simple";
 	const nextTheme =
-		theme === "vintage" ? "amber" : theme === "amber" ? "plasma" : "vintage";
+		theme === "vintage"
+			? "amber"
+			: theme === "amber"
+				? "plasma"
+				: theme === "plasma"
+					? "jade"
+					: "vintage";
 	const setTheme = useSynthUiStore((state) => state.setScopeColorTheme);
 	const palette = getScopeThemePalette(theme);
 	const modeControl = (

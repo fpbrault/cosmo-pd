@@ -168,3 +168,21 @@ test.describe("Preset quick select touch", () => {
 		await expect(presetScreen).toContainText("Factory Brass");
 	});
 });
+
+test("scope colors also change the preset LCD glass", async ({ page }) => {
+	const theme = page.getByRole("button", { name: "Toggle scope color theme" });
+	const lcd = page.getByRole("button", {
+		name: /Choose preset\. Current preset:/i,
+	});
+	for (const [name, glass] of [
+		["Vintage", "rgb(184, 206, 197)"],
+		["Amber", "rgb(229, 175, 89)"],
+		["Plasma", "rgb(189, 210, 219)"],
+		["Jade", "rgb(24, 44, 41)"],
+	]) {
+		await expect(theme).toHaveText(name);
+		await expect(lcd).toHaveCSS("background-color", glass);
+		await theme.click();
+	}
+	await expect(theme).toHaveText("Vintage");
+});
