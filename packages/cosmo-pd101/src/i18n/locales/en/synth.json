@@ -1186,6 +1186,9 @@
 		"timeMode": "Time"
 	},
 	"modMatrix": {
+		"routes": "Routes",
+		"matrix": "Matrix",
+		"emptyRoutes": "No modulation routes yet.",
 		"title": "Mod Matrix",
 		"pageAria": "Open modulation matrix page {{page}}",
 		"sourcesHeading": "Sources",

@@ -174,33 +174,37 @@ export default function ModEnveloppeModule() {
 
 	return (
 		<ModuleFrame
+			modulation="env"
 			title={t("modEnv.title")}
-			color="#c24587"
+			color="#ed80ae"
 			enabled
 			hideToggle
 			presetValue={selectedPreset}
 			presetOptions={MOD_ENV_PRESET_DATA}
 			onPresetChange={handlePresetChange}
-		>
-			<div className="col-span-full flex gap-2">
-				<BadgeToggle
-					active={isAdr}
-					label="ADR"
-					className="px-0 text-nowrap"
-					onClick={() => setModEnvMode(isAdr ? "adsr" : "adr")}
-					tooltip={modEnvModeTooltip}
-				/>
-				<div className="join">
-					{(["poly", "mono", "legato"] as const).map((mode) => (
-						<RetriggerModeButton
-							key={mode}
-							mode={mode}
-							active={modEnvRetrigMode === mode}
-							onClick={() => setModEnvRetrigMode(mode)}
-						/>
-					))}
+			headerAction={
+				<div className="col-span-full flex gap-2">
+					<BadgeToggle
+						active={isAdr}
+						label="ADR"
+						className="px-0 text-nowrap"
+						onClick={() => setModEnvMode(isAdr ? "adsr" : "adr")}
+						tooltip={modEnvModeTooltip}
+					/>
+					<div className="join">
+						{(["poly", "mono", "legato"] as const).map((mode) => (
+							<RetriggerModeButton
+								key={mode}
+								mode={mode}
+								active={modEnvRetrigMode === mode}
+								onClick={() => setModEnvRetrigMode(mode)}
+							/>
+						))}
+					</div>
 				</div>
-			</div>
+			}
+		>
+			{" "}
 			<ModEnvDisplay
 				previewSvgRef={previewSvgRef}
 				envGeometry={envGeometry}
@@ -212,10 +216,10 @@ export default function ModEnveloppeModule() {
 				mode={modEnvMode}
 				onDragHandle={setDragHandle}
 			/>
-
 			<SynthParamKnob
+				readout
 				paramKey="modEnvAttack"
-				color="#c24587"
+				color="#ed80ae"
 				label={t("modEnv.attack")}
 				midiTargetKey="modEnvAttackKnob"
 				midiLabel={t("modEnv.attackMidi")}
@@ -231,8 +235,9 @@ export default function ModEnveloppeModule() {
 				}}
 			/>
 			<SynthParamKnob
+				readout
 				paramKey="modEnvDecay"
-				color="#c24587"
+				color="#ed80ae"
 				label={t("modEnv.decay")}
 				midiTargetKey="modEnvDecayKnob"
 				midiLabel={t("modEnv.decayMidi")}
@@ -247,18 +252,18 @@ export default function ModEnveloppeModule() {
 						formatEnvTime(engineValue),
 				}}
 			/>
-
 			<SynthParamKnob
+				readout
 				paramKey="modEnvSustain"
-				color="#c24587"
+				color="#ed80ae"
 				size={64}
 				label={t("modEnv.sustain")}
 				valueFormatter={(value) => `${Math.round((value as number) * 100)}%`}
 			/>
-
 			<SynthParamKnob
+				readout
 				paramKey="modEnvRelease"
-				color="#c24587"
+				color="#ed80ae"
 				label={t("modEnv.release")}
 				midiTargetKey="modEnvReleaseKnob"
 				midiLabel={t("modEnv.releaseMidi")}

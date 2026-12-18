@@ -32,6 +32,7 @@ interface SynthParamKnobProps {
 	midiLabel?: string;
 	uiTransform?: UiTransform;
 	sync?: SyncConfig;
+	readout?: boolean;
 }
 
 function SynthParamKnobInner({
@@ -56,6 +57,7 @@ function SynthParamKnobInner({
 	midiLabel,
 	uiTransform,
 	sync,
+	readout,
 }: SynthParamKnobProps) {
 	const state = useSynthParamControl({
 		paramKey,
@@ -76,7 +78,7 @@ function SynthParamKnobInner({
 		sync,
 	});
 
-	return (
+	const knob = (
 		<ControlKnob
 			value={state.displayedValue}
 			onChange={state.handleControlChange}
@@ -111,6 +113,17 @@ function SynthParamKnobInner({
 			interactionLocked={state.midiLearn.interactionLocked}
 			midiLearnState={state.midiLearn.midiLearnState}
 		/>
+	);
+	return readout ? (
+		<div className="flex flex-col items-center gap-1">
+			{knob}
+			<span className="font-mono text-xs font-bold">
+				{state.valueFormatter?.(state.displayedValue) ??
+					state.displayedValue.toFixed(2)}
+			</span>
+		</div>
+	) : (
+		knob
 	);
 }
 

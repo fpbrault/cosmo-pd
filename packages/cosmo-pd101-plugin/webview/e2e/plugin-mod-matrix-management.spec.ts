@@ -17,6 +17,7 @@ test.describe("Mod matrix route management", () => {
 			.getByText("Mod Matrix", { exact: true })
 			.locator("xpath=ancestor::section[1]");
 		await expect(modMatrixPanel).toBeVisible();
+		await modMatrixPanel.getByRole("button", { name: /^matrix$/i }).click();
 
 		await page.evaluate(() => window.__MOCK_BRIDGE__?.clearMessages());
 		await modMatrixPanel
@@ -104,4 +105,24 @@ test.describe("Mod matrix route management", () => {
 			return false;
 		});
 	});
+});
+
+test("Routes and Matrix share the same modulation depth", async ({ page }) => {
+	await page.getByRole("button", { name: /^mod$/i }).click();
+	const panel = page
+		.getByText("Mod Matrix", { exact: true })
+		.locator("xpath=ancestor::section[1]");
+	const add = panel.getByRole("button", { name: /add route/i });
+	await add.click();
+	await add.click();
+	const depth = panel.getByRole("slider");
+	await depth.press("ArrowLeft");
+	await expect(depth).toHaveValue("24");
+	await panel.getByRole("button", { name: /^matrix$/i }).click();
+	await expect(
+		panel.getByRole("button", { name: "LFO 1 to Volume modulation cell" }),
+	).toContainText("24%");
+	await panel.getByRole("button", { name: /^routes$/i }).click();
+	await panel.getByRole("button", { name: "Remove route" }).click();
+	await expect(depth).toHaveCount(0);
 });

@@ -37,8 +37,8 @@ export default function ModEnvDisplay({
 }: ModEnvDisplayProps) {
 	const { t } = useTranslation("synth");
 	return (
-		<div className="border-cz-border/55 bg-cz-bg/35 col-span-full rounded-md border px-2 py-1.5">
-			<svg ref={previewSvgRef} viewBox="0 0 220 64" className="h-16 w-full">
+		<div className="border-cz-border/55 bg-cz-inset w-full min-w-0 rounded-md border bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] bg-size-[10%_25%] px-2 py-1.5">
+			<svg ref={previewSvgRef} viewBox="0 0 220 64" className="h-24 w-full">
 				<title>{t("modEnv.displayTitle")}</title>
 				<defs>
 					<linearGradient id="mod-env-preview" x1="0" y1="0" x2="1" y2="0">
