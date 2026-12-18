@@ -205,7 +205,7 @@ export default function PresetPopover({
 			<Button
 				type="button"
 				disabled
-				className="btn btn-xs border-cz-border/65 text-cz-cream/40 flex h-5 min-h-0 min-w-20 cursor-not-allowed flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase opacity-70"
+				className="btn btn-xs bg-cz-inset border-cz-border text-cz-cream/40 flex h-5 min-h-0 min-w-20 cursor-not-allowed appearance-none flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase opacity-70"
 				aria-label={t("modulePreset.unavailableAria", { title })}
 				title={presetTooltip}
 				data-hover-info={presetTooltip}
@@ -230,7 +230,7 @@ export default function PresetPopover({
 				{...presetHoverHandlers}
 				aria-haspopup="listbox"
 				aria-expanded={popoverOpen}
-				className="btn btn-xs text-cz-cream-light flex h-5 min-h-0 min-w-20 flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
+				className="btn btn-xs bg-cz-inset border-cz-border text-cz-cream-light flex h-5 min-h-0 min-w-20 appearance-none flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
 			>
 				<span
 					className="inline-block h-1 w-1 shrink-0 rounded-full"

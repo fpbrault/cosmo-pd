@@ -47,6 +47,32 @@ export function getScopeThemePalette(
 		};
 	}
 
+	if (theme === "jade") {
+		return {
+			theme,
+			background: "#091815",
+			backgroundOverlay: "#102420",
+			grid: "#23433b",
+			centerLine: "#40695c",
+			accent: "#a8d6bd",
+			accentSoft: "#c9ecd8",
+			accentDim: "#477b69",
+			glow: "#85d8b2",
+			light: "#edfff5",
+			accentSecondary: "#67cabb",
+			warm: "#d7d697",
+			dim: "#83bba3",
+			medium: "#95d3b6",
+			bright: "#d6f8e3",
+			alert: "#f6b78f",
+			highlight: "#e2ffef",
+			soft: "#528878",
+			spectrogramLow: "#14352d",
+			spectrogramMid: "#58b69a",
+			spectrogramHigh: "#e2ffef",
+		};
+	}
+
 	if (theme === "plasma") {
 		return {
 			theme,

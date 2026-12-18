@@ -9,7 +9,7 @@ export const SYNTH_UI_STATE_STORAGE_KEY = "cosmo-pd101-ui-state";
 
 export type MainPanelMode = "phase" | "fx" | "mod";
 export type SynthWorkspaceMode = "edit" | "performance";
-export type ScopeColorTheme = "vintage" | "amber" | "plasma";
+export type ScopeColorTheme = "vintage" | "amber" | "plasma" | "jade";
 export type PhaseLinePanelTab =
 	| "line1-algos"
 	| "line2-algos"
@@ -102,6 +102,7 @@ const SCOPE_COLOR_THEMES = new Set<ScopeColorTheme>([
 	"vintage",
 	"amber",
 	"plasma",
+	"jade",
 ]);
 
 const KEYBOARD_INPUT_MODES = new Set<KeyboardInputMode>([

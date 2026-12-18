@@ -1,4 +1,5 @@
 import type { LineIndex } from "@/components/controls/algo/algoControlTypes";
+import { useLcd } from "@/components/lcd/LcdFeedback";
 import AlgoSectionCard from "./AlgoSectionCard";
 import { BaseWaveSelector } from "./BaseWaveSelector";
 import type { AlgoSlotViewModel, PhaseLineAlgoModel } from "./phaseLineTypes";
@@ -18,6 +19,7 @@ export function PhaseLineAlgoSideSection({
 	lineIndex,
 	color,
 }: PhaseLineAlgoSideSectionProps) {
+	const lcd = useLcd();
 	const baseWaveValue =
 		section === "A" ? algo.baseWaveformA : algo.baseWaveformB;
 	const onBaseWaveChange =
@@ -36,7 +38,14 @@ export function PhaseLineAlgoSideSection({
 				<BaseWaveSelector
 					title={`Base Wave ${section}`}
 					value={baseWaveValue}
-					onChange={onBaseWaveChange}
+					onChange={(next) => {
+						lcd?.show({
+							title: `LINE ${lineIndex} WAVEFORM ${section}`,
+							label: String(next),
+							duration: 1000,
+						});
+						onBaseWaveChange(next);
+					}}
 					disabled={slot.controlsDisabled}
 					color={color}
 				/>

@@ -39,11 +39,14 @@ test.describe("Host to UI inbound updates", () => {
 	test("pushParamUpdate drives volume display to the pushed value", async ({
 		page,
 	}) => {
+		const lcd = page.locator('header [role="status"]');
+		await expect(lcd).toBeVisible();
 		await page.evaluate(() => window.__MOCK_BRIDGE__?.pushParamUpdate(0, 0.6));
 
 		await expect(await revealMainVolumeValueBubble(page)).toHaveText("60%", {
 			timeout: 2000,
 		});
+		await expect(lcd).not.toContainText("Main Volume");
 	});
 
 	test("debug panel DSP state reflects pushed param update", async ({

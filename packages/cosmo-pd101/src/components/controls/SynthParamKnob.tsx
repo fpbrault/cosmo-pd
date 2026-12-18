@@ -17,6 +17,7 @@ interface SynthParamKnobProps {
 	onChange?: (value: number) => void;
 	disabled?: boolean;
 	label?: string;
+	lcdTitle?: string;
 	labelClassName?: string;
 	color?: string;
 	size?: number;
@@ -43,6 +44,7 @@ function SynthParamKnobInner({
 	disabled,
 	label,
 	labelClassName,
+	lcdTitle,
 	color,
 	size,
 	min,
@@ -85,6 +87,7 @@ function SynthParamKnobInner({
 			onChange={state.handleControlChange}
 			disabled={disabled}
 			label={label}
+			lcdTitle={lcdTitle}
 			labelClassName={labelClassName}
 			labelAccessory={
 				state.syncConfig ? (

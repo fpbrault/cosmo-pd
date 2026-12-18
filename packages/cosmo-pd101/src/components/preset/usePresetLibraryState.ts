@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { PresetEntry } from "@/features/synth/types/presetEntry";
 import { PRESET_TAG_OPTIONS } from "@/lib/synth/presetTags";
 import {
@@ -53,7 +54,10 @@ type UsePresetLibraryStateOptions = {
 	activeEntryId: string | null;
 	activePresetName: string;
 	isOpen: boolean;
-	onNavigationEntriesChange?: (entryIds: string[]) => void;
+	onNavigationEntriesChange?: (
+		entryIds: string[],
+		filterLabel?: string,
+	) => void;
 };
 
 export function usePresetLibraryState({
@@ -86,6 +90,17 @@ export function usePresetLibraryState({
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const [virtualScrollTop, setVirtualScrollTop] = useState(0);
 	const [virtualViewportHeight, setVirtualViewportHeight] = useState(0);
+	const { t } = useTranslation("synth");
+	const filterLabel = [
+		search.trim(),
+		...selectedTagFilters,
+		selectedAuthorFilter,
+		selectedBankFilter,
+		showOnlyUserPresets && t("presetLibrary.userOnly"),
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const lastFilter = useRef("");
 	const lastNavigationEntryIdsRef = useRef<string[]>([]);
 
 	const availableTags = PRESET_TAG_OPTIONS;
@@ -379,12 +394,13 @@ export function usePresetLibraryState({
 			nextEntryIds.every(
 				(entryId, index) => entryId === previousEntryIds[index],
 			);
-		if (unchanged) {
+		if (unchanged && lastFilter.current === filterLabel) {
 			return;
 		}
 		lastNavigationEntryIdsRef.current = nextEntryIds;
-		onNavigationEntriesChange(nextEntryIds);
-	}, [onNavigationEntriesChange, sortedEntries]);
+		lastFilter.current = filterLabel;
+		onNavigationEntriesChange(nextEntryIds, filterLabel);
+	}, [onNavigationEntriesChange, sortedEntries, filterLabel]);
 
 	useEffect(() => {
 		const scrollContainer = scrollContainerRef.current;

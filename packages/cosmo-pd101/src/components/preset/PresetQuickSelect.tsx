@@ -19,7 +19,7 @@ type PresetQuickSelectProps = {
 	entries: PresetEntry[];
 	activeEntryId: string | null;
 	onActivatePreset: (entryId: string) => Promise<void>;
-	onNavigationEntriesChange: (entryIds: string[]) => void;
+	onNavigationEntriesChange: (entryIds: string[], filterLabel?: string) => void;
 	onClose: () => void;
 };
 
@@ -108,7 +108,10 @@ export default function PresetQuickSelect({
 	const activateEntry = async (entry: PresetEntry) => {
 		if (loadingEntryId) return;
 		setLoadingEntryId(entry.id);
-		onNavigationEntriesChange(filteredEntries.map((candidate) => candidate.id));
+		onNavigationEntriesChange(
+			filteredEntries.map((candidate) => candidate.id),
+			search.trim(),
+		);
 		try {
 			await onActivatePreset(entry.id);
 			onClose();

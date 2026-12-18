@@ -13,6 +13,7 @@ import { ControlValueTooltipPortal } from "@/components/controls/ControlValueToo
 import { getMidiLearnOverlayStyle } from "@/components/controls/MidiLearnOverlay";
 import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
+import { parameterReadout, useLcd } from "@/components/lcd/LcdFeedback";
 import type { SynthParamKey } from "@/features/synth/SynthParamController";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination } from "@/lib/synth/bindings/synth";
@@ -33,7 +34,7 @@ interface SynthParamSliderProps {
 	onChange?: (value: number) => void;
 	disabled?: boolean;
 	label?: string;
-	labelPlacement?: "top" | "inline";
+	labelPlacement?: "top" | "inline" | "hidden";
 	labelClassName?: string;
 	color?: string;
 	min?: number;
@@ -133,6 +134,24 @@ function SynthParamSliderInner({
 	});
 
 	const resolvedLabel = label?.trim() ? label : paramKey;
+	const lcd = useLcd();
+	const change = useCallback(
+		(next: number) => {
+			lcd?.show(
+				parameterReadout(
+					resolvedLabel,
+					state.valueFormatter?.(next) ?? String(Number(next.toFixed(3))),
+					next,
+					state.controlMin,
+					state.controlMax,
+					undefined,
+					state.controlBipolar,
+				),
+			);
+			state.handleControlChange(next);
+		},
+		[lcd, state, resolvedLabel],
+	);
 	const inlineLabel = labelPlacement === "inline" && Boolean(label);
 	const resolvedTooltip = tooltip?.trim()
 		? tooltip
@@ -294,11 +313,9 @@ function SynthParamSliderInner({
 			) {
 				nextValue = centerValue;
 			}
-			state.handleControlChange(
-				clamp(nextValue, state.controlMin, state.controlMax),
-			);
+			change(clamp(nextValue, state.controlMin, state.controlMax));
 		},
-		[centerDetent, centerValue, detentThreshold, safeRange, state],
+		[centerDetent, centerValue, detentThreshold, safeRange, state, change],
 	);
 
 	const beginPointer = useCallback(
@@ -330,7 +347,7 @@ function SynthParamSliderInner({
 				setDragging(true);
 			}
 			e.preventDefault();
-			state.handleControlChange(
+			change(
 				controlToValue(
 					e.clientX,
 					e.clientY,
@@ -339,7 +356,7 @@ function SynthParamSliderInner({
 				),
 			);
 		},
-		[controlToValue, disabled, state],
+		[controlToValue, disabled, state, change],
 	);
 
 	const handlePointerUp = useCallback(() => {
@@ -384,14 +401,14 @@ function SynthParamSliderInner({
 			}
 			if (e.key === "Home") {
 				e.preventDefault();
-				state.handleControlChange(state.controlMin);
+				change(state.controlMin);
 			}
 			if (e.key === "End") {
 				e.preventDefault();
-				state.handleControlChange(state.controlMax);
+				change(state.controlMax);
 			}
 		},
-		[disabled, nudge, state],
+		[disabled, nudge, state, change],
 	);
 
 	const ticks = useMemo(() => {
@@ -419,7 +436,7 @@ function SynthParamSliderInner({
 			}}
 			onPointerLeave={() => setHovered(false)}
 		>
-			{label ? (
+			{label && labelPlacement !== "hidden" ? (
 				<div
 					className={`${inlineLabel ? "shrink-0 whitespace-nowrap" : "mb-1 text-center"} font-semibold text-[0.58rem] text-cz-cream uppercase tracking-[0.2em] ${labelClassName ?? ""}`.trim()}
 				>
@@ -443,9 +460,7 @@ function SynthParamSliderInner({
 				onWheel={handleWheel}
 				onKeyDown={handleKeyDown}
 				onDoubleClick={() =>
-					state.handleControlChange(
-						state.controlDefaultValue ?? state.controlMin,
-					)
+					change(state.controlDefaultValue ?? state.controlMin)
 				}
 				onClick={state.midiLearn.onClick}
 				onContextMenu={state.midiLearn.onContextMenu}

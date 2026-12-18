@@ -98,7 +98,7 @@ describe("SynthHeader", () => {
 		expect(onStepPreset).toHaveBeenCalledWith(1);
 	});
 
-	it("places trailing workspace controls before the lab information", () => {
+	it("opens lab information from the logo before the workspace controls", () => {
 		renderWithProvider(
 			<SynthHeader
 				onStepPreset={vi.fn()}
@@ -112,8 +112,9 @@ describe("SynthHeader", () => {
 		const labInformation = screen.getByLabelText(
 			"Open synthesizer lab information",
 		);
+		expect(labInformation).toHaveTextContent("COSMO");
 		expect(
-			workspaceControls.compareDocumentPosition(labInformation) &
+			labInformation.compareDocumentPosition(workspaceControls) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 	});
