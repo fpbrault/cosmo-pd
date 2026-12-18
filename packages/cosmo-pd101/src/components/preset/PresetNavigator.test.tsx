@@ -83,9 +83,9 @@ describe("PresetNavigator", () => {
 		).toEqual([
 			"Open library",
 			"Previous preset",
-			"Favorite Factory Bass",
 			"Choose preset. Current preset: Factory Bass",
 			"Next preset",
+			"Favorite Factory Bass",
 			"Save preset as",
 		]);
 		expect(
@@ -94,6 +94,24 @@ describe("PresetNavigator", () => {
 		expect(screen.getByRole("img", { name: "Featured preset" })).toBeVisible();
 	});
 
+	it("shows the featured star and substitutes filters for metadata", () => {
+		const props = createProps();
+		const { rerender } = render(<PresetNavigator {...props} />);
+		expect(screen.getByRole("status").textContent).toBe(
+			"★ Factory Bass Cosmo Factory Library · Purr Audio",
+		);
+		rerender(
+			<PresetNavigator
+				{...props}
+				filterLabel="Bass"
+				navigationIds={[entries[0].id]}
+				presetCount={1}
+			/>,
+		);
+		expect(screen.getByRole("status").textContent).toBe(
+			"★ Factory Bass Bass 1/1",
+		);
+	});
 	it("uses only the dedicated library button for the full library", () => {
 		const props = createProps();
 		const { rerender } = render(<PresetNavigator {...props} />);
@@ -144,9 +162,10 @@ describe("PresetNavigator", () => {
 		await waitFor(() =>
 			expect(props.onActivatePreset).toHaveBeenCalledWith("local-keys"),
 		);
-		expect(props.onNavigationEntriesChange).toHaveBeenCalledWith([
-			"local-keys",
-		]);
+		expect(props.onNavigationEntriesChange).toHaveBeenCalledWith(
+			["local-keys"],
+			"keys",
+		);
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Quick preset select" }),

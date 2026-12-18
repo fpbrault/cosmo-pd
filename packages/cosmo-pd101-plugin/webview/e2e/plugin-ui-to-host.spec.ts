@@ -53,6 +53,9 @@ test.describe("UI to host outbound messages", () => {
 
 		await dcwAmtKnob.focus();
 		await dcwAmtKnob.press("ArrowUp");
+		const lcd = page.locator('header [role="status"]');
+		await expect(lcd).toContainText("DCW Amt");
+		await expect(lcd).toContainText("LINE 1");
 
 		await waitForMessage(page, "param:set", "l1_dcw_base");
 	});

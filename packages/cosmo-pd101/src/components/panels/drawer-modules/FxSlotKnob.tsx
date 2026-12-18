@@ -178,6 +178,7 @@ export default function FxSlotKnob({
 	if (syncConfig && syncMode) {
 		return (
 			<ControlKnob
+				lcdTitle={`FX ${slot + 1} ${config.title}${syncMode ? " SYNC" : ""}`}
 				value={getSyncDivisionIndex(syncDivision)}
 				onChange={(nextIndex) => {
 					const nextDivision =
@@ -231,6 +232,7 @@ export default function FxSlotKnob({
 
 	return (
 		<ControlKnob
+			lcdTitle={`FX ${slot + 1} ${config.title}${syncMode ? " SYNC" : ""}`}
 			value={currentValue}
 			onChange={(value) => setFxSlotParams(slot, { [writeKey]: value })}
 			min={controlMin}

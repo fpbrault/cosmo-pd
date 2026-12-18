@@ -10,6 +10,7 @@ import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import MiniKeyboardOverlay from "@/components/layout/MiniKeyboardOverlay";
 import SynthInfoBar from "@/components/layout/SynthInfoBar";
 import SynthSidebar from "@/components/layout/SynthSidebar";
+import { LcdProvider } from "@/components/lcd/LcdFeedback";
 import MacroKnobsPanel from "@/components/panels/macro/MacroKnobsPanel";
 import PerformanceView from "@/components/performance/PerformanceView";
 import SynthHeader from "@/components/preset/SynthHeader";
@@ -125,7 +126,7 @@ const SynthRenderer = memo(function SynthRenderer({
 		onResume: runtime.resumeAudio,
 	};
 
-	return (
+	const instrument = (
 		<HoverInfoProvider>
 			<ModMatrixProvider modMatrix={modMatrix} setModMatrix={setModMatrix}>
 				<SynthParamControllerProvider>
@@ -160,7 +161,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												<button
 													key={mode}
 													type="button"
-													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
+													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-3.5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
 													aria-pressed={workspaceMode === mode}
 													onClick={() => setWorkspaceMode(mode)}
 												>
@@ -311,6 +312,7 @@ const SynthRenderer = memo(function SynthRenderer({
 			</ModMatrixProvider>
 		</HoverInfoProvider>
 	);
+	return <LcdProvider>{instrument}</LcdProvider>;
 });
 
 type SynthBottomSectionProps = {

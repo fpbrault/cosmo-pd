@@ -22,6 +22,7 @@ function PerLineParametersCardInner({
 			</div>
 			<div className="grid min-h-0 flex-1 grid-cols-3 place-items-center content-center gap-3 [@container_phase_(max-height:620px)]:gap-1">
 				<SynthParamKnob
+					lcdTitle={`LINE ${lineIndex}`}
 					paramKey={lineIndex === 1 ? "warpAAmount" : "warpBAmount"}
 					label="DCW Amt"
 					value={parameters.warpAmount}
@@ -32,6 +33,7 @@ function PerLineParametersCardInner({
 					onChange={parameters.setWarpAmount}
 				/>
 				<SynthParamKnob
+					lcdTitle={`LINE ${lineIndex}`}
 					paramKey={lineIndex === 1 ? "line1Level" : "line2Level"}
 					label="Level"
 					value={parameters.level}
@@ -42,6 +44,7 @@ function PerLineParametersCardInner({
 					onChange={parameters.setLevel}
 				/>
 				<SynthParamKnob
+					lcdTitle={`LINE ${lineIndex}`}
 					paramKey="lineOctave"
 					label="Oct"
 					value={parameters.octave}
@@ -56,6 +59,7 @@ function PerLineParametersCardInner({
 					onChange={(v) => parameters.setOctave(Math.round(v))}
 				/>
 				<SynthParamKnob
+					lcdTitle="LINE 2 DETUNE"
 					paramKey="line2DetuneOctave"
 					label={`${parameters.detuneLabelPrefix} Oct`}
 					value={parameters.detuneOctave ?? 0}
@@ -71,6 +75,7 @@ function PerLineParametersCardInner({
 					onChange={(v) => parameters.setDetuneOctave?.(Math.round(v))}
 				/>
 				<SynthParamKnob
+					lcdTitle="LINE 2 DETUNE"
 					paramKey="line2DetuneNote"
 					label={`${parameters.detuneLabelPrefix} Note`}
 					value={parameters.detuneNote ?? 0}
@@ -87,6 +92,7 @@ function PerLineParametersCardInner({
 				/>
 
 				<SynthParamKnob
+					lcdTitle="LINE 2 DETUNE"
 					paramKey="line2DetuneFine"
 					label={`${parameters.detuneLabelPrefix} Fine`}
 					value={parameters.fineDetune ?? 0}
