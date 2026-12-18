@@ -57,7 +57,7 @@ export default function AlgoIconGrid({
 		...(allowNone ? [null] : []),
 	];
 	const currentIndex = options.indexOf(value);
-	const normalizedIndex = currentIndex >= 0 ? currentIndex : 0;
+	const normalizedIndex = Math.max(currentIndex, 0);
 	const currentAlgo =
 		value === null
 			? null

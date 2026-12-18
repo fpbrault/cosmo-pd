@@ -158,7 +158,7 @@ export default function PresetPopover({
 		}
 
 		const currentIdx = options.findIndex((o) => o.id === value);
-		setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
+		setFocusedIndex(Math.max(currentIdx, 0));
 	}, [popoverOpen, options, value]);
 
 	const selectOption = useCallback(
