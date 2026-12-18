@@ -17,14 +17,10 @@ export function KeyboardSettingsPopover({
 	extraSettings?: ReactNode;
 }) {
 	const { t } = useTranslation("synth");
-	const keyboardOctaves = useSynthUiStore((s) => s.keyboardOctaves);
-	const keyboardRange = useSynthUiStore((s) => s.keyboardRange);
 	const keyboardInputMode = useSynthUiStore((s) => s.keyboardInputMode);
 	const pcKeyboardOverlayVisible = useSynthUiStore(
 		(s) => s.pcKeyboardOverlayVisible,
 	);
-	const setKeyboardOctaves = useSynthUiStore((s) => s.setKeyboardOctaves);
-	const setKeyboardRange = useSynthUiStore((s) => s.setKeyboardRange);
 	const setKeyboardInputMode = useSynthUiStore((s) => s.setKeyboardInputMode);
 	const setPcKeyboardOverlayVisible = useSynthUiStore(
 		(s) => s.setPcKeyboardOverlayVisible,
@@ -42,48 +38,6 @@ export function KeyboardSettingsPopover({
 			<div className="max-h-[85vh] w-[min(26rem,94vw)] overflow-auto p-3">
 				<GlobalVoicePanel />
 				<div className="space-y-3">
-					<div className="space-y-1.5">
-						<p className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
-							Octave Range
-						</p>
-						<div className="flex gap-1">
-							{[-2, -1, 0, 1, 2].map((value) => (
-								<Button
-									key={`range-${value}`}
-									type="button"
-									onClick={() => setKeyboardRange(value)}
-									className={`btn btn-sm flex-1 border text-xs ${
-										keyboardRange === value
-											? "border-cz-gold bg-cz-gold/10 text-cz-gold"
-											: "border-cz-border bg-cz-inset text-cz-cream/70 hover:text-cz-cream"
-									}`}
-								>
-									{value > 0 ? `+${value}` : `${value}`}
-								</Button>
-							))}
-						</div>
-					</div>
-					<div className="space-y-1.5">
-						<p className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
-							Octaves
-						</p>
-						<div className="flex gap-1">
-							{[1, 2, 3, 4, 5].map((value) => (
-								<Button
-									key={`octaves-${value}`}
-									type="button"
-									onClick={() => setKeyboardOctaves(value)}
-									className={`btn btn-sm flex-1 border text-xs ${
-										keyboardOctaves === value
-											? "border-cz-gold bg-cz-gold/10 text-cz-gold"
-											: "border-cz-border bg-cz-inset text-cz-cream/70 hover:text-cz-cream"
-									}`}
-								>
-									{value}
-								</Button>
-							))}
-						</div>
-					</div>
 					<div className="space-y-1.5">
 						<p className="text-3xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 							Key Touch
