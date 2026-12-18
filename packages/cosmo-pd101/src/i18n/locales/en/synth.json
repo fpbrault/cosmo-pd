@@ -1285,6 +1285,7 @@
 	"fxSlot": {
 		"addEffectAria": "Add effect to slot",
 		"addButton": "+",
+		"moveAria": "Move {{label}}",
 		"changeTypeAria": "Change effect type ({{label}})"
 	},
 	"modulePreset": {

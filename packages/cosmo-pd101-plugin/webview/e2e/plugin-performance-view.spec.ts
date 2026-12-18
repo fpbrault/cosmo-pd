@@ -216,7 +216,7 @@ test.describe("Simple workspace", () => {
 			.getByRole("button", { name: "Delay", exact: true })
 			.click();
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
-		const delay = page.getByRole("button", { name: "Edit Delay" });
+		const delay = slots.getByRole("button", { name: "Move Delay" });
 		await delay.focus();
 		await page.keyboard.press("Space", { delay: 80 });
 		await expect(delay).toHaveAttribute("aria-pressed", "true");
@@ -250,11 +250,21 @@ test.describe("Simple workspace", () => {
 		}
 		const vibrato = slots.locator('[data-fx-slot="2"]').getByRole("spinbutton");
 		await vibrato.hover();
-		await expect(
-			slots.locator('[data-fx-slot="2"]').getByTestId("fx-drag-grip"),
-		).toHaveCSS("opacity", "0");
 		await expect(vibrato.locator("[data-knob-body]:hover")).toHaveCount(1);
 		await expect(bubbles).toHaveCount(beforeAddingEffects);
+		// The SVG margin above the visible dial belongs to neither gesture.
+		const dial = await vibrato.boundingBox();
+		if (!dial) throw new Error("Missing Vibrato dial");
+		const value = await vibrato.getAttribute("aria-valuenow");
+		await page.mouse.move(dial.x + dial.width / 2, dial.y + dial.height * 0.18);
+		await expect(vibrato.locator("svg:hover")).toHaveCount(0);
+		await page.mouse.down();
+		await page.mouse.move(dial.x + dial.width, dial.y + dial.height / 2, {
+			steps: 8,
+		});
+		await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
+		await page.mouse.up();
+		expect(await vibrato.getAttribute("aria-valuenow")).toBe(value);
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
 		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
 		const drag = async (
@@ -262,24 +272,17 @@ test.describe("Simple workspace", () => {
 			to: number,
 			view: "simple" | "advanced",
 		) => {
-			// Start the Simple drag in the transparent space above the dial.
-			const simple = view === "simple";
-			const source = await (simple
-				? slot(from).getByRole("spinbutton")
-				: slot(from).getByRole("button", { name: "Edit Delay" })
-			).boundingBox();
+			const source = await slot(from)
+				.getByRole("button", {
+					name: view === "simple" ? "Move Delay" : "Edit Delay",
+				})
+				.boundingBox();
 			const target = await slot(to).boundingBox();
 			if (!source || !target) throw new Error("FX slot missing");
 			await page.mouse.move(
 				source.x + source.width / 2,
-				source.y + source.height * (simple ? 0.15 : 0.5),
+				source.y + source.height / 2,
 			);
-			if (simple) {
-				await expect(slot(from).getByTestId("fx-drag-grip")).toHaveCSS(
-					"opacity",
-					"1",
-				);
-			}
 			await page.mouse.down();
 			await page.mouse.move(
 				target.x + target.width / 2,

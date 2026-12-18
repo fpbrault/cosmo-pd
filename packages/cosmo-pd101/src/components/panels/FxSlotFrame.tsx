@@ -68,18 +68,6 @@ export default function FxSlotFrame({
 			)}
 			{!focus && config.type !== "empty" ? (
 				<>
-					<div
-						aria-hidden="true"
-						className={`group/drag absolute inset-0 cursor-grab touch-none rounded active:cursor-grabbing ${active ? "" : "hover:ring-cz-cream/40 hover:bg-white/5 hover:ring-1 hover:ring-inset"}`}
-						{...listeners}
-					>
-						{!active && (
-							<MdDragIndicator
-								data-testid="fx-drag-grip"
-								className="text-cz-cream/80 pointer-events-none absolute top-1 left-1/2 size-5 -translate-x-1/2 rotate-90 opacity-0 group-hover/drag:opacity-100"
-							/>
-						)}
-					</div>
 					{current && (
 						<svg
 							aria-hidden="true"
@@ -95,7 +83,7 @@ export default function FxSlotFrame({
 							aria-checked={enabled}
 							aria-label={`${enabled ? "Bypass" : "Enable"} ${label}`}
 							onClick={() => setEnabled(slot, !enabled)}
-							className="group/fx text-cz-cream/40 pointer-events-auto flex size-11 cursor-pointer justify-start pl-0.5 focus-visible:outline-none"
+							className="group/fx text-cz-cream/40 pointer-events-auto flex h-9 min-w-0 flex-1 cursor-pointer justify-start pl-0.5 focus-visible:outline-none"
 						>
 							<span className={iconSurface}>
 								<MdPowerSettingsNew
@@ -109,10 +97,19 @@ export default function FxSlotFrame({
 							{...attributes}
 							{...listeners}
 							type="button"
+							aria-label={t("fxSlot.moveAria", { label })}
+							className="group/fx pointer-events-auto flex h-7 min-w-0 flex-1 cursor-grab touch-none justify-center focus-visible:outline-none active:cursor-grabbing"
+						>
+							<span className={iconSurface}>
+								<MdDragIndicator className="text-cz-cream/60 group-hover/fx:text-cz-cream size-5 rotate-90" />
+							</span>
+						</button>
+						<button
+							type="button"
 							aria-label={`Edit ${label}`}
 							aria-expanded={current}
 							onClick={() => onSelect(current ? null : slot)}
-							className="group/fx pointer-events-auto flex size-11 cursor-grab touch-none justify-end pr-0.5 focus-visible:outline-none active:cursor-grabbing"
+							className="group/fx pointer-events-auto flex h-9 min-w-0 flex-1 cursor-pointer justify-end pr-0.5 focus-visible:outline-none"
 						>
 							<span className={iconSurface}>
 								{current && (
@@ -129,7 +126,7 @@ export default function FxSlotFrame({
 					<div
 						className={`pointer-events-none relative bottom-2.5 grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
 					>
-						{/* Let slot drags start anywhere outside the painted dial. */}
+						{/* Keep the transparent SVG margins outside the knob hit area. */}
 						<div
 							className={
 								active ? undefined : "[&_[data-knob-body]]:pointer-events-auto"
