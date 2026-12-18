@@ -10,6 +10,8 @@ const FX_DEFINITIONS = (FX_DEFINITIONS_V1 as FxDefinitionV1[]).filter(
 );
 
 function normalizeTestParamKey(slotType: string, controlId: string) {
+	if (slotType === "multimodeFilter" && controlId === "poles")
+		return "fourPole";
 	if (slotType === "phaseMod") {
 		if (controlId === "intPmAmount") {
 			return "amount";
@@ -103,6 +105,13 @@ describe("usePluginBridgeSynthEngine (browser FX smoke)", () => {
 				const slot = payload.fxSlots?.[0];
 				expect(slot?.type).toBe(definition.slotType);
 
+				if (
+					definition.slotType === "multimodeFilter" &&
+					control.id === "poles"
+				) {
+					expect(slot?.params.fourPole).toBe(true);
+					expect(slot?.params).not.toHaveProperty("poles");
+				}
 				if (definition.slotType === "delay" && control.id === "tapeMode") {
 					expect(slot?.params.tapeMode).toBe(true);
 					expect(typeof slot?.params.tapeMode).toBe("boolean");

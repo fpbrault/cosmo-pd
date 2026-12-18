@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FX_DEFINITIONS_V1 } from "@/lib/synth/bindings/synth";
-import { createDefaultFxSlotConfig } from "@/lib/synth/fxSlotSanitizer";
+import {
+	createDefaultFxSlotConfig,
+	normalizeFxParamKey,
+} from "@/lib/synth/fxSlotSanitizer";
 import { trace } from "./fxTracePoints";
 
 describe("FX parameter sketches", () => {
@@ -17,16 +20,12 @@ describe("FX parameter sketches", () => {
 					)
 				)
 					continue;
-				const key =
-					c.id === "intPmAmount"
-						? "amount"
-						: c.id === "intPmRatio"
-							? "ratio"
-							: c.id;
+				const key = normalizeFxParamKey(fx.type, c.id);
+				const isBoolean = key === "fourPole" || key === "tapeMode";
 				const draw = (v: unknown) =>
 					trace(type, { ...params, amount: 0.3, [key]: v }, 120, 1);
-				const a = draw(c.id === "tapeMode" ? false : (c.min ?? 0));
-				const b = draw(c.id === "tapeMode" ? true : (c.max ?? 1));
+				const a = draw(isBoolean ? false : (c.min ?? 0));
+				const b = draw(isBoolean ? true : (c.max ?? 1));
 				expect(a).not.toMatch(/NaN|Infinity/);
 				expect(a, c.id).not.toEqual(b);
 			}

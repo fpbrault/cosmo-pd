@@ -14,6 +14,7 @@ const FX_DEFINITIONS = (FX_DEFINITIONS_V1 as FxDefinitionV1[]).filter(
 );
 
 function normalizeTestParamKey(type: FxSlotType, controlId: string) {
+	if (type === "multimodeFilter" && controlId === "poles") return "fourPole";
 	if (type === "phaseMod") {
 		if (controlId === "intPmAmount") {
 			return "amount";
@@ -87,7 +88,12 @@ function expectTypedControlValue(
 		]).toContain(value);
 		return;
 	}
-	if (key === "tapeMode" || key === "pmPre" || control.kind === "toggle") {
+	if (
+		key === "tapeMode" ||
+		key === "pmPre" ||
+		key === "fourPole" ||
+		control.kind === "toggle"
+	) {
 		expect(typeof value).toBe("boolean");
 		return;
 	}
