@@ -133,7 +133,7 @@ export default function Auv3HostedScrollbar({
 	if (maxScroll <= 1) return null;
 
 	return (
-		<div className="pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-8 border-cz-border/60 border-l bg-cz-panel/85">
+		<div className="border-cz-border/60 bg-cz-panel/85 pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-8 border-l">
 			<div
 				ref={trackRef}
 				className="relative h-full w-full touch-none bg-black/45 shadow-inner"
@@ -152,7 +152,7 @@ export default function Auv3HostedScrollbar({
 					aria-valuemin={0}
 					aria-valuemax={Math.round(maxScroll)}
 					aria-valuenow={Math.round(metrics.scrollTop)}
-					className="absolute inset-x-0 min-h-12 touch-none rounded-full border border-cz-light-blue/70 bg-cz-light-blue shadow-black/50 shadow-md"
+					className="border-cz-light-blue/70 bg-cz-light-blue absolute inset-x-0 min-h-12 touch-none rounded-full border shadow-md shadow-black/50"
 					style={{
 						height: `${thumbSizePercent}%`,
 						top: `${thumbTopPercent}%`,

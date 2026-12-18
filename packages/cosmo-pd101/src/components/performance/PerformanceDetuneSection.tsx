@@ -32,7 +32,7 @@ export default memo(function PerformanceDetuneSection({
 			className={
 				embedded
 					? "flex min-w-0 flex-col"
-					: "flex w-[4.75rem] min-w-0 grow flex-col overflow-hidden border border-cz-border bg-cz-surface/80"
+					: "border-cz-border bg-cz-surface/80 flex w-[4.75rem] min-w-0 grow flex-col overflow-hidden border"
 			}
 			data-testid="simple-detune-section"
 		>
@@ -63,7 +63,7 @@ export default memo(function PerformanceDetuneSection({
 				ariaLabel={t("simpleMode.detune")}
 			>
 				<div className="flex w-64 flex-col gap-2 p-2">
-					<div className="font-mono text-[0.58rem] text-cz-cream uppercase tracking-[0.16em]">
+					<div className="text-cz-cream font-mono text-[0.58rem] tracking-[0.16em] uppercase">
 						{t("simpleMode.detune")}
 					</div>
 					<div className="grid grid-cols-3 items-center justify-items-center gap-3">

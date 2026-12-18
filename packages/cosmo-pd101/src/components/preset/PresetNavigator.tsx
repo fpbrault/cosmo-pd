@@ -32,7 +32,7 @@ function ArrowIcon({ direction }: { direction: "left" | "right" }) {
 	return (
 		<svg
 			viewBox="0 -960 960 960"
-			className={`h-10 w-10 fill-cz-cream ${direction === "right" ? "rotate-180" : ""}`}
+			className={`fill-cz-cream h-10 w-10 ${direction === "right" ? "rotate-180" : ""}`}
 			xmlns="http://www.w3.org/2000/svg"
 			aria-hidden="true"
 		>
@@ -169,7 +169,7 @@ export default function PresetNavigator({
 			<div className="flex items-center gap-1">
 				<Button
 					type="button"
-					className={`cz-btn-arrow shrink-0 text-cz-cream-dim hover:text-cz-cream ${isLibraryModeOpen ? "ring-1 ring-cz-gold" : ""}`}
+					className={`cz-btn-arrow text-cz-cream-dim hover:text-cz-cream shrink-0 ${isLibraryModeOpen ? "ring-cz-gold ring-1" : ""}`}
 					onClick={toggleLibrary}
 					aria-expanded={isLibraryModeOpen}
 					aria-label={
@@ -256,7 +256,7 @@ export default function PresetNavigator({
 					<button
 						ref={screenTriggerRef}
 						type="button"
-						className="relative z-1 flex min-h-12 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center px-2 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#607178] focus-visible:-outline-offset-2"
+						className="relative z-1 flex min-h-12 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center px-2 text-center focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#607178]"
 						onPointerDown={(event) =>
 							setOpenedWithTouch(event.pointerType === "touch")
 						}
@@ -275,10 +275,10 @@ export default function PresetNavigator({
 						data-hover-info={quickSelectTooltip}
 						{...quickSelectHoverHandlers}
 					>
-						<span className="w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] font-semibold text-[#54666e] text-[1.05rem] uppercase leading-[1.05] tracking-[0.08em] [text-shadow:0_1px_0_rgba(235,242,245,0.24)]">
+						<span className="w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] text-[1.05rem] leading-[1.05] font-semibold tracking-[0.08em] text-[#54666e] uppercase [text-shadow:0_1px_0_rgba(235,242,245,0.24)]">
 							{activePresetName}
 						</span>
-						<span className="mt-1 w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] text-[#6d7c82] text-[0.58rem] uppercase leading-none tracking-[0.16em]">
+						<span className="mt-1 w-full truncate font-['IBM_Plex_Mono','SFMono-Regular','Consolas','Liberation_Mono','Menlo',monospace] text-[0.58rem] leading-none tracking-[0.16em] text-[#6d7c82] uppercase">
 							{metadata}
 						</span>
 					</button>
@@ -329,7 +329,7 @@ export default function PresetNavigator({
 
 				<Button
 					type="button"
-					className="cz-btn-arrow shrink-0 text-cz-cream-dim hover:text-cz-cream"
+					className="cz-btn-arrow text-cz-cream-dim hover:text-cz-cream shrink-0"
 					onClick={() => void save()}
 					disabled={saveDisabled}
 					aria-label={

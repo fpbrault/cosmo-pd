@@ -31,10 +31,10 @@ export function BaseWaveSelector({
 	return (
 		<Card
 			variant="subtle"
-			className="flex @min-[900px]:min-h-48 flex-col justify-center pb-2 [@container_phase_(max-height:620px)]:min-h-0 [@container_phase_(max-height:620px)]:pb-0.5"
+			className="flex flex-col justify-center pb-2 @min-[900px]:min-h-48 [@container_phase_(max-height:620px)]:min-h-0 [@container_phase_(max-height:620px)]:pb-0.5"
 		>
 			<div
-				className="text-center text-3xs uppercase tracking-[0.24em]"
+				className="text-3xs text-center tracking-[0.24em] uppercase"
 				style={color ? { color } : undefined}
 			>
 				{title}
@@ -55,14 +55,14 @@ export function BaseWaveSelector({
 									title={tooltip}
 									data-hover-info={tooltip}
 									{...hoverHandlers}
-									className={`flex select-none flex-col items-center gap-0.5 rounded py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 [@container_phase_(max-height:620px)]:py-0.5 [@container_phase_(max-height:500px)]:[&_svg]:h-4 [@container_phase_(max-height:500px)]:[&_svg]:w-7 ${
+									className={`flex flex-col items-center gap-0.5 rounded py-1.5 transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-1 [@container_phase_(max-height:500px)]:[&_svg]:h-4 [@container_phase_(max-height:500px)]:[&_svg]:w-7 [@container_phase_(max-height:620px)]:py-0.5 ${
 										disabled
 											? "cursor-not-allowed opacity-40"
 											: "cursor-pointer"
 									} ${
 										value === option.value
 											? "text-primary-content"
-											: "border border-cz-border text-cz-cream/70 hover:border-cz-cream/40 hover:text-cz-cream"
+											: "border-cz-border text-cz-cream/70 hover:border-cz-cream/40 hover:text-cz-cream border"
 									}`}
 									style={
 										value === option.value && color
@@ -79,7 +79,7 @@ export function BaseWaveSelector({
 												: "text-cz-cream/70 group-hover:text-cz-cream"
 										}
 									/>
-									<span className="font-bold text-xs leading-none tracking-wide">
+									<span className="text-xs leading-none font-bold tracking-wide">
 										{label}
 									</span>
 								</button>

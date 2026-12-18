@@ -244,7 +244,7 @@ impl CosmoProcessor {
             prev_random = lfos.random;
 
             mixed *= norm;
-            *sample_out = self.apply_fx_and_limit(mixed, sr, p.cz_dac_enabled);
+            *sample_out = self.apply_fx_and_limit(mixed);
         }
 
         self.update_render_voice_limit();
@@ -483,14 +483,9 @@ impl CosmoProcessor {
         mixed
     }
 
-    fn apply_fx_and_limit(&mut self, mixed: f32, sr: f32, cz_dac_enabled: bool) -> f32 {
+    fn apply_fx_and_limit(&mut self, mixed: f32) -> f32 {
         let fx_out = self.fx.process(mixed);
-        let colored = if cz_dac_enabled {
-            self.cz_dac_color.process(fx_out, sr)
-        } else {
-            fx_out
-        };
-        let soft_limited = soft_clip_tanh(colored, SOFT_CLIP_DRIVE);
+        let soft_limited = soft_clip_tanh(fx_out, SOFT_CLIP_DRIVE);
         soft_limited.clamp(-1.0, 1.0)
     }
 

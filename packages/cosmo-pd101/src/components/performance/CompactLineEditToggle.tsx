@@ -35,7 +35,7 @@ export default memo(function CompactLineEditToggle({
 
 	return (
 		<div className="flex flex-col items-center gap-1">
-			<span className="font-mono text-[0.44rem] text-cz-cream/65 uppercase tracking-[0.14em]">
+			<span className="text-cz-cream/65 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
 				Line
 			</span>
 			<div className="flex gap-1">

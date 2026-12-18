@@ -53,15 +53,15 @@ const ModRouteRow = memo(function ModRouteRow({
 						/>
 					</div>
 					<span
-						className={`badge badge-xs shrink-0 font-bold font-mono text-[0.52rem] uppercase tracking-[0.15em] ${meta.colorClass} ${meta.bgClass}`}
+						className={`badge badge-xs shrink-0 font-mono text-[0.52rem] font-bold tracking-[0.15em] uppercase ${meta.colorClass} ${meta.bgClass}`}
 					>
 						{meta.shortLabel}
 					</span>
 					{showDestination ? (
 						<div className="flex min-w-0 items-center gap-1">
-							<span className="text-[0.55rem] text-cz-cream-dim/50">→</span>
+							<span className="text-cz-cream-dim/50 text-[0.55rem]">→</span>
 							<span
-								className="min-w-0 truncate font-mono text-[0.55rem] text-cz-cream-dim uppercase tracking-widest"
+								className="text-cz-cream-dim min-w-0 truncate font-mono text-[0.55rem] tracking-widest uppercase"
 								title={destinationLabel}
 							>
 								{destinationLabel ?? route.destination}

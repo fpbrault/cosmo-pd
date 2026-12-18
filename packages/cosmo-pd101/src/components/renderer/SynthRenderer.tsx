@@ -49,6 +49,8 @@ export type SynthRendererProps = {
 	miniKeyboard?: MiniKeyboardProps;
 };
 
+const RESIZE_GRIP =
+	"rounded-full bg-[#858990] transition-colors group-hover:bg-cz-light-blue group-data-[separator=active]:bg-cz-light-blue group-focus-visible:bg-cz-light-blue";
 const RESIZE_HANDLE_HORIZONTAL =
 	"group relative flex w-3 shrink-0 items-center justify-center transition-colors hover:bg-cz-light-blue/30 rounded-2xl bg-cz-border my-1 mx-0.5";
 const RESIZE_HANDLE_VERTICAL =
@@ -67,9 +69,6 @@ const SynthRenderer = memo(function SynthRenderer({
 }: SynthRendererProps) {
 	const modMatrix = useSynthStore((s) => s.modMatrix);
 	const setModMatrix = useSynthStore((s) => s.setModMatrix);
-
-	const mainPanelMode = useSynthUiStore((s) => s.mainPanelMode);
-	const setMainPanelMode = useSynthUiStore((s) => s.setMainPanelMode);
 	const workspaceMode = useSynthUiStore((s) => s.workspaceMode);
 	const setWorkspaceMode = useSynthUiStore((s) => s.setWorkspaceMode);
 	const keyboardVisible = useSynthUiStore((s) => s.keyboardVisible);
@@ -139,7 +138,7 @@ const SynthRenderer = memo(function SynthRenderer({
 					>
 						<div
 							data-theme="cosmo"
-							className="relative flex h-full min-h-0 w-full min-w-0 select-none flex-col overflow-hidden bg-cz-panel"
+							className="bg-cz-panel relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden select-none"
 							style={frameStyle}
 						>
 							<div className="relative z-30">
@@ -151,7 +150,7 @@ const SynthRenderer = memo(function SynthRenderer({
 									isLibraryModeOpen={libraryModeOpen}
 									onLibraryModeChange={setLibraryModeOpen}
 									trailingContent={
-										<div className="join ml-auto border border-cz-border">
+										<div className="join border-cz-border ml-auto border">
 											{(
 												[
 													{ mode: "performance", label: "Simple" },
@@ -161,7 +160,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												<button
 													key={mode}
 													type="button"
-													className={`join-item btn btn-sm h-9 min-h-0 px-5 font-mono text-3xs uppercase tracking-[0.12em] ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
+													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
 													aria-pressed={workspaceMode === mode}
 													onClick={() => setWorkspaceMode(mode)}
 												>
@@ -175,7 +174,7 @@ const SynthRenderer = memo(function SynthRenderer({
 							</div>
 
 							{workspaceMode === "performance" ? (
-								<div className="z-10 min-h-0 flex-1 overflow-hidden bg-cz-surface px-1">
+								<div className="bg-cz-surface z-10 min-h-0 flex-1 overflow-hidden px-1">
 									{keyboardVisible && !libraryModeOpen ? (
 										<Group
 											orientation="vertical"
@@ -186,7 +185,7 @@ const SynthRenderer = memo(function SynthRenderer({
 											</Panel>
 											<Separator className={RESIZE_HANDLE_VERTICAL}>
 												<div
-													className="h-1 w-12 rounded-full bg-cz-light-blue/20 transition-colors group-hover:bg-cz-light-blue/60"
+													className={`${RESIZE_GRIP} h-1 w-12`}
 													data-testid="simple-keyboard-resize"
 												/>
 											</Separator>
@@ -215,7 +214,7 @@ const SynthRenderer = memo(function SynthRenderer({
 							) : (
 								<Group
 									orientation="horizontal"
-									className="z-10 min-h-0 flex-1 gap-0 overflow-hidden bg-cz-surface px-1"
+									className="bg-cz-surface z-10 min-h-0 flex-1 gap-0 overflow-hidden px-1"
 								>
 									<Panel
 										defaultSize="23%"
@@ -223,7 +222,7 @@ const SynthRenderer = memo(function SynthRenderer({
 										maxSize="30%"
 										collapsible
 									>
-										<div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.15rem] border border-cz-border/80 bg-cz-inset p-2 shadow-lg">
+										<div className="border-cz-border/80 bg-cz-inset flex h-full min-h-0 flex-col overflow-hidden rounded-[1.15rem] border p-2 shadow-lg">
 											<Group
 												orientation="vertical"
 												className="h-full min-h-0 flex-1 gap-0"
@@ -232,7 +231,7 @@ const SynthRenderer = memo(function SynthRenderer({
 													<SynthSidebar />
 												</Panel>
 												<Separator className={RESIZE_HANDLE_VERTICAL}>
-													<div className="h-1 w-12 rounded-full bg-cz-light-blue/20 transition-colors group-hover:bg-cz-light-blue/60" />
+													<div className={`${RESIZE_GRIP} h-1 w-12`} />
 												</Separator>
 												<Panel defaultSize="25%" minSize="15%" maxSize="30%">
 													<MacroKnobsPanel />
@@ -241,7 +240,7 @@ const SynthRenderer = memo(function SynthRenderer({
 										</div>
 									</Panel>
 									<Separator className={RESIZE_HANDLE_HORIZONTAL}>
-										<div className="h-12 w-1 rounded-full bg-cz-light-blue/20 transition-colors group-hover:bg-cz-light-blue/60" />
+										<div className={`${RESIZE_GRIP} h-12 w-1`} />
 									</Separator>
 									<Panel minSize="50%">
 										<Group
@@ -249,13 +248,10 @@ const SynthRenderer = memo(function SynthRenderer({
 											className="h-full min-h-0 gap-0"
 										>
 											<Panel minSize="30%">
-												<SynthRendererMainPanel
-													mainPanelMode={mainPanelMode}
-													setMainPanelMode={setMainPanelMode}
-												/>
+												<SynthRendererMainPanel />
 											</Panel>
 											<Separator className={RESIZE_HANDLE_VERTICAL}>
-												<div className="h-1 w-12 rounded-full bg-cz-light-blue/20 transition-colors group-hover:bg-cz-light-blue/60" />
+												<div className={`${RESIZE_GRIP} h-1 w-12`} />
 											</Separator>
 											<Panel
 												collapsible

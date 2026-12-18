@@ -27,7 +27,7 @@ export default function BadgeToggle({
 			className={`btn btn-xs min-h-0 justify-self-center px-2 ${
 				active
 					? "border-amber-500/60 bg-amber-500/20 text-amber-300"
-					: "border-cz-border bg-transparent text-cz-cream/60 hover:text-cz-cream/90"
+					: "border-cz-border text-cz-cream/60 hover:text-cz-cream/90 bg-transparent"
 			} ${className ?? ""}`}
 		>
 			{active ? `● ${label.toUpperCase()}` : `○ ${label.toUpperCase()}`}

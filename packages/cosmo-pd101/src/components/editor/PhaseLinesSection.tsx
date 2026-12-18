@@ -95,16 +95,16 @@ export default function PhaseLinesSection({
 			<div className="cz-collapse-header cz-section-slanted-title shrink-0 justify-center py-0">
 				{t("editor.phaseLines")}
 			</div>
-			<div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-cz-panel p-2 [@container_phase_(max-height:620px)]:p-1">
+			<div className="bg-cz-panel flex min-h-0 min-w-0 flex-1 overflow-hidden p-2 [@container_phase_(max-height:620px)]:p-1">
 				<div className="flex min-h-0 min-w-0 flex-1 items-stretch gap-2 [@container_phase_(max-height:620px)]:gap-1">
 					<div className="flex w-16 shrink-0 flex-col justify-evenly gap-5 self-stretch [@container_phase_(max-height:620px)]:w-14 [@container_phase_(max-height:620px)]:gap-2">
 						{leftTabGroups.map((group) => {
 							return (
 								<div
 									key={group.line}
-									className="flex h-full flex-col justify-center gap-4 rounded-lg bg-cz-inset/80 p-1.5 py-3 @min-[780px]:pb-10 [@container_phase_(max-height:620px)]:gap-2 [@container_phase_(max-height:620px)]:py-1 [@container_phase_(max-height:620px)]:pb-1"
+									className="bg-cz-inset/80 flex h-full flex-col justify-center gap-4 rounded-lg p-1.5 py-3 @min-[780px]:pb-10 [@container_phase_(max-height:620px)]:gap-2 [@container_phase_(max-height:620px)]:py-1 [@container_phase_(max-height:620px)]:pb-1"
 								>
-									<div className="text-center font-bold text-[0.6rem] text-cz-cream tracking-[0.12em]">
+									<div className="text-cz-cream text-center text-[0.6rem] font-bold tracking-[0.12em]">
 										{group.label}
 									</div>
 									{group.tabs.map((tab) => (
@@ -127,7 +127,7 @@ export default function PhaseLinesSection({
 					<div className="relative min-h-0 min-w-0 flex-1">
 						{!activeLineIsAudible && (
 							<div className="absolute inset-0 z-30 flex items-center justify-center rounded bg-black/70 backdrop-blur-[5px]">
-								<div className="px-3 text-center font-semibold text-cz-cream/80 text-xs tracking-wide">
+								<div className="text-cz-cream/80 px-3 text-center text-xs font-semibold tracking-wide">
 									{t("tooltips.phaseLine.inactive", {
 										line: activeLineLabel,
 										mode: inaudibleLineSelectLabel,

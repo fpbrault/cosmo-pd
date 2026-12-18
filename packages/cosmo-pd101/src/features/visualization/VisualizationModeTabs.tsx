@@ -64,14 +64,14 @@ export function VisualizationModeTabs({
 					aria-expanded={pickerOpen}
 					aria-label={`${t("scope.visualizationModesAria")}: ${activeLabel}`}
 					title={activeLabel}
-					className="btn btn-square btn-sm h-8 min-h-0 w-9 border border-cz-cream/60 bg-cz-body text-base text-cz-cream shadow-lg ring-1 ring-black/80"
+					className="btn btn-square btn-sm border-cz-cream/60 bg-cz-body text-cz-cream h-8 min-h-0 w-9 border text-base shadow-lg ring-1 ring-black/80"
 					onClick={() => setPickerOpen((open) => !open)}
 				>
 					<ActiveIcon aria-hidden="true" />
 				</button>
 				{pickerOpen ? (
 					<div
-						className="absolute top-full left-0 z-30 mt-1 grid w-40 max-w-none grid-cols-4 gap-0.5 rounded-md border border-cz-cream/40 bg-cz-body/95 p-1 shadow-xl"
+						className="border-cz-cream/40 bg-cz-body/95 absolute top-full left-0 z-30 mt-1 grid w-40 max-w-none grid-cols-4 gap-0.5 rounded-md border p-1 shadow-xl"
 						role="menu"
 						aria-label={t("scope.visualizationModesAria")}
 					>
@@ -103,7 +103,7 @@ export function VisualizationModeTabs({
 
 	return (
 		<div
-			className="scrollbar-none pointer-events-auto flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-md border border-cz-border bg-cz-body/90 p-0.5 shadow-lg"
+			className="border-cz-border bg-cz-body/90 pointer-events-auto flex max-w-full shrink-0 scrollbar-none gap-0.5 overflow-x-auto rounded-md border p-0.5 shadow-lg"
 			role="tablist"
 			aria-label={t("scope.visualizationModesAria")}
 		>

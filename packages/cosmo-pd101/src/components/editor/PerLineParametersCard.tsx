@@ -17,7 +17,7 @@ function PerLineParametersCardInner({
 			variant="subtle"
 			className="col-span-1 flex min-h-0 grow flex-col p-3 [@container_phase_(max-height:620px)]:p-1.5"
 		>
-			<div className="mb-3 text-3xs text-cz-cream uppercase tracking-[0.24em] [@container_phase_(max-height:620px)]:mb-1">
+			<div className="text-3xs text-cz-cream mb-3 tracking-[0.24em] uppercase [@container_phase_(max-height:620px)]:mb-1">
 				Parameters
 			</div>
 			<div className="grid min-h-0 flex-1 grid-cols-3 place-items-center content-center gap-3 [@container_phase_(max-height:620px)]:gap-1">

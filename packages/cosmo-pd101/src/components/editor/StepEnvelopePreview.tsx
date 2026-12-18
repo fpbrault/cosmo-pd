@@ -51,7 +51,7 @@ export const StepEnvelopePreview = memo(function StepEnvelopePreview({
 			title={tooltip}
 			data-hover-info={tooltip}
 			{...hoverHandlers}
-			className={`group min-w-0 rounded-md border bg-cz-inset/80 p-1.5 transition-colors focus:outline-none focus:ring-1 focus:ring-cz-light-blue ${
+			className={`group bg-cz-inset/80 focus:ring-cz-light-blue min-w-0 rounded-md border p-1.5 transition-colors focus:ring-1 focus:outline-none ${
 				active
 					? "border-cz-gold/70 shadow-[0_0_0_1px_rgba(251,191,36,0.28)]"
 					: "border-cz-border/70 hover:border-cz-cream/50"
@@ -61,10 +61,10 @@ export const StepEnvelopePreview = memo(function StepEnvelopePreview({
 				ref={canvasRef}
 				width={220}
 				height={50}
-				className="block @max-[780px]:hidden h-10 w-full rounded bg-black/25"
+				className="block h-10 w-full rounded bg-black/25 @max-[780px]:hidden"
 			/>
 			<div className="mt-1 flex items-center justify-between gap-2 px-0.5">
-				<span className="truncate font-semibold text-[0.55rem] text-cz-cream-dim uppercase tracking-[0.18em] group-hover:text-cz-cream">
+				<span className="text-cz-cream-dim group-hover:text-cz-cream truncate text-[0.55rem] font-semibold tracking-[0.18em] uppercase">
 					{title}
 				</span>
 				<span

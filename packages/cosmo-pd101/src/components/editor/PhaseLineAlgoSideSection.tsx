@@ -26,7 +26,7 @@ export function PhaseLineAlgoSideSection({
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
 			<div
-				className="mb-1 bg-cz-inset px-1.5 py-0.5 font-semibold text-3xs uppercase tracking-[0.24em]"
+				className="bg-cz-inset text-3xs mb-1 px-1.5 py-0.5 font-semibold tracking-[0.24em] uppercase"
 				style={{ color }}
 			>
 				Algo {section}

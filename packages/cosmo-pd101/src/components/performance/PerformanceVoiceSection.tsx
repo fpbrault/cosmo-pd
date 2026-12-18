@@ -32,7 +32,7 @@ export default memo(function PerformanceVoiceSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "flex min-w-0 flex-col overflow-hidden border border-cz-border bg-cz-surface/80"} ${embedded ? "w-[8.5rem]" : "w-[7rem] grow"}`}
+			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? "w-[8.5rem]" : "w-[7rem] grow"}`}
 			data-testid="simple-voice-section"
 		>
 			{!embedded ? (
@@ -54,7 +54,7 @@ export default memo(function PerformanceVoiceSection({
 					</CzButton>
 				</div>
 				<div className="border-cz-border/70 border-t pt-1">
-					<div className="mb-0.5 text-center font-mono text-[0.42rem] text-cz-gold uppercase tracking-[0.12em]">
+					<div className="text-cz-gold mb-0.5 text-center font-mono text-[0.42rem] tracking-[0.12em] uppercase">
 						{t("simpleMode.portamento")}
 					</div>
 					<div className="grid min-h-[2.85rem] grid-cols-2 items-end gap-1 px-0.5">
@@ -90,12 +90,12 @@ export default memo(function PerformanceVoiceSection({
 				ariaLabel={t("simpleMode.portamentoTime")}
 			>
 				<div className="flex w-52 flex-col gap-2 p-2">
-					<div className="font-mono text-[0.58rem] text-cz-cream uppercase tracking-[0.16em]">
+					<div className="text-cz-cream font-mono text-[0.58rem] tracking-[0.16em] uppercase">
 						{t("simpleMode.portamentoTime")}
 					</div>
 					<div className="flex items-center justify-around gap-4">
 						<div className="flex flex-col items-center gap-1">
-							<div className="grid grid-cols-2 gap-3 font-mono text-[0.45rem] text-cz-cream uppercase">
+							<div className="text-cz-cream grid grid-cols-2 gap-3 font-mono text-[0.45rem] uppercase">
 								{(["time", "rate"] as const).map((value) => (
 									<span
 										key={value}

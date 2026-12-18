@@ -70,11 +70,11 @@ export default memo(function CompactEnvelopePreset({
 
 	return (
 		<div
-			className={`relative flex min-w-0 flex-1 flex-col rounded border bg-cz-inset/65 ${large ? "max-w-[18rem] p-2" : "p-1"} ${border}`}
+			className={`bg-cz-inset/65 relative flex min-w-0 flex-1 flex-col rounded border ${large ? "max-w-[18rem] p-2" : "p-1"} ${border}`}
 			data-testid={`simple-envelope-${envKind}`}
 		>
 			<span
-				className={`mb-0.5 text-center font-bold font-mono text-[0.55rem] tracking-[0.16em] ${text}`}
+				className={`mb-0.5 text-center font-mono text-[0.55rem] font-bold tracking-[0.16em] ${text}`}
 			>
 				{title}
 			</span>
@@ -90,7 +90,7 @@ export default memo(function CompactEnvelopePreset({
 						return !current;
 					})
 				}
-				className="relative min-w-0 rounded-sm focus:outline-none focus:ring-1 focus:ring-cz-light-blue"
+				className="focus:ring-cz-light-blue relative min-w-0 rounded-sm focus:ring-1 focus:outline-none"
 			>
 				<EnvelopeCanvas envelope={envelope} color={color} large={large} />
 			</button>
@@ -105,7 +105,7 @@ export default memo(function CompactEnvelopePreset({
 					setPresetOpen(false);
 					onEditorToggle();
 				}}
-				className="absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:outline-none focus:ring-1 focus:ring-cz-light-blue"
+				className="bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:ring-cz-light-blue absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm focus:ring-1 focus:outline-none"
 			>
 				<MdSettings className="size-3" aria-hidden="true" />
 			</button>
@@ -128,7 +128,7 @@ export default memo(function CompactEnvelopePreset({
 								handlePresetChange(option.id);
 								setPresetOpen(false);
 							}}
-							className="btn btn-ghost h-auto min-h-0 justify-start gap-2 rounded-sm border border-transparent px-2 py-1 font-mono text-[0.65rem] uppercase aria-selected:border-cz-light-blue aria-selected:bg-cz-inset"
+							className="btn btn-ghost aria-selected:border-cz-light-blue aria-selected:bg-cz-inset h-auto min-h-0 justify-start gap-2 rounded-sm border border-transparent px-2 py-1 font-mono text-[0.65rem] uppercase"
 						>
 							<span className="w-24 shrink-0" aria-hidden="true">
 								<EnvelopeCanvas
@@ -179,7 +179,7 @@ export default memo(function CompactEnvelopePreset({
 									type="button"
 									aria-label={`Close Line ${lineIndex} ${title} envelope editor`}
 									onClick={onEditorToggle}
-									className="btn btn-ghost btn-xs size-6 min-h-0 rounded-sm p-0 text-cz-cream/65 hover:text-cz-cream"
+									className="btn btn-ghost btn-xs text-cz-cream/65 hover:text-cz-cream size-6 min-h-0 rounded-sm p-0"
 								>
 									<MdClose className="size-4" />
 								</button>

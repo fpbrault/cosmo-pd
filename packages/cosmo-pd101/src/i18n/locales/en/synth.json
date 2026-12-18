@@ -37,8 +37,6 @@
 		"midi": "MIDI",
 		"learn": "Learn",
 		"modTarget": "MOD+",
-		"vintageTop": "Vint",
-		"vintageBottom": "age",
 		"fxPrefix": "FX"
 	},
 	"common": {
@@ -827,6 +825,20 @@
 			}
 		},
 		"controls": {
+			"multimodeFilter": {
+				"mode": {
+					"label": "Mode",
+					"options": { "0": "Low-pass", "1": "High-pass", "2": "Band-pass" }
+				},
+				"poles": {
+					"label": "Slope",
+					"options": { "0": "12 dB", "1": "24 dB" },
+					"optionTooltips": {
+						"0": "Use a two-pole filter (12 dB/oct for low-pass and high-pass).",
+						"1": "Use a four-pole filter (24 dB/oct for low-pass and high-pass)."
+					}
+				}
+			},
 			"delay": {
 				"tapeMode": {
 					"label": "Mode",
@@ -936,13 +948,12 @@
 		"keyboard": {
 			"hide": "Hide the on-screen keyboard.",
 			"show": "Show the on-screen keyboard.",
-			"settings": "Open on-screen keyboard settings."
+			"settings": "Performance and keyboard settings"
 		},
 		"sidebar": {
 			"global": "Open global tempo and voice-allocation settings.",
 			"midiLearn": "Open MIDI learn bindings and assign hardware controls.",
 			"modTarget": "Enter modulation-target mode, then choose a destination control.",
-			"vintage": "Toggle the vintage DAC coloration.",
 			"effectSlotName": "effect slot {{slot}}",
 			"effectSlot": "Toggle {{effect}}; long-press to open its FX editor."
 		},
@@ -1149,6 +1160,11 @@
 		"saveAsConfirm": "Save As"
 	},
 	"globalVoice": {
+		"masterVolume": "Master Volume",
+		"tempoDec": "Decrease tempo",
+		"tempoInc": "Increase tempo",
+		"host": "Host",
+		"polyphony": "Poly{{voices}}",
 		"modalTitle": "Global Settings",
 		"modalAria": "Global settings",
 		"transportSection": "Transport",
@@ -1283,6 +1299,7 @@
 	"fxSlot": {
 		"addEffectAria": "Add effect to slot",
 		"addButton": "+",
+		"moveAria": "Move {{label}}",
 		"changeTypeAria": "Change effect type ({{label}})"
 	},
 	"modulePreset": {

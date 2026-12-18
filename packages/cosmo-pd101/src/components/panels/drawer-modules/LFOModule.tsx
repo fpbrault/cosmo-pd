@@ -2,10 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
 import SynthParamKnob from "@/components/controls/SynthParamKnob";
-import {
-	HoverInfoTrigger,
-	useHoverInfoHandlers,
-} from "@/components/layout/HoverInfo";
+import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import LfoDisplay from "@/components/panels/drawer-modules/LfoDisplay";
 import { LFO_RATE_TRANSFORM } from "@/components/panels/drawer-modules/lfoRateTransform";
 import { getSyncCyclesPerBeat } from "@/components/panels/drawer-modules/syncDivisions";
@@ -16,6 +13,7 @@ import { useSynthParam } from "@/features/synth/SynthParamController";
 import { LFO_PRESET_DATA } from "@/lib/synth/bindings/synth";
 import { resolveTargetFromMetadata } from "@/lib/synth/modTargets";
 import { getParamTooltip } from "@/lib/synth/paramMeta";
+import CzSelector from "./CzSelector";
 
 interface LfoModuleProps {
 	id: 1 | 2;
@@ -130,41 +128,22 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				showLoop={transport.available && transport.loopActive}
 			/>
 			<div className="col-span-4 flex items-center gap-1.5">
-				<div className="join flex-1 overflow-hidden rounded-md border border-cz-border/65">
-					{(
-						[
-							["sine", "sine"],
-							["triangle", "triangle"],
-							["square", "square"],
-							["saw", "saw"],
-							["invertedSaw", "invertedSaw"],
-						] as const
-					).map(([waveformKey, w]) => {
-						const waveformLabel = t(`lfo.waveforms.${waveformKey}`);
-						const tooltip = t("tooltips.lfo.waveform", {
-							waveform: waveformLabel,
-							id,
-						});
-						return (
-							<HoverInfoTrigger key={w} message={tooltip}>
-								{(hoverHandlers) => (
-									<Button
-										type="button"
-										className={`join-item btn btn-xs h-7 min-h-0 flex-1 rounded-none border-0 px-1.5 ${
-											lfoWaveform === w ? "btn-secondary" : "btn-outline"
-										}`}
-										onClick={() => setLfoWaveform(w)}
-										title={tooltip}
-										data-hover-info={tooltip}
-										{...hoverHandlers}
-									>
-										{waveformLabel}
-									</Button>
-								)}
-							</HoverInfoTrigger>
-						);
+				<CzSelector
+					label={t("lfo.title", { id })}
+					value={lfoWaveform}
+					onChange={setLfoWaveform}
+					options={(
+						["sine", "triangle", "square", "saw", "invertedSaw"] as const
+					).map((shape) => {
+						const label = t(`lfo.waveforms.${shape}`);
+						return {
+							value: shape,
+							shape,
+							label,
+							tooltip: t("tooltips.lfo.waveform", { waveform: label, id }),
+						};
 					})}
-				</div>
+				/>
 				<Button
 					type="button"
 					className={`btn btn-xs h-7 min-h-0 px-1.5 ${

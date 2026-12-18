@@ -37,11 +37,11 @@ export function SynthBrandInfoModal({
 		>
 			<button
 				type="button"
-				className="absolute inset-0 bg-cz-body/80 backdrop-blur-sm"
+				className="bg-cz-body/80 absolute inset-0 backdrop-blur-sm"
 				onClick={onClose}
 				aria-label={t("brandInfo.closeAriaLabel")}
 			/>
-			<div className="relative w-[min(32rem,94%)] rounded-md border border-cz-border bg-cz-surface p-5 text-cz-cream shadow-2xl">
+			<div className="border-cz-border bg-cz-surface text-cz-cream relative w-[min(32rem,94%)] rounded-md border p-5 shadow-2xl">
 				<div className="mb-4 flex items-center justify-between gap-4">
 					<div className="flex items-center gap-3">
 						<img
@@ -50,10 +50,10 @@ export function SynthBrandInfoModal({
 							className="h-16 w-16 rounded-md object-contain"
 						/>
 						<div>
-							<p className="font-mono text-4xs text-cz-light-blue uppercase tracking-[0.3em]">
+							<p className="text-4xs text-cz-light-blue font-mono tracking-[0.3em] uppercase">
 								{t("brandInfo.title")}
 							</p>
-							<h3 className="mt-1 font-mono font-semibold text-cz-cream text-sm uppercase tracking-[0.18em]">
+							<h3 className="text-cz-cream mt-1 font-mono text-sm font-semibold tracking-[0.18em] uppercase">
 								{t("brandInfo.subtitle")}
 							</h3>
 						</div>
@@ -67,17 +67,17 @@ export function SynthBrandInfoModal({
 					</Button>
 				</div>
 
-				<div className="space-y-2 rounded-md border border-cz-border bg-cz-inset/60 p-4">
-					<p className="font-mono text-cz-cream text-xs">
+				<div className="border-cz-border bg-cz-inset/60 space-y-2 rounded-md border p-4">
+					<p className="text-cz-cream font-mono text-xs">
 						{t("brandInfo.author")}
 					</p>
-					<p className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.14em]">
+					<p className="text-2xs text-cz-cream-dim font-mono tracking-[0.14em] uppercase">
 						Version: {appVersion}
 					</p>
-					<p className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.14em]">
+					<p className="text-2xs text-cz-cream-dim font-mono tracking-[0.14em] uppercase">
 						{t("brandInfo.version", { year: 2026 })}
 					</p>
-					<p className="pt-2 text-cz-gold text-sm">
+					<p className="text-cz-gold pt-2 text-sm">
 						{t("brandInfo.catsDedication")}
 					</p>
 				</div>

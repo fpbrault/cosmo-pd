@@ -8,7 +8,9 @@ import {
 /** Compatibility wrapper for the Simple workspace's shared visualization surface. */
 export default function PerformanceAudioDisplay({
 	mode: _legacyMode,
+	hideTheme,
 }: {
+	hideTheme?: boolean;
 	mode?: VisualizationMode | "scope" | "waterfall";
 }) {
 	const modeOverride: VisualizationMode | undefined =
@@ -18,7 +20,13 @@ export default function PerformanceAudioDisplay({
 				? "spectrumWaterfall"
 				: _legacyMode;
 
-	return <VisualizationDisplay surface="simple" modeOverride={modeOverride} />;
+	return (
+		<VisualizationDisplay
+			surface="simple"
+			hideTheme={hideTheme}
+			modeOverride={modeOverride}
+		/>
+	);
 }
 
 export function getPerformanceDisplayProfile(

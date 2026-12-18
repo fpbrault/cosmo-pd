@@ -63,7 +63,7 @@ export default memo(function SynthRendererLibraryOverlay({
 			animate={{ y: isOpen ? 0 : "-120%" }}
 			transition={LIBRARY_SLIDE_TRANSITION}
 			style={{ transformOrigin: "top center" }}
-			className={`absolute inset-x-0 top-18 bottom-10 z-20 flex min-h-0 origin-top flex-col overflow-hidden shadow-black shadow-lg will-change-transform ${
+			className={`absolute inset-x-0 top-18 bottom-10 z-20 flex min-h-0 origin-top flex-col overflow-hidden shadow-lg shadow-black will-change-transform ${
 				isOpen ? "pointer-events-auto" : "pointer-events-none"
 			}`}
 		>

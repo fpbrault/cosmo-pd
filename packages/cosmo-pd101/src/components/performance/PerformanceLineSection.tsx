@@ -43,7 +43,7 @@ export default memo(function PerformanceLineSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex w-[12.5rem] shrink-0 flex-col overflow-hidden" : "flex min-w-0 flex-col overflow-hidden border border-cz-border bg-cz-surface/80"} ${expanded && !embedded ? "flex-1" : !expanded ? "w-[5.25rem] shrink-0" : ""} ${lineInactive ? "opacity-55 saturate-50" : ""}`}
+			className={`${embedded ? "flex w-[12.5rem] shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${expanded && !embedded ? "flex-1" : !expanded ? "w-[5.25rem] shrink-0" : ""} ${lineInactive ? "opacity-55 saturate-50" : ""}`}
 			data-testid={`simple-line-${lineIndex}-section`}
 			data-line-index={lineIndex}
 		>
@@ -53,10 +53,10 @@ export default memo(function PerformanceLineSection({
 					aria-expanded={expanded}
 					aria-label={`${expanded ? "Collapse" : "Expand"} Line ${lineIndex}`}
 					onClick={onToggle}
-					className="cz-collapse-header cz-section-slanted-title h-5 shrink-0 justify-center py-0 text-[0.54rem] hover:brightness-110 focus:outline-none focus:ring-1 focus:ring-cz-light-blue focus:ring-inset"
+					className="cz-collapse-header cz-section-slanted-title focus:ring-cz-light-blue h-5 shrink-0 justify-center py-0 text-[0.54rem] hover:brightness-110 focus:ring-1 focus:outline-none focus:ring-inset"
 				>
 					<span className="truncate">Line {lineIndex}</span>
-					<span className="ml-auto text-cz-cream/70" aria-hidden="true">
+					<span className="text-cz-cream/70 ml-auto" aria-hidden="true">
 						{expanded ? "−" : "+"}
 					</span>
 				</button>
@@ -68,7 +68,7 @@ export default memo(function PerformanceLineSection({
 						(slot, index) => (
 							<div
 								key={index === 0 ? "a" : "b"}
-								className="flex flex-col items-center text-cz-cream/60"
+								className="text-cz-cream/60 flex flex-col items-center"
 							>
 								<span className="font-mono text-[0.4rem] uppercase">
 									{index === 0 ? "A" : "B"}

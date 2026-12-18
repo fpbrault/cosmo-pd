@@ -17,11 +17,13 @@ async function expectAddRouteForDestination(
 		beforeAdd?: () => Promise<void>;
 	},
 ): Promise<void> {
-	await options.beforeAdd?.();
+	await page.getByRole("button", { name: /^mod$/i }).click();
 
 	const modButton = page.getByRole("button", { name: /^mod\+$/i });
 	await expect(modButton).toBeVisible();
 	await modButton.click();
+	await page.getByRole("button", { name: /^main$/i }).click();
+	await options.beforeAdd?.();
 
 	const control = page.getByRole("spinbutton", { name: options.controlName });
 	await expect(control.first()).toBeVisible();
@@ -73,8 +75,8 @@ async function expectAddRouteForDestination(
 test.describe("Mod matrix plugin bridge", () => {
 	test("adding a mod route should invoke setModMatrix", async ({ page }) => {
 		await expectAddRouteForDestination(page, {
-			controlName: /^main volume$/i,
-			dialogName: /modulation for main volume/i,
+			controlName: /^master volume$/i,
+			dialogName: /modulation for master volume/i,
 			expectedDestination: "volume",
 		});
 	});

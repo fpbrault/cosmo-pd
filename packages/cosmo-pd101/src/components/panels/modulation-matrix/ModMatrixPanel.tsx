@@ -16,6 +16,8 @@ import {
 	MOD_SOURCE_OPTIONS,
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
+import { useMidiLearnStore } from "@/features/synth/midiLearnStore";
+import { useModulationTargetStore } from "@/features/synth/modulationTargetStore";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination, ModSource } from "@/lib/synth/bindings/synth";
 import {
@@ -192,7 +194,7 @@ function MatrixSlotPicker({
 				key={option.value}
 				type="button"
 				onClick={() => onSelect(option.value)}
-				className={`btn btn-sm h-auto min-h-9 justify-start border px-2 text-left font-mono text-[0.5rem] uppercase leading-tight tracking-[0.06em] ${currentValue === option.value ? "border-cz-cream bg-cz-light-blue/30 text-cz-cream" : `${style.borderClass} ${style.bgClass} ${style.textClass} hover:brightness-125`} ${compact ? "min-h-8" : ""}`}
+				className={`btn btn-sm h-auto min-h-9 justify-start border px-2 text-left font-mono text-[0.5rem] leading-tight tracking-[0.06em] uppercase ${currentValue === option.value ? "border-cz-cream bg-cz-light-blue/30 text-cz-cream" : `${style.borderClass} ${style.bgClass} ${style.textClass} hover:brightness-125`} ${compact ? "min-h-8" : ""}`}
 			>
 				{option.label}
 			</Button>
@@ -200,8 +202,8 @@ function MatrixSlotPicker({
 	};
 
 	return (
-		<div className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden rounded-xl border border-cz-light-blue/70 bg-[#06151a] shadow-2xl shadow-black/70">
-			<div className="flex shrink-0 items-center justify-between border-cz-light-blue/25 border-b bg-cz-surface/95 px-3 py-2.5">
+		<div className="border-cz-light-blue/70 absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden rounded-xl border bg-[#06151a] shadow-2xl shadow-black/70">
+			<div className="border-cz-light-blue/25 bg-cz-surface/95 flex shrink-0 items-center justify-between border-b px-3 py-2.5">
 				<div className="flex min-w-0 items-center gap-2">
 					{kind === "destination" && destinationView.kind !== "groups" ? (
 						<Button
@@ -220,14 +222,14 @@ function MatrixSlotPicker({
 						</Button>
 					) : null}
 					<div className="min-w-0">
-						<div className="font-bold font-mono text-cz-light-blue text-xs uppercase tracking-[0.2em]">
+						<div className="text-cz-light-blue font-mono text-xs font-bold tracking-[0.2em] uppercase">
 							{t(
 								kind === "source"
 									? "modMatrix.sourcePickerTitle"
 									: "modMatrix.destinationPickerTitle",
 							)}
 						</div>
-						<div className="font-mono text-[0.5rem] text-cz-cream-dim/60 uppercase tracking-[0.16em]">
+						<div className="text-cz-cream-dim/60 font-mono text-[0.5rem] tracking-[0.16em] uppercase">
 							{t("modMatrix.slotLabel", { slot: index + 1 })}
 						</div>
 					</div>
@@ -241,21 +243,21 @@ function MatrixSlotPicker({
 					×
 				</Button>
 			</div>
-			<div className="shrink-0 border-cz-light-blue/20 border-b bg-cz-surface/60 p-2">
+			<div className="border-cz-light-blue/20 bg-cz-surface/60 shrink-0 border-b p-2">
 				<input
 					type="search"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
 					placeholder={t("modMatrix.searchPlaceholder")}
 					aria-label={t("modMatrix.searchPlaceholder")}
-					className="input input-sm w-full border-cz-light-blue/25 bg-cz-inset font-mono text-cz-cream text-xs placeholder:text-cz-cream-dim/40"
+					className="input input-sm border-cz-light-blue/25 bg-cz-inset text-cz-cream placeholder:text-cz-cream-dim/40 w-full font-mono text-xs"
 				/>
 			</div>
-			<div className="shrink-0 border-cz-light-blue/20 border-b bg-cz-surface/60 p-2">
+			<div className="border-cz-light-blue/20 bg-cz-surface/60 shrink-0 border-b p-2">
 				<Button
 					type="button"
 					onClick={() => onSelect(null)}
-					className={`btn btn-sm mb-2 min-h-10 w-full justify-start border font-mono text-[0.58rem] uppercase tracking-[0.15em] ${currentValue === null ? "border-cz-light-blue/80 bg-cz-light-blue/25 text-cz-cream" : "border-cz-border bg-cz-inset text-cz-cream-dim"}`}
+					className={`btn btn-sm mb-2 min-h-10 w-full justify-start border font-mono text-[0.58rem] tracking-[0.15em] uppercase ${currentValue === null ? "border-cz-light-blue/80 bg-cz-light-blue/25 text-cz-cream" : "border-cz-border bg-cz-inset text-cz-cream-dim"}`}
 				>
 					{t("modMatrix.none")}
 				</Button>
@@ -264,14 +266,14 @@ function MatrixSlotPicker({
 				className={`min-h-0 flex-1 touch-pan-y overscroll-contain p-2 ${kind === "destination" && (normalizedQuery || destinationView.kind === "group" || destinationView.kind === "envelopeBranch") ? "scrollbar-thin overflow-y-auto" : "overflow-hidden"}`}
 			>
 				{kind === "source" ? (
-					<div className="grid @sm/matrix:grid-cols-4 grid-cols-3 gap-1">
+					<div className="grid grid-cols-3 gap-1 @sm/matrix:grid-cols-4">
 						{sourceOptions.map((option) => {
 							const selected = option.value === currentValue;
 							return (
 								<Button
 									key={option.value}
 									type="button"
-									className={`btn btn-sm h-auto min-h-12 flex-col justify-center gap-0.5 border px-1 text-center font-mono text-[0.48rem] uppercase leading-tight tracking-[0.04em] ${MOD_SOURCE_META[option.value].colorClass} ${selected ? "border-current bg-current/30" : "border-current/25 bg-current/10"}`}
+									className={`btn btn-sm h-auto min-h-12 flex-col justify-center gap-0.5 border px-1 text-center font-mono text-[0.48rem] leading-tight tracking-[0.04em] uppercase ${MOD_SOURCE_META[option.value].colorClass} ${selected ? "border-current bg-current/30" : "border-current/25 bg-current/10"}`}
 									onClick={() => onSelect(option.value)}
 								>
 									<span className="text-base leading-none">
@@ -286,10 +288,10 @@ function MatrixSlotPicker({
 					<div className="space-y-2">
 						{destinationGroups.map((group) => (
 							<div key={group.label}>
-								<div className="mb-1 px-1 font-mono text-[0.45rem] text-cz-light-blue/75 uppercase tracking-[0.16em]">
+								<div className="text-cz-light-blue/75 mb-1 px-1 font-mono text-[0.45rem] tracking-[0.16em] uppercase">
 									{group.label}
 								</div>
-								<div className="grid @sm/matrix:grid-cols-3 grid-cols-2 gap-1">
+								<div className="grid grid-cols-2 gap-1 @sm/matrix:grid-cols-3">
 									{group.destinations.map((option) =>
 										renderDestinationOption(option, true),
 									)}
@@ -298,7 +300,7 @@ function MatrixSlotPicker({
 						))}
 					</div>
 				) : destinationView.kind === "groups" ? (
-					<div className="grid @sm/matrix:grid-cols-3 grid-cols-2 gap-1.5">
+					<div className="grid grid-cols-2 gap-1.5 @sm/matrix:grid-cols-3">
 						{DESTINATION_GROUPS.map((group) => {
 							const groupStyle = getModDestinationStyle(
 								group.destinations[0]?.value ?? "volume",
@@ -314,13 +316,13 @@ function MatrixSlotPicker({
 												: { kind: "group", groupLabel: group.label },
 										)
 									}
-									className={`btn btn-sm h-auto min-h-14 flex-col justify-center gap-1 border px-1 font-mono text-[0.5rem] uppercase tracking-[0.08em] ${selectedInGroup(group.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${groupStyle.borderClass} ${groupStyle.bgClass} ${groupStyle.textClass} hover:brightness-125`}`}
+									className={`btn btn-sm h-auto min-h-14 flex-col justify-center gap-1 border px-1 font-mono text-[0.5rem] tracking-[0.08em] uppercase ${selectedInGroup(group.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${groupStyle.borderClass} ${groupStyle.bgClass} ${groupStyle.textClass} hover:brightness-125`}`}
 								>
 									<span className="text-base leading-none">
 										{destinationIcon(group.label)}
 									</span>
 									<span>{group.label}</span>
-									<span className="text-[0.42rem] text-cz-cream-dim/55">
+									<span className="text-cz-cream-dim/55 text-[0.42rem]">
 										{group.destinations.length}
 									</span>
 								</Button>
@@ -328,7 +330,7 @@ function MatrixSlotPicker({
 						})}
 					</div>
 				) : destinationView.kind === "envelopeBranches" ? (
-					<div className="grid @sm/matrix:grid-cols-3 grid-cols-2 gap-1.5">
+					<div className="grid grid-cols-2 gap-1.5 @sm/matrix:grid-cols-3">
 						{envelopeBranches.map((branch) => {
 							const branchStyle = getModDestinationStyle(
 								branch.destinations[0]?.value ?? "line1DcwBase",
@@ -343,7 +345,7 @@ function MatrixSlotPicker({
 											branchLabel: branch.label,
 										})
 									}
-									className={`btn btn-sm min-h-12 border px-1 font-mono text-[0.48rem] uppercase tracking-[0.05em] ${selectedInGroup(branch.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${branchStyle.borderClass} ${branchStyle.bgClass} ${branchStyle.textClass} hover:brightness-125`}`}
+									className={`btn btn-sm min-h-12 border px-1 font-mono text-[0.48rem] tracking-[0.05em] uppercase ${selectedInGroup(branch.destinations) ? "border-cz-cream bg-cz-light-blue/25 text-cz-cream" : `${branchStyle.borderClass} ${branchStyle.bgClass} ${branchStyle.textClass} hover:brightness-125`}`}
 								>
 									{branch.label}
 								</Button>
@@ -351,7 +353,7 @@ function MatrixSlotPicker({
 						})}
 					</div>
 				) : destinationView.kind === "envelopeBranch" ? (
-					<div className="grid @sm/matrix:grid-cols-3 grid-cols-2 gap-1">
+					<div className="grid grid-cols-2 gap-1 @sm/matrix:grid-cols-3">
 						{envelopeBranches
 							.find((branch) => branch.label === destinationView.branchLabel)
 							?.destinations.map((option) =>
@@ -365,7 +367,7 @@ function MatrixSlotPicker({
 							)}
 					</div>
 				) : (
-					<div className="grid @sm/matrix:grid-cols-3 grid-cols-2 gap-1">
+					<div className="grid grid-cols-2 gap-1 @sm/matrix:grid-cols-3">
 						{DESTINATION_GROUPS.find(
 							(group) => group.label === destinationView.groupLabel,
 						)?.destinations.map((option) =>
@@ -379,6 +381,14 @@ function MatrixSlotPicker({
 }
 
 export default function ModMatrixPanel() {
+	const armed = useModulationTargetStore((s) => s.modMode);
+	function toggleAssignment() {
+		const targets = useModulationTargetStore.getState();
+		targets.setModMode(!armed);
+		targets.clearPendingDestination();
+		if (!armed) useMidiLearnStore.getState().setLearnMode(false);
+	}
+
 	const { t } = useTranslation("synth");
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const controller = useOptionalSynthController();
@@ -483,19 +493,28 @@ export default function ModMatrixPanel() {
 	};
 
 	return (
-		<section className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-cz-border bg-cz-surface p-1.5 shadow-lg">
-			<div className="flex shrink-0 items-center justify-between gap-2 border-cz-light-blue/45 border-b px-1 pb-1.5">
+		<section className="border-cz-border bg-cz-surface relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border p-1.5 shadow-lg">
+			<div className="border-cz-light-blue/45 flex shrink-0 items-center justify-between gap-2 border-b px-1 pb-1.5">
 				<div className="flex min-w-0 items-center gap-1.5">
-					<span className="truncate font-bold font-mono text-cz-light-blue text-xs uppercase tracking-[0.2em]">
+					<span className="text-cz-light-blue truncate font-mono text-xs font-bold tracking-[0.2em] uppercase">
 						{t("modMatrix.title")}
 					</span>
-					<span className="rounded-full border border-cz-light-blue/40 bg-cz-light-blue/15 px-1.5 font-bold font-mono text-[0.46rem] text-cz-light-blue">
+					<span className="border-cz-light-blue/40 bg-cz-light-blue/15 text-cz-light-blue rounded-full border px-1.5 font-mono text-[0.46rem] font-bold">
 						{routes.length}
 					</span>
 				</div>
+				<button
+					type="button"
+					className="btn btn-xs btn-ghost font-mono text-cyan-300 aria-pressed:bg-cyan-900"
+					title={t("tooltips.sidebar.modTarget")}
+					aria-pressed={armed}
+					onClick={toggleAssignment}
+				>
+					{t("sidebar.modTarget")}
+				</button>
 			</div>
 
-			<div className="grid shrink-0 grid-cols-3 gap-px border-cz-light-blue/45 border-b bg-cz-light-blue/20 pt-1">
+			<div className="border-cz-light-blue/45 bg-cz-light-blue/20 grid shrink-0 grid-cols-3 gap-px border-b pt-1">
 				{PAGE_INDICES.slice(0, MOD_MATRIX_PAGE_COUNT).map((pageIndex) => (
 					<Button
 						key={pageIndex}
@@ -504,7 +523,7 @@ export default function ModMatrixPanel() {
 							setActivePage(pageIndex);
 							setSelection(null);
 						}}
-						className={`btn btn-sm min-h-8 rounded-none border-0 px-2 font-bold font-mono text-[0.55rem] uppercase tracking-[0.16em] ${activePage === pageIndex ? "bg-cz-light-blue/25 text-cz-cream" : "bg-cz-inset text-cz-cream-dim hover:bg-cz-light-blue/10"}`}
+						className={`btn btn-sm min-h-8 rounded-none border-0 px-2 font-mono text-[0.55rem] font-bold tracking-[0.16em] uppercase ${activePage === pageIndex ? "bg-cz-light-blue/25 text-cz-cream" : "bg-cz-inset text-cz-cream-dim hover:bg-cz-light-blue/10"}`}
 						aria-label={t("modMatrix.pageAria", { page: pageIndex + 1 })}
 					>
 						{`${pageIndex * MOD_MATRIX_SLOT_COUNT + 1}–${(pageIndex + 1) * MOD_MATRIX_SLOT_COUNT}`}
@@ -513,9 +532,9 @@ export default function ModMatrixPanel() {
 			</div>
 
 			<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pt-1.5">
-				<div className="@container/matrix relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border border-cz-border/60 bg-cz-inset/70 p-1 [container-type:inline-size]">
-					<div className="grid min-w-0 grid-cols-[clamp(3.25rem,20%,4.5rem)_repeat(8,minmax(0,1fr))] gap-px rounded-md bg-cz-border/45 p-px">
-						<div className="rounded-tl-md bg-cz-surface p-1.5 font-mono text-[0.44rem] text-cz-cream-dim/55 uppercase tracking-[0.14em]">
+				<div className="border-cz-border/60 bg-cz-inset/70 @container/matrix [container-type:inline-size] relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border p-1">
+					<div className="bg-cz-border/45 grid min-w-0 grid-cols-[clamp(3.25rem,20%,4.5rem)_repeat(8,minmax(0,1fr))] gap-px rounded-md p-px">
+						<div className="bg-cz-surface text-cz-cream-dim/55 rounded-tl-md p-1.5 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
 							{t("modMatrix.sourcesHeading")}
 						</div>
 						{MATRIX_SLOT_KEYS.map((slotKey, columnIndex) => {
@@ -530,7 +549,7 @@ export default function ModMatrixPanel() {
 									onClick={() =>
 										setPicker({ kind: "destination", index: columnIndex })
 									}
-									className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] uppercase leading-tight tracking-[0.04em] transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
+									className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] leading-tight tracking-[0.04em] uppercase transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
 									aria-label={t("modMatrix.destinationSlotAria", {
 										slot: columnIndex + 1,
 									})}
@@ -538,7 +557,7 @@ export default function ModMatrixPanel() {
 									<span className="line-clamp-3">
 										{destinationLabel(destination)}
 									</span>
-									<span className="mt-1 block text-cz-light-blue/70">⌄</span>
+									<span className="text-cz-light-blue/70 mt-1 block">⌄</span>
 								</button>
 							);
 						})}
@@ -555,7 +574,7 @@ export default function ModMatrixPanel() {
 										onClick={() =>
 											setPicker({ kind: "source", index: rowIndex })
 										}
-										className={`flex h-full min-h-0 flex-col justify-center rounded-l-md bg-cz-surface px-1 text-left font-mono text-[0.45rem] uppercase tracking-[0.04em] transition-colors hover:bg-cz-light-blue/15 ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/35"}`}
+										className={`bg-cz-surface hover:bg-cz-light-blue/15 flex h-full min-h-0 flex-col justify-center rounded-l-md px-1 text-left font-mono text-[0.45rem] tracking-[0.04em] uppercase transition-colors ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/35"}`}
 										aria-label={t("modMatrix.sourceSlotAria", {
 											slot: rowIndex + 1,
 										})}

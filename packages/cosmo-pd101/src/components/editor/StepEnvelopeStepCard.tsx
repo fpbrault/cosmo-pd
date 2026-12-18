@@ -53,7 +53,7 @@ export default function StepEnvelopeStepCard({
 			}`}
 		>
 			<div className="absolute mb-1 flex items-center justify-start px-1">
-				<div className="text-base-content/45 text-md uppercase tracking-[0.2em]">
+				<div className="text-base-content/45 text-md tracking-[0.2em] uppercase">
 					{stepIndex + 1}
 				</div>
 			</div>
@@ -108,7 +108,7 @@ export default function StepEnvelopeStepCard({
 					title={sustainTooltip}
 					data-hover-info={sustainTooltip}
 					{...sustainHoverHandlers}
-					className={`rounded border px-1 py-1 font-semibold text-[0.55rem] uppercase tracking-[0.18em] transition-colors ${
+					className={`rounded border px-1 py-1 text-[0.55rem] font-semibold tracking-[0.18em] uppercase transition-colors ${
 						isSustainStep
 							? "border-warning/60 bg-warning/15 text-warning"
 							: "border-base-300/60 bg-base-100/40 text-base-content/70"
@@ -123,7 +123,7 @@ export default function StepEnvelopeStepCard({
 					title={endTooltip}
 					data-hover-info={endTooltip}
 					{...endHoverHandlers}
-					className={`rounded border px-1 py-1 font-semibold text-[0.55rem] uppercase tracking-[0.18em] transition-colors ${
+					className={`rounded border px-1 py-1 text-[0.55rem] font-semibold tracking-[0.18em] uppercase transition-colors ${
 						isEndStep
 							? "border-cz-gold/60 bg-cz-gold/15 text-cz-gold"
 							: "border-base-300/60 bg-base-100/40 text-base-content/70"

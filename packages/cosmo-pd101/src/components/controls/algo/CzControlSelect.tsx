@@ -167,10 +167,10 @@ function CzControlSelectInner({
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					onClick={() => setOpen((current) => !current)}
-					className="flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden rounded border border-cz-border bg-cz-inset/65 px-0.5 text-cz-gold hover:border-cz-light-blue focus:outline-none focus:ring-1 focus:ring-cz-light-blue disabled:opacity-35"
+					className="border-cz-border bg-cz-inset/65 text-cz-gold hover:border-cz-light-blue focus:ring-cz-light-blue flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden rounded border px-0.5 focus:ring-1 focus:outline-none disabled:opacity-35"
 					data-testid={`simple-cz-${control.id}`}
 				>
-					<span className="max-w-full truncate font-mono text-[0.42rem] text-cz-cream/70 uppercase tracking-[0.06em]">
+					<span className="text-cz-cream/70 max-w-full truncate font-mono text-[0.42rem] tracking-[0.06em] uppercase">
 						{label}
 					</span>
 					<svg
@@ -183,7 +183,7 @@ function CzControlSelectInner({
 							isWindowFunction={control.id === "windowFunction"}
 						/>
 					</svg>
-					<span className="max-w-full truncate font-mono text-[0.47rem] text-cz-cream uppercase">
+					<span className="text-cz-cream max-w-full truncate font-mono text-[0.47rem] uppercase">
 						{activeOption?.label ?? "Custom"} ▾
 					</span>
 				</button>
@@ -195,7 +195,7 @@ function CzControlSelectInner({
 					placement="top"
 				>
 					<div className="p-2">
-						<div className="mb-2 text-center font-mono text-[0.62rem] text-cz-cream uppercase tracking-[0.16em]">
+						<div className="text-cz-cream mb-2 text-center font-mono text-[0.62rem] tracking-[0.16em] uppercase">
 							{label}
 						</div>
 						<div className="grid grid-cols-4">
@@ -219,7 +219,7 @@ function CzControlSelectInner({
 											}
 											setOpen(false);
 										}}
-										className="flex h-16 w-20 flex-col items-center justify-center border border-cz-border bg-cz-surface font-mono text-[0.45rem] text-cz-gold uppercase hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset aria-pressed:text-white"
+										className="border-cz-border bg-cz-surface text-cz-gold hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset flex h-16 w-20 flex-col items-center justify-center border font-mono text-[0.45rem] uppercase aria-pressed:text-white"
 									>
 										<svg
 											viewBox="0 0 34 22"
@@ -250,7 +250,7 @@ function CzControlSelectInner({
 
 	return (
 		<div className="space-y-1.5">
-			<div className="flex items-end text-5xs text-cz-cream/85 uppercase leading-tight tracking-[0.2em]">
+			<div className="text-5xs text-cz-cream/85 flex items-end leading-tight tracking-[0.2em] uppercase">
 				{label}
 			</div>
 			<div
@@ -301,7 +301,7 @@ function CzControlSelectInner({
 									].join(" ")}
 								>
 									{isPresetControl ? (
-										<span className="pointer-events-none absolute top-0.5 left-1/2 z-10 -translate-x-1/2 text-[0.45rem] text-current/85 leading-none">
+										<span className="pointer-events-none absolute top-0.5 left-1/2 z-10 -translate-x-1/2 text-[0.45rem] leading-none text-current/85">
 											{options.findIndex((o) => o.value === option.value) + 1}
 										</span>
 									) : null}

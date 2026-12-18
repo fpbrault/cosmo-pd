@@ -18,24 +18,17 @@ describe("useSynthStore", () => {
 		expect(state.warpAAmount).toBe(0);
 		expect(state.warpAAlgo).toBe(DEFAULT_ALGO_REF);
 		expect(state.volume).toBe(1);
-		expect(state.czDacEnabled).toBe(false);
 	});
 
 	it("updates state via setters", () => {
-		const {
-			setWarpAAmount,
-			setVolume,
-			setLineOctave,
-			setLfoRate,
-			setCzDacEnabled,
-		} = useSynthStore.getState();
+		const { setWarpAAmount, setVolume, setLineOctave, setLfoRate } =
+			useSynthStore.getState();
 
 		act(() => {
 			setWarpAAmount(0.5);
 			setVolume(0.8);
 			setLineOctave(1);
 			setLfoRate(2.5);
-			setCzDacEnabled(true);
 		});
 
 		const state = useSynthStore.getState();
@@ -43,7 +36,6 @@ describe("useSynthStore", () => {
 		expect(state.volume).toBe(0.8);
 		expect(state.lineOctave).toBe(1);
 		expect(state.lfoRate).toBe(2.5);
-		expect(state.czDacEnabled).toBe(true);
 	});
 
 	it("clamps integer values using toIntegerInRange", () => {
@@ -193,7 +185,6 @@ describe("useSynthStore", () => {
 			setLfoSyncDivision,
 			setRandomRateMode,
 			setRandomSyncDivision,
-			setCzDacEnabled,
 			setPortamentoMode,
 			setPortamentoRate,
 			setPortamentoTime,
@@ -210,7 +201,6 @@ describe("useSynthStore", () => {
 			setLfoSyncDivision("eighth");
 			setRandomRateMode("sync");
 			setRandomSyncDivision("sixteenth");
-			setCzDacEnabled(true);
 			setPortamentoMode("rate");
 			setPortamentoRate(42);
 			setPortamentoTime(0.85);
@@ -225,7 +215,6 @@ describe("useSynthStore", () => {
 		expect(preset.params.lfo.syncDivision).toBe("eighth");
 		expect(preset.params.random?.rateMode).toBe("sync");
 		expect(preset.params.random?.syncDivision).toBe("sixteenth");
-		expect(preset.params.czDacEnabled).toBe(true);
 		expect(preset.params.portamento).toEqual({
 			enabled: false,
 			mode: "rate",
@@ -237,7 +226,6 @@ describe("useSynthStore", () => {
 		expect(preset.schemaVersion).toBe(1);
 
 		const presetState = gatherPresetState();
-		expect(presetState.params.czDacEnabled).toBeUndefined();
 		expect(presetState.params.portamento).toEqual(preset.params.portamento);
 		expect(presetState.params.pitchBendRange).toBe(12);
 		expect(presetState.params.velocityCurve).toBe(-0.3);
@@ -278,13 +266,11 @@ describe("useSynthStore", () => {
 		} as unknown as SynthPresetV1;
 
 		act(() => {
-			useSynthStore.getState().setCzDacEnabled(true);
 			applyPreset(mockPreset);
 		});
 
 		const state = useSynthStore.getState();
 		expect(state.volume).toBe(0.5);
-		expect(state.czDacEnabled).toBe(true);
 		expect(state.tempoBpm).toBe(96);
 		expect(state.warpAAmount).toBe(0.2);
 		expect(state.warpBAmount).toBe(0.4);
@@ -372,6 +358,22 @@ describe("useSynthStore", () => {
 		expect(useSynthStore.getState()).toEqual(prevState);
 	});
 
+	it("inserts an effect into an empty destination and shifts every intervening slot", () => {
+		const { setFxSlotType, reorderFxSlots } = useSynthStore.getState();
+		act(() => {
+			setFxSlotType(0, "delay");
+			setFxSlotType(1, "chorus");
+			setFxSlotType(2, "reverb");
+			setFxSlotType(3, "empty");
+			reorderFxSlots(0, 3);
+		});
+		expect(
+			useSynthStore
+				.getState()
+				.fxSlots.slice(0, 4)
+				.map((slot) => slot.type),
+		).toEqual(["chorus", "reverb", "empty", "delay"]);
+	});
 	it("manages FX slots", () => {
 		const { setFxSlotType, setFxSlotEnabled, setFxSlotParams, reorderFxSlots } =
 			useSynthStore.getState();

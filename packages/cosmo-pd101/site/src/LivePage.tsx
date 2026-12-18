@@ -340,35 +340,43 @@ export default function LivePage() {
 							<SharedSynthRenderer
 								runtime={runtime}
 								appVersion={__CZ_APP_VERSION__}
-								bottomBarExtra={<WebPluginStoreNotice />}
+								bottomBarExtra={
+									<>
+										<WebPluginStoreNotice />
+										{!isMobileViewport && (
+											<button
+												type="button"
+												onClick={toggleFullscreen}
+												className="btn btn-sm border-cz-border bg-cz-panel/80 text-cz-cream-dim hover:bg-cz-panel hover:text-cz-cream flex h-8 w-8 items-center justify-center rounded-md p-0 transition-colors"
+												aria-label={
+													isSynthFullscreen
+														? "Exit fullscreen"
+														: "Enter fullscreen"
+												}
+											>
+												<svg
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													strokeWidth="2"
+													className="h-4 w-4"
+												>
+													<title>
+														{isSynthFullscreen
+															? "Exit fullscreen"
+															: "Enter fullscreen"}
+													</title>
+													<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+												</svg>
+											</button>
+										)}
+									</>
+								}
 							/>
 						</PresetManagerProvider>
 					</div>
 				</div>
 			</div>
-			{!isMobileViewport && (
-				<button
-					type="button"
-					onClick={toggleFullscreen}
-					className="absolute right-4 bottom-4 z-50 flex h-9 w-9 items-center justify-center rounded-md bg-cz-panel/80 text-cz-cream-dim transition-colors hover:bg-cz-panel hover:text-cz-cream"
-					aria-label={
-						isSynthFullscreen ? "Exit fullscreen" : "Enter fullscreen"
-					}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-						className="h-4 w-4"
-					>
-						<title>
-							{isSynthFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-						</title>
-						<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-					</svg>
-				</button>
-			)}
 		</div>
 	);
 }

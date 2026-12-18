@@ -31,7 +31,7 @@ export default function PerformanceAlgorithmCard({
 			className="relative aspect-square w-full"
 			data-testid={`simple-algorithm-slot-${slot.slotId}`}
 		>
-			<span className="pointer-events-none absolute top-1 left-1 z-10 font-bold font-mono text-[0.5rem] text-cz-cream/75 uppercase">
+			<span className="text-cz-cream/75 pointer-events-none absolute top-1 left-1 z-10 font-mono text-[0.5rem] font-bold uppercase">
 				{lineIndex}
 				{slot.slotId}
 			</span>
@@ -62,7 +62,7 @@ export default function PerformanceAlgorithmCard({
 					onActivate();
 					setControlsOpen((open) => !open);
 				}}
-				className="absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:outline-none focus:ring-1 focus:ring-cz-light-blue disabled:cursor-not-allowed disabled:opacity-35"
+				className="bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:ring-cz-light-blue absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-35"
 			>
 				<MdSettings className="size-3" aria-hidden="true" />
 			</button>
@@ -74,7 +74,7 @@ export default function PerformanceAlgorithmCard({
 				ariaLabel={`Edit line ${lineIndex} algorithm ${slot.slotId.toUpperCase()} controls`}
 			>
 				<div className="flex min-w-[22rem] flex-col gap-2 p-2">
-					<div className="font-mono text-[0.58rem] text-cz-cream uppercase tracking-[0.16em]">
+					<div className="text-cz-cream font-mono text-[0.58rem] tracking-[0.16em] uppercase">
 						Line {lineIndex} · Algo {slot.slotId.toUpperCase()} controls
 					</div>
 					<AlgoControlsGroup

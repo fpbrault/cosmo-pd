@@ -56,10 +56,11 @@ function coerceBoolean(value: unknown, fallback: boolean): boolean {
 	return fallback;
 }
 
-function normalizeFxParamKey(
+export function normalizeFxParamKey(
 	type: NonEmptyFxSlotType,
 	controlId: string,
 ): string {
+	if (type === "multimodeFilter" && controlId === "poles") return "fourPole";
 	if (type === "phaseMod") {
 		if (controlId === "intPmAmount") {
 			return "amount";
@@ -83,7 +84,12 @@ function buildDefaultControlValue(
 	if (key === "syncDivision") {
 		return "quarter";
 	}
-	if (key === "tapeMode" || key === "pmPre" || control.kind === "toggle") {
+	if (
+		key === "tapeMode" ||
+		key === "pmPre" ||
+		key === "fourPole" ||
+		control.kind === "toggle"
+	) {
 		return coerceBoolean(control.defaultF32, false);
 	}
 	if (control.options.length > 0) {
@@ -110,7 +116,12 @@ function sanitizeControlValue(
 			? (value as LfoSyncDivision)
 			: ((fallback as LfoSyncDivision | undefined) ?? "quarter");
 	}
-	if (key === "tapeMode" || key === "pmPre" || control.kind === "toggle") {
+	if (
+		key === "tapeMode" ||
+		key === "pmPre" ||
+		key === "fourPole" ||
+		control.kind === "toggle"
+	) {
 		return coerceBoolean(value, Boolean(fallback));
 	}
 	if (control.options.length > 0) {

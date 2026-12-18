@@ -126,11 +126,11 @@ export default function PresetQuickSelect({
 			placement="bottom"
 			initialFocus={openedWithTouch ? -1 : 0}
 		>
-			<div className="w-[min(34rem,calc(100vw-1.5rem))] bg-cz-panel p-2">
-				<label className="flex min-h-11 items-center gap-2 rounded-md border border-cz-border bg-cz-inset px-3 focus-within:border-cz-light-blue/70">
+			<div className="bg-cz-panel w-[min(34rem,calc(100vw-1.5rem))] p-2">
+				<label className="border-cz-border bg-cz-inset focus-within:border-cz-light-blue/70 flex min-h-11 items-center gap-2 rounded-md border px-3">
 					<svg
 						viewBox="0 0 24 24"
-						className="h-4 w-4 shrink-0 fill-none stroke-cz-cream-dim"
+						className="stroke-cz-cream-dim h-4 w-4 shrink-0 fill-none"
 						strokeWidth="2"
 						aria-hidden="true"
 					>
@@ -150,7 +150,7 @@ export default function PresetQuickSelect({
 						}}
 						placeholder={t("presetNavigator.searchPlaceholder")}
 						aria-controls={listboxId}
-						className="h-9 min-w-0 flex-1 bg-transparent font-mono text-cz-cream text-sm outline-none placeholder:text-cz-cream-dim/70"
+						className="text-cz-cream placeholder:text-cz-cream-dim/70 h-9 min-w-0 flex-1 bg-transparent font-mono text-sm outline-none"
 					/>
 				</label>
 
@@ -158,10 +158,10 @@ export default function PresetQuickSelect({
 					id={listboxId}
 					role="listbox"
 					aria-label={t("presetNavigator.quickSelectListAria")}
-					className="mt-2 max-h-[min(28rem,calc(100vh-8rem))] overflow-y-auto overscroll-contain rounded-md border border-cz-border bg-cz-inset p-1 [scrollbar-gutter:stable]"
+					className="border-cz-border bg-cz-inset mt-2 max-h-[min(28rem,calc(100vh-8rem))] [scrollbar-gutter:stable] overflow-y-auto overscroll-contain rounded-md border p-1"
 				>
 					{filteredEntries.length === 0 ? (
-						<p className="px-3 py-8 text-center font-mono text-cz-cream-dim text-xs uppercase tracking-[0.16em]">
+						<p className="text-cz-cream-dim px-3 py-8 text-center font-mono text-xs tracking-[0.16em] uppercase">
 							{t("presetNavigator.noResults")}
 						</p>
 					) : (
@@ -181,7 +181,7 @@ export default function PresetQuickSelect({
 									disabled={loadingEntryId !== null}
 									onClick={() => void activateEntry(entry)}
 									onKeyDown={(event) => handleOptionKeyDown(event, index)}
-									className={`grid min-h-13 w-full touch-manipulation grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center rounded-sm px-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cz-light-blue/70 ${
+									className={`focus-visible:outline-cz-light-blue/70 grid min-h-13 w-full touch-manipulation grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center rounded-sm px-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 ${
 										active
 											? "bg-cz-surface text-cz-cream"
 											: "text-cz-cream hover:bg-cz-surface/60 active:bg-cz-surface"
@@ -194,10 +194,10 @@ export default function PresetQuickSelect({
 										{entry.favorite ? "♥" : "♡"}
 									</span>
 									<span className="min-w-0 px-1">
-										<span className="block truncate font-semibold text-sm">
+										<span className="block truncate text-sm font-semibold">
 											{entry.label}
 										</span>
-										<span className="mt-0.5 block truncate font-mono text-[0.58rem] text-cz-cream-dim uppercase tracking-[0.08em]">
+										<span className="text-cz-cream-dim mt-0.5 block truncate font-mono text-[0.58rem] tracking-[0.08em] uppercase">
 											{metadata}
 										</span>
 									</span>

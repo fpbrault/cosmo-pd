@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSynthStore } from "@/features/synth/synthStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { NOTE_TO_PC_KEY } from "@/lib/synth/pcKeyboardMapping";
+import KeyboardOctaveControls from "./KeyboardOctaveControls";
 import MiniKeyboardKeybed from "./MiniKeyboardKeybed";
 import MiniKeyboardShell from "./MiniKeyboardShell";
 import {
@@ -84,6 +85,7 @@ export default function MiniKeyboardOverlay({
 	return (
 		<MiniKeyboardShell>
 			<div className="flex h-full min-h-0 w-full">
+				<KeyboardOctaveControls />
 				<PerformanceWheels
 					pitchBend={pitchBend}
 					modWheel={modWheel}

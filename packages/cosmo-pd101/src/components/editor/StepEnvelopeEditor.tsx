@@ -137,7 +137,7 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 		<div className="flex h-full min-h-0 flex-col space-y-3">
 			<div className="flex min-w-0 items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2">
-					<span className="font-semibold text-2xs text-base-content/70 uppercase tracking-[0.24em]">
+					<span className="text-2xs text-base-content/70 font-semibold tracking-[0.24em] uppercase">
 						{title}
 					</span>
 					{headerActions}
@@ -161,7 +161,7 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				</div>
 			</div>
 
-			<div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-base-300/60 bg-base-300/30">
+			<div className="border-base-300/60 bg-base-300/30 relative min-h-0 flex-1 overflow-hidden rounded-xl border">
 				<canvas
 					ref={canvasRef}
 					className="absolute inset-0 h-full w-full cursor-crosshair touch-none"

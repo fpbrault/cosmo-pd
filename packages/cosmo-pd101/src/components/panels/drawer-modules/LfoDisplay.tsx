@@ -168,7 +168,7 @@ export default function LfoDisplay({
 	}, [animate, depth, offset, rateHz, symmetry, waveform]);
 
 	return (
-		<div className="col-span-4 rounded-md border border-cz-border/55 bg-cz-bg/35 px-2 py-0.5">
+		<div className="border-cz-border/55 bg-cz-bg/35 col-span-4 rounded-md border px-2 py-0.5">
 			<svg viewBox="0 0 220 56" className="h-10 w-full" aria-hidden="true">
 				<defs>
 					<linearGradient id={`lfo-preview-${id}`} x1="0" y1="0" x2="1" y2="0">
@@ -200,7 +200,7 @@ export default function LfoDisplay({
 					stroke={color}
 				/>
 			</svg>
-			<div className="mt-0.5 flex items-center justify-between font-mono text-5xs text-cz-cream/55 uppercase tracking-[0.18em]">
+			<div className="text-5xs text-cz-cream/55 mt-0.5 flex items-center justify-between font-mono tracking-[0.18em] uppercase">
 				<span>{transportStatus}</span>
 				{showLoop ? <span>{t("lfo.loop")}</span> : null}
 			</div>

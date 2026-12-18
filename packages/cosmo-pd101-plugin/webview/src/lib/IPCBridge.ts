@@ -385,7 +385,12 @@ function installScopePolling() {
 				if (!response.ok) {
 					throw new Error(`scope fetch: ${response.status}`);
 				}
+				// Dev servers may serve the application shell with HTTP 200 for missing routes.
+				if (response.headers.get("content-type")?.includes("text/html"))
+					throw new Error("Scope endpoint unavailable");
 				const buffer = await response.arrayBuffer();
+				if (buffer.byteLength % 4 !== 0)
+					throw new Error("Misaligned scope frame");
 				if (buffer.byteLength < 8 || !currentScopeHandler) {
 					return;
 				}

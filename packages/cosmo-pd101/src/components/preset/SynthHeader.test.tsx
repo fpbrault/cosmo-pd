@@ -4,6 +4,9 @@ import { PresetManagerProvider } from "@/context/PresetManagerContext";
 import type { PresetEntry } from "@/features/synth/types/presetEntry";
 import SynthHeader from "./SynthHeader";
 
+vi.mock("../controls/MasterVolumeControl", () => ({
+	default: () => <span>Master Volume</span>,
+}));
 vi.mock("./PresetNavigator", () => ({
 	default: ({
 		onStepPreset,
