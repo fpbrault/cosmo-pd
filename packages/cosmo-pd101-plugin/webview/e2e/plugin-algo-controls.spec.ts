@@ -8,6 +8,30 @@ test.beforeEach(async ({ page }) => {
 	await setupPluginPage(page);
 });
 
+test("keeps envelope step feedback at repeated knob limits", async ({
+	page,
+}) => {
+	await page.getByRole("button", { name: /^env$/i }).first().click();
+	await expect(
+		page.getByRole("button", { name: "Envelope presets" }),
+	).toHaveCSS("background-color", "rgb(24, 24, 24)");
+	// The initial patch ends on step 1, whose level is locked to zero.
+	await page.getByRole("button", { name: /^end$/i }).nth(2).click();
+	for (const [name, field] of [
+		["Rate", "RATE"],
+		["Lvl", "LEVEL"],
+	] as const) {
+		const knob = page.getByRole("spinbutton", { name, exact: true }).first();
+		for (const key of ["Home", "Home", "End", "End"]) {
+			await knob.press(key);
+			const digits = key === "Home" ? "000" : "099";
+			await expect(
+				page.getByRole("status").filter({ hasText: "STEP 01" }),
+			).toContainText(`${field} ${digits}`);
+		}
+	}
+});
+
 test.describe("Algo controls plugin bridge", () => {
 	const setLineAlgoToBend = async (page: Page, line: 1 | 2) => {
 		const algoStateKey = line === 1 ? "warpAAlgo" : "warpBAlgo";
@@ -69,17 +93,18 @@ test.describe("Algo controls plugin bridge", () => {
 				),
 		);
 
-		const blendSlider = page
-			.getByRole("slider", { name: /^algoBlendA$/i })
-			.first();
+		const blendSlider = page.getByRole("slider", { name: /^Blend$/i }).first();
 		await expect(blendSlider).toBeVisible();
-		await blendSlider.press("ArrowUp");
-
 		const nextAlgoButtonB = page
 			.getByRole("button", { name: /^next algorithm$/i })
 			.nth(1);
 		await expect(nextAlgoButtonB).toBeVisible();
 		await nextAlgoButtonB.click({ force: true });
+
+		await blendSlider.press("ArrowUp");
+		await expect(page.getByRole("status").first()).toContainText(
+			/\bBlend A \d+%/i,
+		);
 
 		await page.evaluate(() => window.__MOCK_BRIDGE__?.clearMessages());
 

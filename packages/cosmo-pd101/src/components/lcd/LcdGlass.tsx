@@ -21,14 +21,17 @@ function Characters({
 }: {
 	text: string;
 	y: number;
-	highlight?: string;
+	highlight?: Readout["highlight"];
 }) {
 	const chars = Array.from(text);
-	const start = highlight
-		? y === 4
-			? text.lastIndexOf(highlight)
-			: text.indexOf(highlight)
-		: -1;
+	const start =
+		typeof highlight === "object"
+			? highlight.start
+			: highlight
+				? y === 4
+					? text.lastIndexOf(highlight)
+					: text.indexOf(highlight)
+				: -1;
 	return (
 		<g transform={`translate(7 ${y})`}>
 			{chars.map((char, index) => {
@@ -75,9 +78,14 @@ export function LcdGlass({
 	meter,
 	bipolar,
 }: Readout) {
-	const bar = meter !== undefined && value.length <= 5 && label.length <= 11;
+	// Keep the meter stationary as values grow from 9.1Hz to 200.0Hz.
+	const labelWidth = Math.max(9, Array.from(label).length);
+	const available = 34 - labelWidth - Math.max(7, Array.from(value).length) - 2;
+	const bar = meter !== undefined && available >= 6;
+	const pitch = 6 * Math.min(1, available / 16);
+	const x = 7 + (labelWidth + 1) * 6;
 	const count = Math.round((meter ?? 0) * 16);
-	const bottom = bar ? row(clip(label, 11), value) : row(label, value);
+	const bottom = row(label, value);
 	return (
 		<svg
 			aria-hidden="true"
@@ -95,9 +103,9 @@ export function LcdGlass({
 				segments.map((i) => (
 					<rect
 						key={i}
-						x={79 + i * 6}
+						x={x + i * pitch}
 						y={17}
-						width={5}
+						width={pitch - 1}
 						height={7}
 						opacity={
 							(
@@ -110,7 +118,9 @@ export function LcdGlass({
 						}
 					/>
 				))}
-			{bar && bipolar && <rect x="126" y="16" width="1" height="9" />}
+			{bar && bipolar && (
+				<rect x={x + 8 * pitch - 1} y="16" width="1" height="9" />
+			)}
 		</svg>
 	);
 }

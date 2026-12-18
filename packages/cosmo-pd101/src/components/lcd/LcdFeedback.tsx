@@ -1,11 +1,15 @@
 import { createContext, type ReactNode, useContext, useRef } from "react";
+import {
+	type KnobCurve,
+	normalizeValueCurved,
+} from "../controls/knob/knobGeometry";
 
 export interface Readout {
 	title?: string;
 	status?: string;
 	label: string;
 	value?: string;
-	highlight?: string;
+	highlight?: string | { start: number; length: number };
 	meter?: number;
 	bipolar?: boolean;
 	duration?: number;
@@ -47,11 +51,12 @@ export function parameterReadout(
 	max: number,
 	title?: string,
 	bipolar = false,
+	curve: KnobCurve = "linear",
 ): Readout {
 	const centered = bipolar && min < 0 && max > 0;
 	const ratio = centered
 		? 0.5 + (0.5 * n) / (n < 0 ? -min : max)
-		: (n - min) / (max - min || 1);
+		: normalizeValueCurved(n, min, max, curve);
 	return {
 		title,
 		label,

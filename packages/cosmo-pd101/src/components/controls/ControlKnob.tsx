@@ -204,11 +204,12 @@ export default function ControlKnob({
 						max,
 						lcdTitle,
 						bipolar,
+						curve,
 					),
 				);
 			onChange(nextValue);
 		},
-		[onChange, lcd, label, valueFormatter, min, max, lcdTitle, bipolar],
+		[onChange, lcd, label, valueFormatter, min, max, lcdTitle, bipolar, curve],
 	);
 	const displayValue = valueFormatter
 		? valueFormatter(value)

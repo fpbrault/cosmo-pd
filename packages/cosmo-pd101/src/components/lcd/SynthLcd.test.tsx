@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LcdProvider, parameterReadout, useLcd } from "./LcdFeedback";
+import { LcdGlass } from "./LcdGlass";
 import { SynthLcd } from "./SynthLcd";
 
 function Harness({ id = "Brass" }: { id?: string }) {
@@ -78,5 +79,32 @@ describe("two-line instrument display", () => {
 		expect(
 			parameterReadout("Fine", "0", 0, -64, 63, undefined, true).meter,
 		).toBe(0.5);
+	});
+
+	it.each(["9.1Hz", "10.0Hz", "200.0Hz", "1200ms", "-12.5dB"])(
+		"keeps the meter alongside %s",
+		(value) => {
+			const { container } = render(
+				<LcdGlass label="Rate" value={value} meter={0.5} />,
+			);
+			expect(container.querySelectorAll("svg > rect")).toHaveLength(16);
+			expect(
+				container.querySelectorAll('svg > rect[opacity="1"]'),
+			).toHaveLength(8);
+		},
+	);
+	it("tracks the knob arc for a logarithmic frequency", () => {
+		expect(
+			parameterReadout(
+				"Cutoff",
+				"1kHz",
+				1000,
+				100,
+				10000,
+				undefined,
+				false,
+				"exponential2",
+			).meter,
+		).toBeCloseTo(0.5);
 	});
 });

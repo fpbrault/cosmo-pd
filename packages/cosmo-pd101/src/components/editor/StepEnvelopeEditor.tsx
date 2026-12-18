@@ -46,31 +46,40 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	const lcd = useLcd();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const commitEnvelope = useCallback(
-		(nextEnv: StepEnvData) => {
+		(
+			nextEnv: StepEnvData,
+			edit?: { index: number; field: "rate" | "level" },
+		) => {
 			const next = normalizeEnvelope(nextEnv);
-			const index = next.steps.findIndex(
-				(step, i) =>
-					step.rate !== env.steps[i]?.rate ||
-					step.level !== env.steps[i]?.level,
-			);
+			const index =
+				edit?.index ??
+				next.steps.findIndex(
+					(step, i) =>
+						step.rate !== env.steps[i]?.rate ||
+						step.level !== env.steps[i]?.level,
+				);
 			const step = next.steps[index];
 			if (step && lcd) {
 				const rate = String(Math.round(step.rate ?? 0)).padStart(3, "0");
+				const level = String(Math.round(step.level ?? 0)).padStart(3, "0");
+				const rateLabel = `RATE ${rate}   LEVEL `;
+				const editingRate = edit
+					? edit.field === "rate"
+					: step.rate !== env.steps[index]?.rate;
 				lcd.show({
 					title: `LINE ${lineIndex} ${envKind} ENV`,
 					status: `STEP ${String(index + 1).padStart(2, "0")}`,
-					label:
-						"RATE " +
-						rate +
-						"   LEVEL " +
-						String(Math.round(step.level ?? 0)).padStart(3, "0"),
+					label: rateLabel + level,
 					value:
 						index === next.stepCount - 1
 							? "END"
 							: index === next.sustainStep
 								? "SUS"
 								: "",
-					highlight: step.rate !== env.steps[index]?.rate ? rate : undefined,
+					highlight: {
+						start: editingRate ? "RATE ".length : rateLabel.length,
+						length: 3,
+					},
 				});
 			}
 			onChange(next);
@@ -132,7 +141,7 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 			const newSteps = steps.map((step, i) =>
 				i === index ? { ...step, [field]: value } : step,
 			);
-			commitEnvelope({ ...normalizedEnv, steps: newSteps });
+			commitEnvelope({ ...normalizedEnv, steps: newSteps }, { index, field });
 		},
 		[commitEnvelope, normalizedEnv, steps],
 	);

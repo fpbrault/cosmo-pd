@@ -34,7 +34,7 @@ interface SynthParamSliderProps {
 	onChange?: (value: number) => void;
 	disabled?: boolean;
 	label?: string;
-	labelPlacement?: "top" | "inline";
+	labelPlacement?: "top" | "inline" | "hidden";
 	labelClassName?: string;
 	color?: string;
 	min?: number;
@@ -436,7 +436,7 @@ function SynthParamSliderInner({
 			}}
 			onPointerLeave={() => setHovered(false)}
 		>
-			{label ? (
+			{label && labelPlacement !== "hidden" ? (
 				<div
 					className={`${inlineLabel ? "shrink-0 whitespace-nowrap" : "mb-1 text-center"} font-semibold text-[0.58rem] text-cz-cream uppercase tracking-[0.2em] ${labelClassName ?? ""}`.trim()}
 				>
