@@ -126,3 +126,38 @@ test("Routes and Matrix share the same modulation depth", async ({ page }) => {
 	await panel.getByRole("button", { name: "Remove route" }).click();
 	await expect(depth).toHaveCount(0);
 });
+
+test("MOD fits the resized keyboard and keeps synced divisions on one line", async ({
+	page,
+}) => {
+	await page.getByRole("button", { name: /^mod$/i }).click();
+	const drawer = page.getByTestId("mod-console");
+	await drawer.getByText(/^hz$/i).first().click();
+	await drawer.getByRole("button", { name: "Legato", exact: true }).click();
+	await expect(
+		drawer.getByRole("button", { name: "Legato", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+	await drawer.getByRole("button", { name: /^matrix$/i }).click();
+	const division = drawer.getByText(/^1\/\d+[.T]?$/);
+	await expect(division).toBeVisible();
+	const before = await drawer.boundingBox();
+	if (!before) throw new Error("Missing MOD drawer");
+	const x = before.x + before.width / 2;
+	const y = before.y + before.height + 5;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y - 120, { steps: 8 });
+	await page.mouse.up();
+	await expect
+		.poll(async () => (await drawer.boundingBox())?.height)
+		.toBeLessThan(before.height - 10);
+	await expect
+		.poll(() =>
+			drawer.evaluate((el) => [
+				el.scrollWidth - el.clientWidth,
+				el.scrollHeight - el.clientHeight,
+			]),
+		)
+		.toEqual([0, 0]);
+	await expect(division).toBeVisible();
+});

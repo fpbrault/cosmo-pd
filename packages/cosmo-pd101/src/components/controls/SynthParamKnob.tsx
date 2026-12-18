@@ -2,6 +2,7 @@ import { memo } from "react";
 import ControlKnob from "@/components/controls/ControlKnob";
 import type { KnobVariant } from "@/components/controls/knob/KnobView";
 import type { KnobCurve } from "@/components/controls/knob/knobGeometry";
+import { DEFAULT_SYNC_DIVISIONS } from "@/components/panels/drawer-modules/syncDivisions";
 import type { SynthParamKey } from "@/features/synth/SynthParamController";
 import type { ModDestination } from "@/lib/synth/bindings/synth";
 import type { SyncConfig, UiTransform } from "./synthParamControlShared";
@@ -117,9 +118,11 @@ function SynthParamKnobInner({
 	return readout ? (
 		<div className="flex flex-col items-center gap-1">
 			{knob}
-			<span className="font-mono text-xs font-bold">
-				{state.valueFormatter?.(state.displayedValue) ??
-					state.displayedValue.toFixed(2)}
+			<span className="font-mono text-xs font-bold whitespace-nowrap">
+				{state.syncMode
+					? DEFAULT_SYNC_DIVISIONS[state.displayedValue]?.label
+					: (state.valueFormatter?.(state.displayedValue) ??
+						state.displayedValue.toFixed(2))}
 			</span>
 		</div>
 	) : (

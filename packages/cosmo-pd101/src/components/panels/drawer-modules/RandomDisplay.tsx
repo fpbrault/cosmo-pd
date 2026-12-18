@@ -57,7 +57,7 @@ export default function RandomDisplay({
 			<svg
 				preserveAspectRatio="none"
 				viewBox="0 0 220 56"
-				className="h-14 w-full"
+				className="h-[clamp(2rem,calc(18cqh_-_56px),7rem)] w-full"
 				data-testid="random-display"
 				data-current-value={currentValue.toFixed(4)}
 				data-live={live ? "true" : "false"}

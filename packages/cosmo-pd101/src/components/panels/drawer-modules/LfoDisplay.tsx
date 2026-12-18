@@ -172,7 +172,7 @@ export default function LfoDisplay({
 			<svg
 				preserveAspectRatio="none"
 				viewBox="0 0 220 56"
-				className="h-16 w-full"
+				className="h-[clamp(1.5rem,calc(42cqh_-_184px),9rem)] w-full"
 				aria-hidden="true"
 			>
 				<defs>

@@ -171,7 +171,7 @@ export default function ModuleFrame({
 				: "grid-cols-[minmax(0,1fr)_5rem]";
 		return (
 			<section
-				className={`bg-cz-surface border-cz-border flex flex-col gap-1 rounded-xl border px-3 py-2 ${isLfo ? "" : "col-span-2"}`}
+				className={`bg-cz-surface border-cz-border flex min-h-0 flex-col gap-1 rounded-xl border px-2 py-[clamp(3px,calc(6cqh_-_30px),10px)] ${isLfo ? "" : "col-span-2"}`}
 			>
 				<header className="flex min-h-6 items-center gap-2">
 					<h3

@@ -5,8 +5,11 @@ import ModMatrixPanel from "../modulation-matrix/ModMatrixPanel";
 
 export default function ModConsoleDrawer() {
 	return (
-		<div className="grid h-full min-h-0 min-w-0 touch-pan-x grid-cols-[minmax(38rem,1.8fr)_minmax(19rem,1fr)] gap-3 overflow-x-auto">
-			<div className="order-1 grid min-h-[37rem] grid-cols-2 grid-rows-[2.5fr_1.4fr_1fr] gap-2">
+		<div
+			data-testid="mod-console"
+			className="grid h-full min-h-0 min-w-0 touch-pan-x grid-cols-[minmax(34rem,1.9fr)_minmax(16rem,1fr)] gap-2 overflow-x-auto"
+		>
+			<div className="[container-type:size] order-1 grid min-h-0 grid-cols-2 grid-rows-[minmax(0,1fr)_minmax(0,0.61fr)_minmax(0,0.43fr)] gap-1.5">
 				<LfoModule id={1} color="#80adee" />
 				<LfoModule id={2} color="#edc256" />
 				<ModEnveloppeModule />

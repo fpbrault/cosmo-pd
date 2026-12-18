@@ -555,7 +555,7 @@ export default function ModMatrixPanel() {
 
 					<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pt-1.5">
 						<div className="border-cz-border/60 bg-cz-inset/70 @container/matrix [container-type:inline-size] relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border p-1">
-							<div className="bg-cz-border/45 grid min-w-0 grid-cols-[clamp(3.25rem,20%,4.5rem)_repeat(8,minmax(0,1fr))] gap-px rounded-md p-px">
+							<div className="grid h-full min-w-0 grid-cols-[22%_repeat(8,minmax(0,1fr))] grid-rows-[26%_repeat(8,minmax(0,1fr))] gap-0.5 rounded-md p-px">
 								<div className="bg-cz-surface text-cz-cream-dim/55 rounded-tl-md p-1.5 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
 									{t("modMatrix.sourcesHeading")}
 								</div>
@@ -571,12 +571,15 @@ export default function ModMatrixPanel() {
 											onClick={() =>
 												setPicker({ kind: "destination", index: columnIndex })
 											}
-											className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] leading-tight tracking-[0.04em] uppercase transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
+											className={`flex min-w-0 flex-col items-center justify-end rounded-t-md px-0.5 py-1 font-mono text-[0.62rem] transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/65"}`}
 											aria-label={t("modMatrix.destinationSlotAria", {
 												slot: columnIndex + 1,
 											})}
 										>
-											<span className="line-clamp-3">
+											<span
+												title={destinationLabel(destination)}
+												className="min-h-0 rotate-180 truncate [writing-mode:vertical-rl]"
+											>
 												{destinationLabel(destination)}
 											</span>
 											<span className="text-cz-light-blue/70 mt-1 block">
@@ -598,12 +601,14 @@ export default function ModMatrixPanel() {
 												onClick={() =>
 													setPicker({ kind: "source", index: rowIndex })
 												}
-												className={`bg-cz-surface hover:bg-cz-light-blue/15 flex h-full min-h-0 flex-col justify-center rounded-l-md px-1 text-left font-mono text-[0.45rem] tracking-[0.04em] uppercase transition-colors ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/35"}`}
+												className={`bg-cz-surface hover:bg-cz-light-blue/15 flex h-full min-h-0 flex-col justify-center rounded-l-md px-1 text-left font-mono text-[clamp(8px,3cqw,11px)] font-bold transition-colors ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/65"}`}
 												aria-label={t("modMatrix.sourceSlotAria", {
 													slot: rowIndex + 1,
 												})}
 											>
-												<span className="truncate">{sourceLabel(source)}</span>
+												<span className="w-full truncate">
+													{sourceLabel(source)}
+												</span>
 												<span className="mt-1 flex gap-px" aria-hidden="true">
 													{ACTIVITY_SEGMENT_KEYS.map((segmentKey, index) => (
 														<span

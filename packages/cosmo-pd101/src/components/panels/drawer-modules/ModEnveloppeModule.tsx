@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import SynthParamKnob from "@/components/controls/SynthParamKnob";
-import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import ModEnvDisplay from "@/components/panels/drawer-modules/ModEnvDisplay";
 import BadgeToggle from "@/components/primitives/BadgeToggle";
 import ModuleFrame from "@/components/primitives/ModuleFrame";
@@ -17,6 +16,7 @@ import {
 import type { ModEnvMode, ModEnvRetrigMode } from "@/lib/synth/bindings/synth";
 import { MOD_ENV_PRESET_DATA } from "@/lib/synth/bindings/synth";
 import { getEnumTooltip } from "@/lib/synth/paramMeta";
+import CzSelector from "./CzSelector";
 import {
 	buildAdsrGeometry,
 	envSecondsToNorm,
@@ -25,33 +25,6 @@ import {
 	normToEnvSeconds,
 } from "./modEnvelopePreview";
 import { useModEnvelopePreviewDrag } from "./useModEnvelopePreviewDrag";
-
-function RetriggerModeButton({
-	mode,
-	active,
-	onClick,
-}: {
-	mode: "poly" | "mono" | "legato";
-	active: boolean;
-	onClick: () => void;
-}) {
-	const tooltip = getEnumTooltip("modEnvRetrigMode", mode);
-	const hoverHandlers = useHoverInfoHandlers(tooltip);
-	const label = mode === "poly" ? "Poly" : mode === "mono" ? "Mono" : "Legato";
-
-	return (
-		<button
-			type="button"
-			className={`join-item btn btn-xs ${active ? "btn-primary" : ""}`}
-			onClick={onClick}
-			title={tooltip}
-			data-hover-info={tooltip}
-			{...hoverHandlers}
-		>
-			{label}
-		</button>
-	);
-}
 
 export default function ModEnveloppeModule() {
 	const { t } = useTranslation("synth");
@@ -183,7 +156,7 @@ export default function ModEnveloppeModule() {
 			presetOptions={MOD_ENV_PRESET_DATA}
 			onPresetChange={handlePresetChange}
 			headerAction={
-				<div className="col-span-full flex gap-2">
+				<div className="flex items-center gap-3">
 					<BadgeToggle
 						active={isAdr}
 						label="ADR"
@@ -191,20 +164,23 @@ export default function ModEnveloppeModule() {
 						onClick={() => setModEnvMode(isAdr ? "adsr" : "adr")}
 						tooltip={modEnvModeTooltip}
 					/>
-					<div className="join">
-						{(["poly", "mono", "legato"] as const).map((mode) => (
-							<RetriggerModeButton
-								key={mode}
-								mode={mode}
-								active={modEnvRetrigMode === mode}
-								onClick={() => setModEnvRetrigMode(mode)}
-							/>
-						))}
+					<div className="w-40">
+						<CzSelector
+							label={t("modEnvRetrigMode.label")}
+							value={modEnvRetrigMode}
+							onChange={(mode) => setModEnvRetrigMode(mode)}
+							options={(["poly", "mono", "legato"] as const).map((mode) => ({
+								value: mode,
+								label: t(`modEnvRetrigMode.${mode}`),
+								tooltip:
+									getEnumTooltip("modEnvRetrigMode", mode) ??
+									t(`modEnvRetrigMode.${mode}`),
+							}))}
+						/>
 					</div>
 				</div>
 			}
 		>
-			{" "}
 			<ModEnvDisplay
 				previewSvgRef={previewSvgRef}
 				envGeometry={envGeometry}
