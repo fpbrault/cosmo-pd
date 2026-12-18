@@ -60,7 +60,7 @@ export default function FxSlotFrame({
 			{...listeners}
 			type="button"
 			aria-label={t("fxSlot.moveAria", { label })}
-			className={`group/fx hover:text-cz-cream focus-visible:text-cz-cream active:text-cz-cream aria-pressed:text-cz-cream pointer-events-auto flex cursor-grab touch-none items-center justify-center text-[#93979e] focus-visible:outline-none active:cursor-grabbing ${focus ? "h-11 w-8 shrink-0" : "h-7 min-w-0 flex-1"}`}
+			className={`group/fx hover:text-cz-cream focus-visible:text-cz-cream active:text-cz-cream aria-pressed:text-cz-cream pointer-events-auto flex cursor-grab touch-none items-center justify-center text-[#93979e] focus-visible:outline-none active:cursor-grabbing ${focus ? "min-h-0 w-full flex-1" : "h-7 min-w-0 flex-1"}`}
 		>
 			<span className={iconSurface}>
 				<MdDragIndicator className={focus ? "size-5" : "size-5 rotate-90"} />
@@ -74,7 +74,7 @@ export default function FxSlotFrame({
 			aria-checked={enabled}
 			aria-label={`${enabled ? "Bypass" : "Enable"} ${label}`}
 			onClick={() => setEnabled(slot, !enabled)}
-			className={`group/fx text-cz-cream/40 pointer-events-auto flex cursor-pointer focus-visible:outline-none ${focus ? "h-11 w-9 shrink-0 items-center justify-center" : "h-9 min-w-0 flex-1 justify-start pl-0.5"}`}
+			className={`group/fx text-cz-cream/40 pointer-events-auto flex cursor-pointer focus-visible:outline-none ${focus ? "min-h-0 w-full flex-1 items-center justify-center" : "h-9 min-w-0 flex-1 justify-start pl-0.5"}`}
 		>
 			<span className={iconSurface}>
 				<MdPowerSettingsNew
@@ -114,9 +114,11 @@ export default function FxSlotFrame({
 			onClick={() => setOpen(!open)}
 			className={`relative flex h-11 cursor-pointer items-center ${focus ? "min-w-0 flex-1" : "w-full shrink-0 px-1.5"} ${focus && !enabled ? "opacity-55" : ""}`}
 		>
-			<span className="text-cz-cream flex min-h-8 w-full items-center justify-between gap-0.5 rounded border border-white/10 bg-black/35 px-1 font-mono text-[0.6rem] leading-tight font-bold uppercase hover:border-white/30">
+			<span
+				className={`text-cz-cream flex min-h-8 w-full items-center rounded border border-white/10 bg-black/35 font-mono leading-tight font-bold uppercase hover:border-white/30 ${focus ? "gap-2 px-1.5 text-[0.68rem]" : "justify-between gap-0.5 px-1 text-[0.6rem]"}`}
+			>
 				<FxIcon type={config.type} />
-				<span>{label}</span>
+				<span className={focus ? "flex-1 text-left" : undefined}>{label}</span>
 				<MdArrowDropDown className="size-4 shrink-0" />
 			</span>
 		</button>
@@ -125,7 +127,7 @@ export default function FxSlotFrame({
 		<div
 			ref={setNodeRef}
 			data-fx-slot={slot}
-			className={`relative flex min-h-0 min-w-0 items-center justify-center ${focus ? "bg-cz-surface gap-1 px-2" : "flex-col"} ${current && focus ? "border-cz-light-blue border-b-2 bg-white/5" : ""} ${isDragging ? "outline-cz-cream opacity-85 -outline-offset-4 outline-dashed" : isOver && active ? "ring-cz-light-blue bg-cz-light-blue/25 ring-2 ring-inset" : ""}`}
+			className={`relative flex min-h-0 min-w-0 items-center justify-center ${focus ? "bg-cz-surface gap-1 px-1" : "flex-col"} ${current && focus ? "border-cz-light-blue border-b-2 bg-white/5" : ""} ${isDragging ? "outline-cz-cream opacity-85 -outline-offset-4 outline-dashed" : isOver && active ? "ring-cz-light-blue bg-cz-light-blue/25 ring-2 ring-inset" : ""}`}
 		>
 			{isOver && active && !isDragging && (
 				<span
@@ -133,7 +135,28 @@ export default function FxSlotFrame({
 					className={`pointer-events-none absolute bg-cyan-200 ${edge}`}
 				/>
 			)}
-			{!focus && config.type !== "empty" ? (
+			{empty ? (
+				<button
+					ref={trigger}
+					type="button"
+					aria-expanded={open}
+					aria-haspopup="dialog"
+					aria-label={`Add effect in slot ${slot + 1}`}
+					onClick={() => setOpen(!open)}
+					className={`text-cz-cream/80 focus-visible:ring-cz-cream grid cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none ${focus ? "size-11" : "size-14"}`}
+				>
+					+
+				</button>
+			) : focus ? (
+				<>
+					<div className="flex h-full max-h-20 w-9 shrink-0 flex-col">
+						{powerButton}
+						{moveHandle}
+					</div>
+					{typePicker}
+					{editButton}
+				</>
+			) : (
 				<>
 					{current && (
 						<svg
@@ -162,42 +185,6 @@ export default function FxSlotFrame({
 					</div>
 					{typePicker}
 				</>
-			) : (
-				<div className="relative flex w-full min-w-0 items-center justify-center">
-					{focus && (
-						<div className="relative mr-1 flex w-8 shrink-0 justify-center">
-							<span
-								className={`text-cz-cream/70 font-mono text-xs ${empty ? "" : "pointer-events-none absolute -top-2"}`}
-							>
-								0{slot + 1}
-							</span>
-							{!empty && moveHandle}
-						</div>
-					)}
-					{empty ? (
-						<button
-							ref={trigger}
-							type="button"
-							aria-expanded={open}
-							aria-haspopup="dialog"
-							aria-label={`Add effect in slot ${slot + 1}`}
-							onClick={() => setOpen(!open)}
-							className={
-								focus
-									? "btn btn-ghost text-cz-cream/80 h-full min-h-8 flex-1 p-0 font-mono text-lg"
-									: "text-cz-cream/80 focus-visible:ring-cz-cream grid size-14 cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none"
-							}
-						>
-							+
-						</button>
-					) : (
-						<>
-							{powerButton}
-							{typePicker}
-							{editButton}
-						</>
-					)}
-				</div>
 			)}
 			<FxTypeSelectorPopover
 				triggerRef={trigger}
