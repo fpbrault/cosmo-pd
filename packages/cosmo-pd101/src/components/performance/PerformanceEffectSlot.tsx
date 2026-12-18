@@ -59,7 +59,7 @@ export default function PerformanceEffectSlot({
 							| ModDestination
 							| undefined)
 			}
-			valueVisibility="hover"
+			valueVisibility="never"
 			valueFormatter={(value) =>
 				`${Math.round(((value - (quickControl.min ?? 0)) / Math.max(0.0001, (quickControl.max ?? 1) - (quickControl.min ?? 0))) * 100)}%`
 			}

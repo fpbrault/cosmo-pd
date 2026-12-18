@@ -164,6 +164,11 @@ test.describe("Simple workspace", () => {
 		const keyboard = page.getByTestId("mini-keyboard-overlay");
 		const resizeHandle = page.getByTestId("simple-keyboard-resize");
 		const before = await keyboard.boundingBox();
+		await page.mouse.move(0, 0);
+		await expect(resizeHandle).toHaveCSS(
+			"background-color",
+			"rgb(133, 137, 144)",
+		);
 		const handleBox = await resizeHandle.boundingBox();
 		expect(before).not.toBeNull();
 		expect(handleBox).not.toBeNull();
@@ -216,7 +221,7 @@ test.describe("Simple workspace", () => {
 			.getByRole("button", { name: "Delay", exact: true })
 			.click();
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
-		const delay = page.getByRole("button", { name: "Edit Delay" });
+		const delay = slots.getByRole("button", { name: "Move Delay" });
 		await delay.focus();
 		await page.keyboard.press("Space", { delay: 80 });
 		await expect(delay).toHaveAttribute("aria-pressed", "true");
@@ -237,6 +242,8 @@ test.describe("Simple workspace", () => {
 		await page.getByRole("button", { name: "Simple" }).click();
 		await page.getByRole("button", { name: "Expand Effects section" }).click();
 		const slots = page.getByTestId("performance-fx-slots");
+		const bubbles = page.getByTestId("knob-value-bubble");
+		const beforeAddingEffects = await bubbles.count();
 		for (const [index, name] of ["Delay", "Chorus", "Vibrato"].entries()) {
 			await slots
 				.getByRole("button", { name: `Add effect in slot ${index + 1}` })
@@ -246,12 +253,30 @@ test.describe("Simple workspace", () => {
 				.getByRole("button", { name, exact: true })
 				.click();
 		}
+		const vibrato = slots.locator('[data-fx-slot="2"]').getByRole("spinbutton");
+		await vibrato.hover();
+		await expect(vibrato.locator("[data-knob-body]:hover")).toHaveCount(1);
+		await expect(bubbles).toHaveCount(beforeAddingEffects);
+		// The SVG margin above the visible dial belongs to neither gesture.
+		const dial = await vibrato.boundingBox();
+		if (!dial) throw new Error("Missing Vibrato dial");
+		const value = await vibrato.getAttribute("aria-valuenow");
+		await page.mouse.move(dial.x + dial.width / 2, dial.y + dial.height * 0.18);
+		await expect(vibrato.locator("svg:hover")).toHaveCount(0);
+		await page.mouse.down();
+		await page.mouse.move(dial.x + dial.width, dial.y + dial.height / 2, {
+			steps: 8,
+		});
+		await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
+		await page.mouse.up();
+		expect(await vibrato.getAttribute("aria-valuenow")).toBe(value);
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
 		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
 		const drag = async (from: number, to: number) => {
-			const source = await slot(from)
-				.getByRole("button", { name: "Edit Delay" })
-				.boundingBox();
+			const grip = slot(from).getByRole("button", { name: "Move Delay" });
+			await page.mouse.move(0, 0);
+			await expect(grip).toHaveCSS("color", "rgb(147, 151, 158)");
+			const source = await grip.boundingBox();
 			const target = await slot(to).boundingBox();
 			if (!source || !target) throw new Error("FX slot missing");
 			await page.mouse.move(
@@ -264,6 +289,7 @@ test.describe("Simple workspace", () => {
 				target.y + target.height / 2,
 				{ steps: 15 },
 			);
+			await expect(grip).not.toHaveCSS("color", "rgb(147, 151, 158)");
 			await expect(slot(to)).toHaveClass(/ring-inset/);
 			const preview = page.getByTestId("fx-drag-preview");
 			await expect(preview).toBeVisible();
@@ -291,6 +317,13 @@ test.describe("Simple workspace", () => {
 		await page.getByRole("button", { name: /^fx$/i }).click();
 		await expect(slot(0)).toBeInViewport({ ratio: 0.99 });
 		await slot(3).getByRole("button", { name: "Edit Delay" }).click();
+		const edit = slot(3).getByRole("button", { name: "Edit Delay" });
+		await edit.hover();
+		await page.mouse.down();
+		await page.mouse.move(100, 100, { steps: 8 });
+		await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
+		await page.mouse.up();
+		await expect(edit).toBeVisible();
 		await drag(3, 0);
 		await expect(slot(0)).toHaveText(/Delay/i);
 		await expect(slot(1)).toHaveText(/Chorus/i);

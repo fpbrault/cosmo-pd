@@ -305,6 +305,7 @@ export default function KnobView({
 					cx={cx}
 					cy={cy}
 					r={knobBodyRadius}
+					data-knob-body=""
 					fill={`url(#knob-grad-body-${_uid})`}
 					filter={`url(#knob-shadow-${_uid})`}
 					stroke="#101011"
