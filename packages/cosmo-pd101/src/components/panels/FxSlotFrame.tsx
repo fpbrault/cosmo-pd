@@ -54,11 +54,25 @@ export default function FxSlotFrame({
 				? "top-0 inset-x-0 h-1"
 				: "left-0 inset-y-0 w-1";
 	const color = FX_UI_META[config.type].color;
+	const moveHandle = (
+		<button
+			ref={setActivatorNodeRef}
+			{...attributes}
+			{...listeners}
+			type="button"
+			aria-label={t("fxSlot.moveAria", { label })}
+			className={`group/fx hover:text-cz-cream focus-visible:text-cz-cream active:text-cz-cream aria-pressed:text-cz-cream pointer-events-auto flex cursor-grab touch-none items-center justify-center text-[#93979e] focus-visible:outline-none active:cursor-grabbing ${focus ? "h-11 w-8 shrink-0" : "h-7 min-w-0 flex-1"}`}
+		>
+			<span className={iconSurface}>
+				<MdDragIndicator className={focus ? "size-5" : "size-5 rotate-90"} />
+			</span>
+		</button>
+	);
 	return (
 		<div
 			ref={setNodeRef}
 			data-fx-slot={slot}
-			className={`relative flex min-h-0 min-w-0 items-center justify-center ${focus ? "bg-cz-surface gap-1 px-2" : "flex-col"} ${current && focus ? "border-cz-light-blue border-b-2 bg-white/5" : ""} ${isDragging ? "outline-cz-cream opacity-30 -outline-offset-4 outline-dashed" : isOver && active ? "ring-cz-light-blue bg-cz-light-blue/25 ring-2 ring-inset" : ""}`}
+			className={`relative flex min-h-0 min-w-0 items-center justify-center ${focus ? "bg-cz-surface gap-1 px-2" : "flex-col"} ${current && focus ? "border-cz-light-blue border-b-2 bg-white/5" : ""} ${isDragging ? "outline-cz-cream opacity-85 -outline-offset-4 outline-dashed" : isOver && active ? "ring-cz-light-blue bg-cz-light-blue/25 ring-2 ring-inset" : ""}`}
 		>
 			{isOver && active && !isDragging && (
 				<span
@@ -92,18 +106,7 @@ export default function FxSlotFrame({
 								/>
 							</span>
 						</button>
-						<button
-							ref={setActivatorNodeRef}
-							{...attributes}
-							{...listeners}
-							type="button"
-							aria-label={t("fxSlot.moveAria", { label })}
-							className="group/fx pointer-events-auto flex h-7 min-w-0 flex-1 cursor-grab touch-none justify-center focus-visible:outline-none active:cursor-grabbing"
-						>
-							<span className={iconSurface}>
-								<MdDragIndicator className="text-cz-cream/60 group-hover/fx:text-cz-cream size-5 rotate-90" />
-							</span>
-						</button>
+						{moveHandle}
 						<button
 							type="button"
 							aria-label={`Edit ${label}`}
@@ -154,28 +157,30 @@ export default function FxSlotFrame({
 			) : (
 				<div className="relative flex w-full min-w-0 items-center justify-center">
 					{focus && (
-						<span className="text-cz-cream/70 mr-2 font-mono text-xs">
-							0{slot + 1}
-						</span>
+						<div className="relative mr-1 flex w-8 shrink-0 justify-center">
+							<span
+								className={`text-cz-cream/70 font-mono text-xs ${empty ? "" : "pointer-events-none absolute -top-2"}`}
+							>
+								0{slot + 1}
+							</span>
+							{!empty && moveHandle}
+						</div>
 					)}
 					{!empty && (
 						<>
 							<button
 								type="button"
-								{...attributes}
-								{...listeners}
-								ref={setActivatorNodeRef}
 								aria-label={`Edit ${label}`}
 								aria-expanded={current}
 								onClick={() => onSelect(slot)}
-								className={`flex min-h-11 min-w-0 flex-1 cursor-grab touch-none items-center gap-2 text-left font-mono text-xs font-bold tracking-wider uppercase active:cursor-grabbing ${enabled ? "text-cz-cream" : "text-cz-cream/50"}`}
+								className={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1 text-left font-mono text-xs font-bold tracking-wider uppercase ${enabled ? "text-cz-cream" : "text-cz-cream/50"}`}
 							>
 								<span
 									className={`flex items-center ${enabled ? "" : "opacity-40"}`}
 								>
 									<FxIcon type={config.type} />
 								</span>
-								{label}
+								<span className="truncate">{label}</span>
 							</button>
 							<button
 								type="button"

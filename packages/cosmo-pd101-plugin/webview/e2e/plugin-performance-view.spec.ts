@@ -164,6 +164,11 @@ test.describe("Simple workspace", () => {
 		const keyboard = page.getByTestId("mini-keyboard-overlay");
 		const resizeHandle = page.getByTestId("simple-keyboard-resize");
 		const before = await keyboard.boundingBox();
+		await page.mouse.move(0, 0);
+		await expect(resizeHandle).toHaveCSS(
+			"background-color",
+			"rgb(133, 137, 144)",
+		);
 		const handleBox = await resizeHandle.boundingBox();
 		expect(before).not.toBeNull();
 		expect(handleBox).not.toBeNull();
@@ -267,16 +272,11 @@ test.describe("Simple workspace", () => {
 		expect(await vibrato.getAttribute("aria-valuenow")).toBe(value);
 		await slots.getByRole("button", { name: "Edit Delay" }).click();
 		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
-		const drag = async (
-			from: number,
-			to: number,
-			view: "simple" | "advanced",
-		) => {
-			const source = await slot(from)
-				.getByRole("button", {
-					name: view === "simple" ? "Move Delay" : "Edit Delay",
-				})
-				.boundingBox();
+		const drag = async (from: number, to: number) => {
+			const grip = slot(from).getByRole("button", { name: "Move Delay" });
+			await page.mouse.move(0, 0);
+			await expect(grip).toHaveCSS("color", "rgb(147, 151, 158)");
+			const source = await grip.boundingBox();
 			const target = await slot(to).boundingBox();
 			if (!source || !target) throw new Error("FX slot missing");
 			await page.mouse.move(
@@ -289,6 +289,7 @@ test.describe("Simple workspace", () => {
 				target.y + target.height / 2,
 				{ steps: 15 },
 			);
+			await expect(grip).not.toHaveCSS("color", "rgb(147, 151, 158)");
 			await expect(slot(to)).toHaveClass(/ring-inset/);
 			const preview = page.getByTestId("fx-drag-preview");
 			await expect(preview).toBeVisible();
@@ -302,7 +303,7 @@ test.describe("Simple workspace", () => {
 			).toBeLessThan(box.height);
 			await page.mouse.up();
 		};
-		await drag(0, 3, "simple");
+		await drag(0, 3);
 		await expect(slot(0)).toHaveText(/Chorus/i);
 		await expect(slot(1)).toHaveText(/Vibrato/i);
 		await expect(
@@ -316,7 +317,14 @@ test.describe("Simple workspace", () => {
 		await page.getByRole("button", { name: /^fx$/i }).click();
 		await expect(slot(0)).toBeInViewport({ ratio: 0.99 });
 		await slot(3).getByRole("button", { name: "Edit Delay" }).click();
-		await drag(3, 0, "advanced");
+		const edit = slot(3).getByRole("button", { name: "Edit Delay" });
+		await edit.hover();
+		await page.mouse.down();
+		await page.mouse.move(100, 100, { steps: 8 });
+		await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
+		await page.mouse.up();
+		await expect(edit).toBeVisible();
+		await drag(3, 0);
 		await expect(slot(0)).toHaveText(/Delay/i);
 		await expect(slot(1)).toHaveText(/Chorus/i);
 		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");

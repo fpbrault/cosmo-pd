@@ -49,6 +49,8 @@ export type SynthRendererProps = {
 	miniKeyboard?: MiniKeyboardProps;
 };
 
+const RESIZE_GRIP =
+	"rounded-full bg-[#858990] transition-colors group-hover:bg-cz-light-blue group-data-[separator=active]:bg-cz-light-blue group-focus-visible:bg-cz-light-blue";
 const RESIZE_HANDLE_HORIZONTAL =
 	"group relative flex w-3 shrink-0 items-center justify-center transition-colors hover:bg-cz-light-blue/30 rounded-2xl bg-cz-border my-1 mx-0.5";
 const RESIZE_HANDLE_VERTICAL =
@@ -183,7 +185,7 @@ const SynthRenderer = memo(function SynthRenderer({
 											</Panel>
 											<Separator className={RESIZE_HANDLE_VERTICAL}>
 												<div
-													className="bg-cz-light-blue/20 group-hover:bg-cz-light-blue/60 h-1 w-12 rounded-full transition-colors"
+													className={`${RESIZE_GRIP} h-1 w-12`}
 													data-testid="simple-keyboard-resize"
 												/>
 											</Separator>
@@ -229,7 +231,7 @@ const SynthRenderer = memo(function SynthRenderer({
 													<SynthSidebar />
 												</Panel>
 												<Separator className={RESIZE_HANDLE_VERTICAL}>
-													<div className="bg-cz-light-blue/20 group-hover:bg-cz-light-blue/60 h-1 w-12 rounded-full transition-colors" />
+													<div className={`${RESIZE_GRIP} h-1 w-12`} />
 												</Separator>
 												<Panel defaultSize="25%" minSize="15%" maxSize="30%">
 													<MacroKnobsPanel />
@@ -238,7 +240,7 @@ const SynthRenderer = memo(function SynthRenderer({
 										</div>
 									</Panel>
 									<Separator className={RESIZE_HANDLE_HORIZONTAL}>
-										<div className="bg-cz-light-blue/20 group-hover:bg-cz-light-blue/60 h-12 w-1 rounded-full transition-colors" />
+										<div className={`${RESIZE_GRIP} h-12 w-1`} />
 									</Separator>
 									<Panel minSize="50%">
 										<Group
@@ -249,7 +251,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												<SynthRendererMainPanel />
 											</Panel>
 											<Separator className={RESIZE_HANDLE_VERTICAL}>
-												<div className="bg-cz-light-blue/20 group-hover:bg-cz-light-blue/60 h-1 w-12 rounded-full transition-colors" />
+												<div className={`${RESIZE_GRIP} h-1 w-12`} />
 											</Separator>
 											<Panel
 												collapsible
