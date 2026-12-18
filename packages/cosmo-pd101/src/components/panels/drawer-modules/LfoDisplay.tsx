@@ -168,8 +168,13 @@ export default function LfoDisplay({
 	}, [animate, depth, offset, rateHz, symmetry, waveform]);
 
 	return (
-		<div className="border-cz-border/55 bg-cz-bg/35 col-span-4 rounded-md border px-2 py-0.5">
-			<svg viewBox="0 0 220 56" className="h-10 w-full" aria-hidden="true">
+		<div className="border-cz-border/55 bg-cz-inset col-span-4 w-full rounded-md border bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] bg-size-[10%_25%] px-2 py-0.5">
+			<svg
+				preserveAspectRatio="none"
+				viewBox="0 0 220 56"
+				className="h-[clamp(1.5rem,calc(42cqh_-_184px),9rem)] w-full"
+				aria-hidden="true"
+			>
 				<defs>
 					<linearGradient id={`lfo-preview-${id}`} x1="0" y1="0" x2="1" y2="0">
 						<stop offset="0%" stopColor={color} stopOpacity="0.55" />

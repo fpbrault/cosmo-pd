@@ -39,7 +39,9 @@ function layoutWithSlots(): NonNullable<ModMatrix["layout"]> {
 function renderPanel(modMatrix: ModMatrix = { routes: [] }) {
 	const setModMatrix = vi.fn();
 	useModMatrixMock.mockReturnValue({ modMatrix, setModMatrix });
-	return { setModMatrix, ...render(<ModMatrixPanel />) };
+	const result = render(<ModMatrixPanel />);
+	fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+	return { setModMatrix, ...result };
 }
 
 describe("ModMatrixPanel", () => {
@@ -47,6 +49,24 @@ describe("ModMatrixPanel", () => {
 		useModMatrixMock.mockReset();
 	});
 
+	it("edits signed depth in Routes by default", () => {
+		const setModMatrix = vi.fn();
+		const route = {
+			source: "lfo2",
+			destination: "volume",
+			amount: 0.25,
+			enabled: true,
+		};
+		useModMatrixMock.mockReturnValue({
+			modMatrix: { routes: [route] },
+			setModMatrix,
+		});
+		render(<ModMatrixPanel />);
+		fireEvent.change(screen.getByRole("slider"), { target: { value: "-32" } });
+		expect(setModMatrix).toHaveBeenCalledWith({
+			routes: [{ ...route, amount: -0.32 }],
+		});
+	});
 	it("renders a fixed 8 by 8 page with three page tabs", () => {
 		renderPanel();
 

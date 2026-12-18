@@ -53,10 +53,11 @@ export default function RandomDisplay({
 	const markerY = valueToY(currentValue);
 
 	return (
-		<div className="border-cz-border/55 bg-cz-bg/35 col-span-full rounded-md border px-2 py-1.5">
+		<div className="border-cz-border/55 bg-cz-inset w-full min-w-0 rounded-md border bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] bg-size-[10%_25%] px-2 py-1.5">
 			<svg
+				preserveAspectRatio="none"
 				viewBox="0 0 220 56"
-				className="h-14 w-full"
+				className="h-[clamp(2rem,calc(18cqh_-_56px),7rem)] w-full"
 				data-testid="random-display"
 				data-current-value={currentValue.toFixed(4)}
 				data-live={live ? "true" : "false"}
