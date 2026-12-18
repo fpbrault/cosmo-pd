@@ -37,7 +37,7 @@ describe("SynthSidebar", () => {
 		mockedMidiLearnOpen = false;
 		render(<SynthSidebar />);
 		expect(screen.getByTestId("scope-mini-display")).toBeInTheDocument();
-		expect(screen.getByRole("heading", { name: "VOICE" })).toBeVisible();
+		expect(screen.getByRole("heading", { name: "Voice" })).toBeVisible();
 		expect(screen.getByTestId("routing")).toBeInTheDocument();
 		expect(screen.getByTestId("sidebar-buttons")).toBeInTheDocument();
 		expect(

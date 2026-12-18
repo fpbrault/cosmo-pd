@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
 import Popover from "@/components/primitives/Popover";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
@@ -15,6 +16,7 @@ export function KeyboardSettingsPopover({
 	onClose: () => void;
 	extraSettings?: ReactNode;
 }) {
+	const { t } = useTranslation("synth");
 	const keyboardOctaves = useSynthUiStore((s) => s.keyboardOctaves);
 	const keyboardRange = useSynthUiStore((s) => s.keyboardRange);
 	const keyboardInputMode = useSynthUiStore((s) => s.keyboardInputMode);
@@ -34,7 +36,7 @@ export function KeyboardSettingsPopover({
 			onClose={onClose}
 			triggerRef={triggerRef}
 			role="dialog"
-			ariaLabel="Performance and keyboard settings"
+			ariaLabel={t("tooltips.keyboard.settings")}
 			placement="top-end"
 		>
 			<div className="max-h-[85vh] w-[min(26rem,94vw)] overflow-auto p-3">

@@ -28,7 +28,8 @@ export default function GlobalVoicePanel() {
 		<div className="border-cz-border mb-3 grid grid-cols-2 gap-3 border-b pb-3">
 			<div>
 				<label className={label} htmlFor="tempo-input">
-					{t("globalVoice.tempo")} · {available ? "Host" : "BPM"}
+					{t("globalVoice.tempo")} ·{" "}
+					{available ? t("globalVoice.host") : t("globalVoice.bpm")}
 				</label>
 				<div className="join flex">
 					{[-1, 1].map((delta) => (
@@ -36,7 +37,11 @@ export default function GlobalVoicePanel() {
 							key={delta}
 							type="button"
 							disabled={available}
-							aria-label={delta < 0 ? "Decrease tempo" : "Increase tempo"}
+							aria-label={
+								delta < 0
+									? t("globalVoice.tempoDec")
+									: t("globalVoice.tempoInc")
+							}
 							className={`join-item btn btn-sm border-cz-border bg-cz-inset text-cz-cream ${delta > 0 ? "order-last" : ""}`}
 							onClick={() => update(tempo + delta)}
 						>
@@ -74,7 +79,9 @@ export default function GlobalVoicePanel() {
 						(_, i) => i + MIN_VOICE_LIMIT,
 					).map((n) => (
 						<option key={n} value={n}>
-							{n === 1 ? "Mono" : `Poly${n}`}
+							{n === 1
+								? t("voiceMode.mono")
+								: t("globalVoice.polyphony", { voices: n })}
 						</option>
 					))}
 				</select>

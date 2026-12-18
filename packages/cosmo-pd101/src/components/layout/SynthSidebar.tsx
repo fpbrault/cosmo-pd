@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import { ScopeMiniDisplay } from "@/components/panels/analysis/ScopeDisplay";
 import MidiLearnPanel from "@/components/panels/midi/MidiLearnPanel";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
@@ -8,6 +9,7 @@ import SimpleSectionHeader from "../performance/SimpleSectionHeader";
 import SynthSidebarButtons from "./SynthSidebarButtons";
 
 export default memo(function SynthSidebar() {
+	const { t } = useTranslation("synth");
 	const midiLearnOpen = useSynthUiStore((s) => s.midiLearnOpen);
 
 	return (
@@ -26,7 +28,7 @@ export default memo(function SynthSidebar() {
 				) : (
 					<div className="bg-cz-surface flex min-h-0 flex-1 flex-col rounded-xl p-2">
 						<SimpleSectionHeader className="text-[0.5rem]">
-							VOICE
+							{t("simpleMode.voice")}
 						</SimpleSectionHeader>
 						<div className="flex min-h-0 flex-1 items-center">
 							<div className="divide-cz-border flex h-40 max-h-full w-full justify-center divide-x">
