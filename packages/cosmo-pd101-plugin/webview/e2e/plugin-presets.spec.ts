@@ -186,3 +186,34 @@ test("scope colors also change the preset LCD glass", async ({ page }) => {
 	}
 	await expect(theme).toHaveText("Vintage");
 });
+
+test("the LCD keeps square pixels beside master volume and the logo opens info", async ({
+	page,
+}) => {
+	const logo = page.getByRole("button", {
+		name: "Open synthesizer lab information",
+	});
+	await expect(logo).toContainText("COSMO");
+	const lcd = page
+		.getByRole("button", { name: /Choose preset\. Current preset:/i })
+		.locator("svg");
+	await page.evaluate(() => document.fonts.ready);
+	for (const [width, height] of [
+		[1394, 929],
+		[860, 570],
+	]) {
+		await page.setViewportSize({ width, height });
+		await expect(
+			page.getByRole("spinbutton", { name: "Master Volume" }),
+		).toBeInViewport();
+		const geometry = await lcd.evaluate((node: SVGSVGElement) => {
+			const matrix = node.getScreenCTM();
+			if (!matrix) throw new Error("Missing LCD transform");
+			return { width: node.clientWidth, scaleX: matrix.a, scaleY: matrix.d };
+		});
+		expect(geometry.width).toBeGreaterThanOrEqual(380);
+		expect(geometry.scaleX).toBeCloseTo(geometry.scaleY, 4);
+	}
+	await logo.click();
+	await expect(page.getByRole("dialog")).toContainText("Synthesizer Lab");
+});

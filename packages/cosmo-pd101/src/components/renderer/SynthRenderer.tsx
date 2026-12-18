@@ -161,7 +161,7 @@ const SynthRenderer = memo(function SynthRenderer({
 												<button
 													key={mode}
 													type="button"
-													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
+													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-3.5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
 													aria-pressed={workspaceMode === mode}
 													onClick={() => setWorkspaceMode(mode)}
 												>

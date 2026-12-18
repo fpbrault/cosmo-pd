@@ -83,7 +83,7 @@ export function LcdGlass({
 			aria-hidden="true"
 			viewBox="0 0 216 28"
 			className="block h-full w-full fill-current"
-			preserveAspectRatio="none"
+			preserveAspectRatio="xMidYMid meet"
 		>
 			<Characters
 				text={row(title, status)}
