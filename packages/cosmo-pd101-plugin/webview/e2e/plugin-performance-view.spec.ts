@@ -329,6 +329,26 @@ test.describe("Simple workspace", () => {
 		await expect(slot(1)).toHaveText(/Chorus/i);
 		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");
 	});
+	test("selects vibrato shapes in the compact CZ strip", async ({ page }) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		await slots.getByRole("button", { name: /add effect in slot 1/i }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Vibrato", exact: true })
+			.click();
+		const bar = page.getByTestId("fx-editor");
+		await slots.getByRole("button", { name: "Edit Vibrato" }).click();
+		const group = bar.getByRole("group");
+		await expect(group.locator("svg")).toHaveCount(4);
+		const saw = group.getByRole("button", { name: "Saw", exact: true });
+		await saw.click();
+		await expect(saw).toHaveAttribute("aria-pressed", "true");
+		await expect(group.getByRole("button", { pressed: true })).toHaveCount(1);
+		await expect(bar.getByRole("spinbutton").last()).toBeInViewport();
+	});
+
 	test("opens detailed effect controls and supports bypass and removal", async ({
 		page,
 	}) => {
