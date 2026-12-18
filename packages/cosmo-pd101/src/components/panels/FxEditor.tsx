@@ -32,7 +32,9 @@ export default function FxEditor({
 				{!compact && `0${slot + 1} · `}
 				{config.title}
 			</h3>
-			<FxTrace slot={slot} compact={compact} />
+			{(compact || type !== "eq8Band") && (
+				<FxTrace slot={slot} compact={compact} />
+			)}
 			<FxSlotContext.Provider value={compact ? "compact" : "focus"}>
 				<FxSlotModuleRenderer
 					key={`${type}-${slot}`}
