@@ -100,6 +100,7 @@ type ModuleFrameProps = {
 	onToggleEnabled?: () => void;
 	className?: string;
 	columns?: number;
+	expandEditor?: boolean;
 	children: React.ReactNode;
 };
 
@@ -130,6 +131,7 @@ export default function ModuleFrame({
 	onToggleEnabled,
 	className = "",
 	columns = 4,
+	expandEditor = false,
 	children,
 }: ModuleFrameProps) {
 	const dimmed = !enabled;
@@ -167,7 +169,11 @@ export default function ModuleFrame({
 		return (
 			<>
 				<div
-					className={`grid ${columnClass} w-full items-center justify-items-center gap-3 py-1`}
+					className={
+						expandEditor
+							? "flex min-h-64 flex-1"
+							: `grid ${columnClass} w-full items-center justify-items-center gap-3 py-1`
+					}
 				>
 					{children}
 				</div>
