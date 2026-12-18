@@ -56,3 +56,4 @@ coverage-final.json
 
 .cargo/config.toml
 .clang-module-cache
+/bun.lockb

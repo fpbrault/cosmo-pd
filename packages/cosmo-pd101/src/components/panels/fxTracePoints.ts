@@ -88,7 +88,7 @@ export function trace(
 			}
 			case "multimodeFilter": {
 				const center = Math.log10(Math.max(20, value("cutoffHz")) / 20) / 3;
-				const d = (x - center) * (value("poles") ? 42 : 20);
+				const d = (x - center) * (params.fourPole ? 42 : 20);
 				const low = 1 / (1 + Math.exp(d));
 				const peak = Math.exp(-d * d * 0.4);
 				const pass =

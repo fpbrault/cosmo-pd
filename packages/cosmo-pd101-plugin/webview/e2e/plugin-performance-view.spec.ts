@@ -329,6 +329,55 @@ test.describe("Simple workspace", () => {
 		await expect(slot(1)).toHaveText(/Chorus/i);
 		await expect(page.getByTestId("fx-editor")).toContainText("01 · Delay");
 	});
+	test("selects filter modes and slopes in the compact CZ strip", async ({
+		page,
+	}) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		await slots.getByRole("button", { name: /add effect in slot 1/i }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Multimode Filter", exact: true })
+			.click();
+		const bar = page.getByTestId("fx-editor");
+		await slots.getByRole("button", { name: "Edit Multimode Filter" }).click();
+		const mode = bar.getByRole("group", { name: "Mode" });
+		await expect(mode.locator("svg")).toHaveCount(3);
+		for (const name of ["High-pass", "Band-pass", "Low-pass"]) {
+			const button = mode.getByRole("button", { name, exact: true });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-pressed", "true");
+		}
+		const slope = bar.getByRole("group", { name: "Slope" });
+		for (const name of ["24 dB", "12 dB"]) {
+			const button = slope.getByRole("button", { name });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-pressed", "true");
+			await expect(slope.getByText(name)).toBeVisible();
+		}
+	});
+
+	test("selects vibrato shapes in the compact CZ strip", async ({ page }) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		const slots = page.getByTestId("performance-fx-slots");
+		await slots.getByRole("button", { name: /add effect in slot 1/i }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Vibrato", exact: true })
+			.click();
+		const bar = page.getByTestId("fx-editor");
+		await slots.getByRole("button", { name: "Edit Vibrato" }).click();
+		const group = bar.getByRole("group");
+		await expect(group.locator("svg")).toHaveCount(4);
+		const saw = group.getByRole("button", { name: "Saw", exact: true });
+		await saw.click();
+		await expect(saw).toHaveAttribute("aria-pressed", "true");
+		await expect(group.getByRole("button", { pressed: true })).toHaveCount(1);
+		await expect(bar.getByRole("spinbutton").last()).toBeInViewport();
+	});
+
 	test("opens detailed effect controls and supports bypass and removal", async ({
 		page,
 	}) => {
@@ -598,4 +647,44 @@ test.describe("Fast FX grip drags", () => {
 			await expect(grip(to)).toBeVisible();
 		}
 	});
+});
+
+test("Advanced FX rows keep power above the grip and center the empty add button", async ({
+	page,
+}) => {
+	await page.getByRole("button", { name: /^fx$/i }).click();
+	const chain = page.getByTestId("fx-focus");
+	const rows = chain.locator("[data-fx-slot]");
+	await expect(rows).toHaveCount(6);
+	const row = rows.first();
+	const add = row.getByRole("button", { name: "Add effect in slot 1" });
+	await add.hover();
+	const empty = await row.boundingBox();
+	const plus = await add.boundingBox();
+	if (!empty || !plus) throw new Error("Missing empty FX row");
+	expect(plus.width).toBeCloseTo(plus.height, 0);
+	expect(plus.x + plus.width / 2).toBeCloseTo(empty.x + empty.width / 2, 0);
+	await add.click();
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: "Delay", exact: true })
+		.click();
+	const power = await row.getByRole("switch").boundingBox();
+	const grip = await row
+		.getByRole("button", { name: "Move Delay" })
+		.boundingBox();
+	const picker = await row
+		.getByRole("button", { name: "Change effect type (Delay)" })
+		.boundingBox();
+	const edit = await row
+		.getByRole("button", { name: "Edit Delay" })
+		.boundingBox();
+	if (!power || !grip || !picker || !edit)
+		throw new Error("Missing FX controls");
+	expect(power.x).toBeCloseTo(grip.x, 0);
+	expect(power.y + power.height).toBeLessThanOrEqual(grip.y + 0.1);
+	expect(grip.x + grip.width).toBeLessThan(picker.x);
+	expect(picker.x + picker.width).toBeLessThan(edit.x);
+	await expect(row.getByRole("spinbutton")).toHaveCount(0);
+	await expect(row).not.toHaveText(/01/);
 });
