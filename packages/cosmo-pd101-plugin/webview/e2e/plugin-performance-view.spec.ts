@@ -542,3 +542,60 @@ test.describe("Simple workspace", () => {
 		).toBeVisible();
 	});
 });
+
+test.describe("Fast FX grip drags", () => {
+	test.use({ hasTouch: true });
+
+	test("one move and immediate release reorders by mouse and touch", async ({
+		page,
+	}) => {
+		await page.getByRole("button", { name: "Simple" }).click();
+		await page.getByRole("button", { name: "Expand Effects section" }).click();
+		await page.getByRole("button", { name: "Add effect in slot 1" }).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Delay", exact: true })
+			.click();
+		const slot = (index: number) => page.locator(`[data-fx-slot="${index}"]`);
+		const grip = (index: number) =>
+			slot(index).getByRole("button", { name: "Move Delay" });
+		const touch = await page.context().newCDPSession(page);
+		for (const input of ["mouse", "touch"]) {
+			const from = input === "mouse" ? 0 : 3;
+			const to = 3 - from;
+			// Wait for the layout to settle before pressing, never between events.
+			await grip(from).hover({ trial: true });
+			const source = await grip(from).boundingBox();
+			const target = await slot(to).boundingBox();
+			if (!source || !target) throw new Error("Missing FX slot");
+			const start = {
+				x: source.x + source.width / 2,
+				y: source.y + source.height / 2,
+			};
+			const end = {
+				x: target.x + target.width / 2,
+				y: target.y + target.height / 2,
+			};
+			if (input === "mouse") {
+				await page.mouse.move(start.x, start.y);
+				await page.mouse.down();
+				await page.mouse.move(end.x, end.y);
+				await page.mouse.up();
+			} else {
+				await touch.send("Input.dispatchTouchEvent", {
+					type: "touchStart",
+					touchPoints: [start],
+				});
+				await touch.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [end],
+				});
+				await touch.send("Input.dispatchTouchEvent", {
+					type: "touchEnd",
+					touchPoints: [],
+				});
+			}
+			await expect(grip(to)).toBeVisible();
+		}
+	});
+});

@@ -4,9 +4,8 @@ import {
 	DragOverlay,
 	type KeyboardCoordinateGetter,
 	KeyboardSensor,
-	MouseSensor,
+	PointerSensor,
 	pointerWithin,
-	TouchSensor,
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
@@ -68,10 +67,9 @@ export default function FxChain({
 		return { x: rect.left, y: rect.top };
 	};
 	const sensors = useSensors(
-		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-		useSensor(TouchSensor, {
-			activationConstraint: { delay: 180, tolerance: 10 },
-		}),
+		// Only the touch-none grips activate this sensor. Start on press so
+		// even a single move before release reaches collision detection.
+		useSensor(PointerSensor),
 		useSensor(KeyboardSensor, {
 			coordinateGetter: keyboardCoordinates,
 			keyboardCodes: {
