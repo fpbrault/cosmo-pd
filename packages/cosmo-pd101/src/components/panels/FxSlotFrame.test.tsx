@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import FxSlotFrame from "./FxSlotFrame";
 
 const setFxSlotType = vi.fn();
+const setFxSlotEnabled = vi.fn();
 
 vi.mock("@dnd-kit/sortable", () => ({
 	defaultAnimateLayoutChanges: vi.fn(() => true),
@@ -37,11 +38,33 @@ vi.mock("@/features/synth/synthStore", () => ({
 				{ type: "empty", params: {} },
 			],
 			setFxSlotType,
+			setFxSlotEnabled,
 		}),
 	),
 }));
 
 describe("FxSlotFrame", () => {
+	it("keeps the Advanced effect picker, bypass and edit actions separate", () => {
+		const onSelect = vi.fn();
+		render(
+			<FxSlotFrame
+				slot={0}
+				layout="focus"
+				selected={null}
+				onSelect={onSelect}
+			/>,
+		);
+		const picker = screen.getByRole("button", {
+			name: "Change effect type (Delay)",
+		});
+		expect(picker).toHaveTextContent("Delay");
+		fireEvent.click(screen.getByRole("switch", { name: "Bypass Delay" }));
+		expect(setFxSlotEnabled).toHaveBeenCalledWith(0, false);
+		expect(onSelect).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Edit Delay" }));
+		expect(onSelect).toHaveBeenCalledWith(0);
+		expect(picker).toHaveAttribute("aria-expanded", "false");
+	});
 	it("changes type directly without opening the editor", () => {
 		render(
 			<FxSlotFrame
