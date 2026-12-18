@@ -572,7 +572,7 @@ export default function ControlKnob({
 						ref={setValueBubbleInputRef}
 						type="text"
 						aria-label={valueControlLabel}
-						className={`${valueBubbleBodyClass} w-16 text-center text-base-content outline-none focus:border-primary`}
+						className={`${valueBubbleBodyClass} text-base-content focus:border-primary w-16 text-center outline-none`}
 						style={
 							{
 								"--knob-bubble-arrow-left": `${valueBubbleLayout.arrowLeft}px`,
@@ -702,7 +702,7 @@ export default function ControlKnob({
 
 	const labelEl = label ? (
 		<div
-			className={`max-w-24 gap-1 truncate text-4xs text-base-content/55 uppercase tracking-[0.24em] ${labelClassName ?? ""}`}
+			className={`text-4xs text-base-content/55 max-w-24 gap-1 truncate tracking-[0.24em] uppercase ${labelClassName ?? ""}`}
 		>
 			<span>{label}</span>
 			{labelAccessory}

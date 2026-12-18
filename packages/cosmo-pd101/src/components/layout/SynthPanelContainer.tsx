@@ -25,10 +25,10 @@ export default function SynthPanelContainer({
 	visualClassName,
 }: SynthPanelContainerProps) {
 	return (
-		<div className="h-full bg-cz-inset p-3">
+		<div className="bg-cz-inset h-full p-3">
 			{showEnableToggle ? (
 				<div className="mb-2 flex items-center justify-center gap-2">
-					<span className="font-mono text-3xs text-cz-cream-dim uppercase tracking-wider">
+					<span className="text-3xs text-cz-cream-dim font-mono tracking-wider uppercase">
 						{enableLabel}
 					</span>
 					<Button
@@ -37,7 +37,7 @@ export default function SynthPanelContainer({
 						onClick={() => onToggleEnabled?.(!enabled)}
 					>
 						<span
-							className={`font-bold font-mono text-5xs uppercase tracking-wider ${
+							className={`text-5xs font-mono font-bold tracking-wider uppercase ${
 								enabled ? "text-white" : "text-cz-cream-dim"
 							}`}
 						>

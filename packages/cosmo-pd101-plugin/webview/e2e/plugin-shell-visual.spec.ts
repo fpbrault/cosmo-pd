@@ -39,11 +39,11 @@ test.describe("Plugin shell visual smoke", () => {
 		});
 	});
 
-	test("shows automatic scope controls without a manual trigger", async ({
+	test("keeps the scope free of scaling and trigger controls", async ({
 		page,
 	}) => {
-		await expect(page.getByText("Cycles", { exact: true })).toBeVisible();
-		await expect(page.getByText("Zoom", { exact: true })).toBeVisible();
+		await expect(page.getByText("Cycles", { exact: true })).toHaveCount(0);
+		await expect(page.getByText("Zoom", { exact: true })).toHaveCount(0);
 		await expect(page.getByText("Trig", { exact: true })).toHaveCount(0);
 	});
 

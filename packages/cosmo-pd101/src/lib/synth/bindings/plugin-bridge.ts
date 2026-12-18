@@ -651,7 +651,6 @@ export type SynthParams = {
 	frequency: number | null,
 	tempoBpm?: number | null,
 	volume: number | null,
-	czDacEnabled?: boolean,
 	polyMode: PolyMode,
 	legato: boolean,
 	portamento: PortamentoParams,

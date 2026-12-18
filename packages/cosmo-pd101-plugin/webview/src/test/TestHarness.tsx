@@ -48,10 +48,10 @@ function MessageRow({ msg }: { msg: MockBridgeMessage }) {
 
 	return (
 		<div
-			className={`flex gap-1 border-base-content/5 border-b px-1 py-0.5 ${color} hover:bg-base-content/5`}
+			className={`border-base-content/5 flex gap-1 border-b px-1 py-0.5 ${color} hover:bg-base-content/5`}
 		>
 			<span className="w-20 shrink-0 font-bold">{msg.type}</span>
-			<span className="wrap-break-word flex-1 text-base-content/70">
+			<span className="text-base-content/70 flex-1 wrap-break-word">
 				{fullText}
 			</span>
 		</div>
@@ -154,7 +154,7 @@ export default function TestHarness() {
 			{/* Floating toggle button — always present in test mode */}
 			<button
 				type="button"
-				className="fixed bottom-2 left-2 z-9999 rounded border border-base-content/30 bg-base-300/90 px-2 py-1 font-mono text-2xs text-base-content/80 shadow backdrop-blur hover:bg-base-300"
+				className="border-base-content/30 bg-base-300/90 text-2xs text-base-content/80 hover:bg-base-300 fixed bottom-2 left-2 z-9999 rounded border px-2 py-1 font-mono shadow backdrop-blur"
 				onClick={() => setPanelOpen((o) => !o)}
 				data-testid="debug-panel-toggle"
 			>
@@ -164,16 +164,16 @@ export default function TestHarness() {
 			{/* Debug Panel */}
 			{panelOpen && (
 				<div
-					className="fixed bottom-8 left-2 z-9998 flex max-h-[60vh] w-96 flex-col overflow-hidden rounded border border-base-content/30 bg-base-300/95 shadow-xl backdrop-blur"
+					className="border-base-content/30 bg-base-300/95 fixed bottom-8 left-2 z-9998 flex max-h-[60vh] w-96 flex-col overflow-hidden rounded border shadow-xl backdrop-blur"
 					data-testid="debug-panel"
 				>
 					{/* Header */}
-					<div className="flex items-center justify-between border-base-content/20 border-b px-3 py-1.5">
-						<span className="font-bold font-mono text-2xs text-base-content/80">
+					<div className="border-base-content/20 flex items-center justify-between border-b px-3 py-1.5">
+						<span className="text-2xs text-base-content/80 font-mono font-bold">
 							MOCK HOST DEBUG
 						</span>
 						<span
-							className="font-mono text-3xs text-base-content/50"
+							className="text-3xs text-base-content/50 font-mono"
 							data-testid="debug-message-count"
 						>
 							{messages.length} msgs
@@ -182,17 +182,17 @@ export default function TestHarness() {
 
 					{/* Virtual DSP state */}
 					<div className="border-base-content/10 border-b px-3 py-1.5">
-						<div className="mb-1 font-mono text-3xs text-base-content/50 uppercase tracking-wider">
+						<div className="text-3xs text-base-content/50 mb-1 font-mono tracking-wider uppercase">
 							Virtual DSP State
 						</div>
 						<div
-							className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-3xs"
+							className="text-3xs grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono"
 							data-testid="debug-dsp-state"
 						>
 							{Object.entries(virtualState).map(([id, val]) => (
 								<div
 									key={id}
-									className="flex justify-between text-base-content/70"
+									className="text-base-content/70 flex justify-between"
 								>
 									<span>id:{id}</span>
 									<span className="text-primary">{val.toFixed(3)}</span>
@@ -203,7 +203,7 @@ export default function TestHarness() {
 
 					{/* Inbound push controls */}
 					<div className="border-base-content/10 border-b px-3 py-1.5">
-						<div className="mb-1 font-mono text-3xs text-base-content/50 uppercase tracking-wider">
+						<div className="text-3xs text-base-content/50 mb-1 font-mono tracking-wider uppercase">
 							Push Inbound (Numeric or String ID → Value)
 						</div>
 						<div className="flex gap-1">
@@ -211,7 +211,7 @@ export default function TestHarness() {
 								type="text"
 								value={pushParamId}
 								onChange={(e) => setPushParamId(e.target.value)}
-								className="w-16 rounded border border-base-content/20 bg-base-200 px-1 font-mono text-2xs text-base-content outline-none focus:border-primary"
+								className="border-base-content/20 bg-base-200 text-2xs text-base-content focus:border-primary w-16 rounded border px-1 font-mono outline-none"
 								placeholder="ID"
 								data-testid="debug-push-id"
 							/>
@@ -220,14 +220,14 @@ export default function TestHarness() {
 								step="0.1"
 								value={pushValue}
 								onChange={(e) => setPushValue(e.target.value)}
-								className="w-20 rounded border border-base-content/20 bg-base-200 px-1 font-mono text-2xs text-base-content outline-none focus:border-primary"
+								className="border-base-content/20 bg-base-200 text-2xs text-base-content focus:border-primary w-20 rounded border px-1 font-mono outline-none"
 								placeholder="Value"
 								data-testid="debug-push-value"
 							/>
 							<button
 								type="button"
 								onClick={handlePushParam}
-								className="rounded border border-primary/60 px-2 font-mono text-2xs text-primary hover:bg-primary/10"
+								className="border-primary/60 text-2xs text-primary hover:bg-primary/10 rounded border px-2 font-mono"
 								data-testid="debug-push-btn"
 							>
 								Push
@@ -238,24 +238,24 @@ export default function TestHarness() {
 					{/* Message history */}
 					<div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-1.5">
 						<div className="mb-1 flex items-center justify-between">
-							<span className="font-mono text-3xs text-base-content/50 uppercase tracking-wider">
+							<span className="text-3xs text-base-content/50 font-mono tracking-wider uppercase">
 								Message Log
 							</span>
 							<button
 								type="button"
 								onClick={handleClearMessages}
-								className="font-mono text-3xs text-error/70 hover:text-error"
+								className="text-3xs text-error/70 hover:text-error font-mono"
 								data-testid="debug-clear-btn"
 							>
 								Clear
 							</button>
 						</div>
 						<div
-							className="flex-1 overflow-y-auto font-mono text-3xs"
+							className="text-3xs flex-1 overflow-y-auto font-mono"
 							data-testid="debug-message-log"
 						>
 							{messages.length === 0 ? (
-								<div className="py-2 text-center text-base-content/30">
+								<div className="text-base-content/30 py-2 text-center">
 									No messages yet
 								</div>
 							) : (

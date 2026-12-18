@@ -164,7 +164,7 @@ export default function ModMatrixAmountCell({
 			onKeyDown={handleKeyDown}
 			title={hasValue ? `${formatAmount(amount)} · ${clearHint}` : undefined}
 			aria-label={ariaLabel}
-			className={`group/cell relative flex aspect-square min-h-0 min-w-0 touch-none select-none items-center justify-center overflow-hidden rounded-[0.3rem] border p-1 font-mono text-[0.56rem] transition-colors ${
+			className={`group/cell relative flex aspect-square min-h-0 min-w-0 touch-none items-center justify-center overflow-hidden rounded-[0.3rem] border p-1 font-mono text-[0.56rem] transition-colors select-none ${
 				selected
 					? `${routeBorderClass} bg-cz-panel/80 text-cz-cream shadow-[0_0_0_1px_rgba(255,255,255,0.22)]`
 					: isActiveRoute
@@ -184,7 +184,7 @@ export default function ModMatrixAmountCell({
 					aria-hidden="true"
 				/>
 			) : null}
-			<span className="pointer-events-none relative z-10 whitespace-nowrap font-bold text-cz-cream">
+			<span className="text-cz-cream pointer-events-none relative z-10 font-bold whitespace-nowrap">
 				{hasValue ? formatAmount(amount) : "·"}
 			</span>
 		</button>

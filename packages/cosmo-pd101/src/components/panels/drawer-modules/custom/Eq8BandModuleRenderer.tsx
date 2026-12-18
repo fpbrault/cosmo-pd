@@ -61,7 +61,7 @@ export default function Eq8BandModuleRenderer() {
 					/>
 				))
 			) : (
-				<div className="col-span-full rounded-md bg-cz-inset/25 px-2 pt-2 pb-1.5">
+				<div className="bg-cz-inset/25 col-span-full rounded-md px-2 pt-2 pb-1.5">
 					<FxVerticalSliderGroup
 						rulerTopOffset={17}
 						rulerHeight={122}

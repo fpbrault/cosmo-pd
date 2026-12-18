@@ -358,7 +358,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -892,7 +891,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -1365,7 +1363,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -1840,7 +1837,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -2261,7 +2257,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -2692,7 +2687,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -3133,7 +3127,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "mono",
 				legato: false,
 				portamento: {
@@ -3554,7 +3547,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 220.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -4014,7 +4006,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -4456,7 +4447,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -4847,7 +4837,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -5317,7 +5306,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -5759,7 +5747,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -6184,7 +6171,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -6609,7 +6595,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -7034,7 +7019,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -7476,7 +7460,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -7884,7 +7867,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -8326,7 +8308,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -8751,7 +8732,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -9159,7 +9139,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -9584,7 +9563,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -9992,7 +9970,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -10417,7 +10394,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -10859,7 +10835,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -11301,7 +11276,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -11743,7 +11717,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -12185,7 +12158,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -12610,7 +12582,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -13035,7 +13006,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -13443,7 +13413,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -13868,7 +13837,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -14310,7 +14278,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -14735,7 +14702,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -15160,7 +15126,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -15602,7 +15567,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -16010,7 +15974,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -16452,7 +16415,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -16877,7 +16839,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -17302,7 +17263,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -17727,7 +17687,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -18152,7 +18111,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -18560,7 +18518,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -19002,7 +18959,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -19410,7 +19366,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -19852,7 +19807,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -20290,7 +20244,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -20801,7 +20754,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -21209,7 +21161,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -21617,7 +21568,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -22042,7 +21992,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -22450,7 +22399,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -22858,7 +22806,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -23266,7 +23213,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -23708,7 +23654,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -24178,7 +24123,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -24586,7 +24530,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -25028,7 +24971,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -25453,7 +25395,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -25861,7 +25802,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -26303,7 +26243,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -26728,7 +26667,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -27136,7 +27074,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -27561,7 +27498,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -28003,7 +27939,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -28428,7 +28363,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -28853,7 +28787,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -29278,7 +29211,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -29703,7 +29635,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -30145,7 +30076,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -30570,7 +30500,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -31012,7 +30941,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -31454,7 +31382,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -31879,7 +31806,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -32287,7 +32213,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -32695,7 +32620,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -33103,7 +33027,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -33511,7 +33434,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -33919,7 +33841,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -34361,7 +34282,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -34786,7 +34706,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -35211,7 +35130,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -35619,7 +35537,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -36044,7 +35961,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -36486,7 +36402,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -36894,7 +36809,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -37302,7 +37216,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -37727,7 +37640,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -38169,7 +38081,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -38577,7 +38488,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "mono",
 				legato: false,
 				portamento: {
@@ -39019,7 +38929,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -39427,7 +39336,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -39869,7 +39777,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -40311,7 +40218,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -40753,7 +40659,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -41195,7 +41100,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -41620,7 +41524,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -42062,7 +41965,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -42504,7 +42406,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -42929,7 +42830,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -43371,7 +43271,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -43796,7 +43695,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -44221,7 +44119,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -44663,7 +44560,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -45105,7 +45001,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -45513,7 +45408,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -45921,7 +45815,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -46360,7 +46253,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -46785,7 +46677,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -47193,7 +47084,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -47635,7 +47525,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -48103,7 +47992,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -48528,7 +48416,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -48919,7 +48806,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -49358,7 +49244,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -49766,7 +49651,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -50191,7 +50075,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -50612,7 +50495,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -51047,7 +50929,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -51541,7 +51422,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "mono",
 				legato: false,
 				portamento: {
@@ -51996,7 +51876,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -52451,7 +52330,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {
@@ -52919,7 +52797,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "mono",
 				legato: false,
 				portamento: {
@@ -53344,7 +53221,6 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				frequency: 440.0,
 				tempoBpm: 120.0,
 				volume: 1.0,
-				czDacEnabled: false,
 				polyMode: "poly8",
 				legato: false,
 				portamento: {

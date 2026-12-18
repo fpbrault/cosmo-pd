@@ -9,7 +9,7 @@ export default function PerformanceVoiceRack({
 	let hasPreviousSection = false;
 	return (
 		<section
-			className="flex min-w-0 flex-1 flex-col overflow-hidden bg-cz-surface/80"
+			className="bg-cz-surface/80 flex min-w-0 flex-1 flex-col overflow-hidden"
 			data-testid="simple-voice-rack"
 		>
 			<SimpleSectionHeader className="text-[0.5rem]">VOICE</SimpleSectionHeader>
@@ -23,7 +23,7 @@ export default function PerformanceVoiceRack({
 							{showDivider ? (
 								<span
 									aria-hidden="true"
-									className="my-1 w-px justify-self-center bg-cz-border/80"
+									className="bg-cz-border/80 my-1 w-px justify-self-center"
 								/>
 							) : null}
 							{section}

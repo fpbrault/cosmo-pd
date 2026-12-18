@@ -58,32 +58,32 @@ export default memo(function PresetLibraryHeader({
 }: PresetLibraryHeaderProps) {
 	const { t } = useTranslation("synth");
 	return (
-		<div className="grid grid-cols-[1fr_auto] items-start gap-3 border-cz-border border-b bg-cz-body px-5 py-4">
+		<div className="border-cz-border bg-cz-body grid grid-cols-[1fr_auto] items-start gap-3 border-b px-5 py-4">
 			<div>
-				<p className="font-mono text-3xs text-cz-gold uppercase tracking-[0.32em]">
+				<p className="text-3xs text-cz-gold font-mono tracking-[0.32em] uppercase">
 					{t("presetLibrary.title")}
 				</p>
-				<h2 className="mt-1 truncate font-bold font-mono text-cz-cream text-xl">
+				<h2 className="text-cz-cream mt-1 truncate font-mono text-xl font-bold">
 					{activePresetName}
 				</h2>
 			</div>
 			<div className="flex flex-wrap place-content-end items-center gap-2">
-				<p className="font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.2em]">
+				<p className="text-4xs text-cz-cream-dim font-mono tracking-[0.2em] uppercase">
 					{totalCount}{" "}
 					{totalCount === 1
 						? t("presetLibrary.foundSingular")
 						: t("presetLibrary.foundPlural")}
 				</p>
-				<div className="flex min-w-64 items-center overflow-hidden rounded-md border border-cz-border bg-cz-inset">
+				<div className="border-cz-border bg-cz-inset flex min-w-64 items-center overflow-hidden rounded-md border">
 					<SynthTextInput
 						value={search}
 						onChange={onSearchChange}
 						placeholder={t("presetLibrary.searchPlaceholder")}
-						className="h-10 min-w-0 flex-1 bg-transparent px-3 text-cz-cream text-sm placeholder-cz-cream-dim/70 outline-none"
+						className="text-cz-cream placeholder-cz-cream-dim/70 h-10 min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
 					/>
 					<button
 						type="button"
-						className="btn btn-ghost btn-xs mr-2 h-6 min-h-0 rounded-sm border border-cz-border/70 px-1.5 text-cz-cream-dim hover:border-cz-light-blue/60 hover:bg-cz-body hover:text-cz-cream disabled:border-cz-border/30 disabled:text-cz-cream-dim/40"
+						className="btn btn-ghost btn-xs border-cz-border/70 text-cz-cream-dim hover:border-cz-light-blue/60 hover:bg-cz-body hover:text-cz-cream disabled:border-cz-border/30 disabled:text-cz-cream-dim/40 mr-2 h-6 min-h-0 rounded-sm border px-1.5"
 						aria-label={t("presetLibrary.clearSearchAria")}
 						disabled={search.length === 0}
 						onClick={onClearSearch}
@@ -108,7 +108,7 @@ export default memo(function PresetLibraryHeader({
 			</div>
 			<div className="flex gap-1">
 				<fieldset className="fieldset">
-					<legend className="fieldset-legend font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.18em]">
+					<legend className="fieldset-legend text-4xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 						{t("presetLibrary.filterAuthor")}
 					</legend>
 					<form
@@ -148,7 +148,7 @@ export default memo(function PresetLibraryHeader({
 					</form>
 				</fieldset>
 				<fieldset className="fieldset">
-					<legend className="fieldset-legend font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.18em]">
+					<legend className="fieldset-legend text-4xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 						{t("presetLibrary.filterBank")}
 					</legend>
 					<form
@@ -189,7 +189,7 @@ export default memo(function PresetLibraryHeader({
 				</fieldset>
 			</div>
 			<fieldset className="fieldset max-w-164">
-				<legend className="fieldset-legend font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.18em]">
+				<legend className="fieldset-legend text-4xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 					{t("presetLibrary.filterTags")}
 				</legend>
 				<form
@@ -235,24 +235,24 @@ export default memo(function PresetLibraryHeader({
 					</div>
 				</form>
 			</fieldset>
-			<div className="col-span-2 mr-68 grid grid-cols-[2.5rem_2.5rem_minmax(14rem,1fr)_minmax(8rem,1fr)_9rem_minmax(10rem,1fr)] border-cz-border border-b bg-cz-body px-4 py-2 font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.22em]">
+			<div className="border-cz-border bg-cz-body text-4xs text-cz-cream-dim col-span-2 mr-68 grid grid-cols-[2.5rem_2.5rem_minmax(14rem,1fr)_minmax(8rem,1fr)_9rem_minmax(10rem,1fr)] border-b px-4 py-2 font-mono tracking-[0.22em] uppercase">
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("star")}
 				>
 					★{getSortIndicator("star")}
 				</button>
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("favorite")}
 				>
 					♥{getSortIndicator("favorite")}
 				</button>
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("name")}
 				>
 					{t("presetLibrary.sortName")}
@@ -260,7 +260,7 @@ export default memo(function PresetLibraryHeader({
 				</button>
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("bank")}
 				>
 					{t("presetLibrary.sortBank")}
@@ -268,7 +268,7 @@ export default memo(function PresetLibraryHeader({
 				</button>
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("author")}
 				>
 					{t("presetLibrary.sortAuthor")}
@@ -276,7 +276,7 @@ export default memo(function PresetLibraryHeader({
 				</button>
 				<button
 					type="button"
-					className="text-left hover:text-cz-cream"
+					className="hover:text-cz-cream text-left"
 					onClick={() => onToggleSort("tags")}
 				>
 					{t("presetLibrary.sortTags")}

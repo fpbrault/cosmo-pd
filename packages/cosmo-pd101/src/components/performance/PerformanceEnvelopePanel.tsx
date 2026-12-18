@@ -26,7 +26,7 @@ export default memo(function PerformanceEnvelopePanel() {
 			className="flex min-h-0 flex-1 items-center gap-3 p-2"
 			data-testid="simple-envelope-panel"
 		>
-			<div className="flex w-[5rem] shrink-0 justify-center border-cz-border border-r pr-2">
+			<div className="border-cz-border flex w-[5rem] shrink-0 justify-center border-r pr-2">
 				<CompactLineEditToggle
 					line1Editable={line1.meta.isAudible}
 					line2Editable={line2.meta.isAudible}

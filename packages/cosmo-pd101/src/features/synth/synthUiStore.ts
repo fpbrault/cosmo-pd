@@ -47,7 +47,6 @@ type SynthUiState = {
 	scopeVisualizationMode: ScopeVisualizationMode;
 	scopeColorTheme: ScopeColorTheme;
 	brandInfoOpen: boolean;
-	globalPanelOpen: boolean;
 	midiLearnOpen: boolean;
 	macroLabelEditorOpen: boolean;
 	keyboardSettingsOpen: boolean;
@@ -78,7 +77,6 @@ type SynthUiActions = {
 	setScopeVisualizationMode: (mode: ScopeVisualizationMode) => void;
 	setScopeColorTheme: (theme: ScopeColorTheme) => void;
 	setBrandInfoOpen: (open: boolean) => void;
-	setGlobalPanelOpen: (open: boolean) => void;
 	setMidiLearnOpen: (open: boolean) => void;
 	setMacroLabelEditorOpen: (open: boolean) => void;
 	setKeyboardSettingsOpen: (open: boolean) => void;
@@ -132,7 +130,6 @@ const DEFAULT_UI_STATE: SynthUiState = {
 	scopeVisualizationMode: "spectrumWaterfall",
 	scopeColorTheme: "vintage",
 	brandInfoOpen: false,
-	globalPanelOpen: false,
 	midiLearnOpen: false,
 	macroLabelEditorOpen: false,
 	keyboardSettingsOpen: false,
@@ -292,10 +289,6 @@ const normalizeSynthUiState = (value: unknown): SynthUiState => {
 			typeof candidate.brandInfoOpen === "boolean"
 				? candidate.brandInfoOpen
 				: DEFAULT_UI_STATE.brandInfoOpen,
-		globalPanelOpen:
-			typeof candidate.globalPanelOpen === "boolean"
-				? candidate.globalPanelOpen
-				: DEFAULT_UI_STATE.globalPanelOpen,
 		midiLearnOpen:
 			typeof candidate.midiLearnOpen === "boolean"
 				? candidate.midiLearnOpen
@@ -345,7 +338,6 @@ export const useSynthUiStore = create<SynthUiStore>()(
 				set({ scopeVisualizationMode: mode }),
 			setScopeColorTheme: (theme) => set({ scopeColorTheme: theme }),
 			setBrandInfoOpen: (open) => set({ brandInfoOpen: open }),
-			setGlobalPanelOpen: (open) => set({ globalPanelOpen: open }),
 			setMidiLearnOpen: (open) => set({ midiLearnOpen: open }),
 			setMacroLabelEditorOpen: (open) => set({ macroLabelEditorOpen: open }),
 			setKeyboardSettingsOpen: (open) => set({ keyboardSettingsOpen: open }),

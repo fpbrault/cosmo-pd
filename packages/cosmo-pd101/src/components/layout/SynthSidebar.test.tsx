@@ -8,8 +8,11 @@ vi.mock("@/components/panels/analysis/ScopeDisplay", () => ({
 vi.mock("@/components/panels/midi/MidiLearnPanel", () => ({
 	default: () => <div data-testid="midi-learn-panel" />,
 }));
-vi.mock("@/components/panels/voice/PresetVoiceSettingsPanel", () => ({
+vi.mock("../performance/PerformanceVoiceSection", () => ({
 	default: () => <div data-testid="preset-voice-settings-panel" />,
+}));
+vi.mock("../performance/PerformanceRoutingSection", () => ({
+	default: () => <div data-testid="routing" />,
 }));
 vi.mock("./SynthSidebarButtons", () => ({
 	default: () => <div data-testid="sidebar-buttons" />,
@@ -34,6 +37,8 @@ describe("SynthSidebar", () => {
 		mockedMidiLearnOpen = false;
 		render(<SynthSidebar />);
 		expect(screen.getByTestId("scope-mini-display")).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Voice" })).toBeVisible();
+		expect(screen.getByTestId("routing")).toBeInTheDocument();
 		expect(screen.getByTestId("sidebar-buttons")).toBeInTheDocument();
 		expect(
 			screen.getByTestId("preset-voice-settings-panel"),

@@ -91,10 +91,9 @@ const colorStyles: Record<
 			"text-white border-[#3a838c] bg-[linear-gradient(180deg,#85dde5_0%,#61c9d1_30%,#389fa9_100%)] hover:bg-[linear-gradient(180deg,#8ee6ee_0%,#6ed6de_30%,#43adb8_100%)]",
 	},
 	grey: {
-		active:
-			"text-white border-[#7b7b76] bg-[linear-gradient(180deg,#8e8d88_0%,#747470_100%)]",
+		active: "text-cz-body border-cz-tab-grey bg-cz-tab-grey-dim",
 		inactive:
-			"text-white border-[#74736f] bg-[linear-gradient(180deg,#aeada8_0%,#8c8b86_30%,#6e6d69_100%)] hover:bg-[linear-gradient(180deg,#b6b5b0_0%,#979691_30%,#787773_100%)]",
+			"text-cz-body border-cz-tab-grey-dim bg-linear-to-b from-cz-tab-grey to-cz-tab-grey-dim hover:brightness-110",
 	},
 	red: {
 		active:

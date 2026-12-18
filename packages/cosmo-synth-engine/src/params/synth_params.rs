@@ -100,10 +100,6 @@ pub(crate) fn default_ring_gain() -> f32 {
     4.0
 }
 
-pub(crate) fn default_cz_dac_enabled() -> bool {
-    false
-}
-
 pub(crate) fn default_tempo_bpm() -> f32 {
     120.0
 }
@@ -133,8 +129,6 @@ pub struct SynthParams {
     #[serde(default = "default_tempo_bpm")]
     pub tempo_bpm: f32,
     pub volume: f32,
-    #[serde(default = "default_cz_dac_enabled")]
-    pub cz_dac_enabled: bool,
     pub poly_mode: PolyMode,
     pub legato: bool,
     pub portamento: PortamentoParams,
@@ -199,7 +193,6 @@ impl Default for SynthParams {
             frequency: 220.0,
             tempo_bpm: default_tempo_bpm(),
             volume: 1.0,
-            cz_dac_enabled: default_cz_dac_enabled(),
             poly_mode: PolyMode::default(),
             legato: false,
             portamento: PortamentoParams::default(),

@@ -451,7 +451,7 @@ function SynthParamSliderInner({
 				onContextMenu={state.midiLearn.onContextMenu}
 				data-hover-info={resolvedTooltip}
 				{...hoverHandlers}
-				className={`relative rounded-md border border-cz-border/80 bg-cz-inset/85 shadow-inner ${
+				className={`border-cz-border/80 bg-cz-inset/85 relative rounded-md border shadow-inner ${
 					orientation === "vertical"
 						? "mx-auto cursor-ns-resize"
 						: `cursor-ew-resize ${inlineLabel ? "min-w-0 flex-1" : ""}`
@@ -517,7 +517,7 @@ function SynthParamSliderInner({
 
 				<div
 					aria-hidden="true"
-					className="absolute rounded-sm border border-cz-border/70 bg-cz-gold shadow-md"
+					className="border-cz-border/70 bg-cz-gold absolute rounded-sm border shadow-md"
 					style={
 						orientation === "vertical"
 							? {
@@ -540,7 +540,7 @@ function SynthParamSliderInner({
 				{centerMarker ? (
 					<div
 						aria-hidden="true"
-						className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cz-cream/80 bg-cz-panel shadow-[0_0_6px_rgba(255,255,255,0.35)]"
+						className="border-cz-cream/80 bg-cz-panel pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border shadow-[0_0_6px_rgba(255,255,255,0.35)]"
 						style={{ width: 6, height: 6 }}
 					/>
 				) : null}
@@ -562,7 +562,7 @@ function SynthParamSliderInner({
 					style={orientation === "vertical" ? { height: length } : undefined}
 				>
 					<div
-						className="absolute rounded-full bg-cz-light-blue/20"
+						className="bg-cz-light-blue/20 absolute rounded-full"
 						style={
 							orientation === "vertical"
 								? {
@@ -608,7 +608,7 @@ function SynthParamSliderInner({
 					/>
 					<div
 						data-testid="slider-modulated-marker"
-						className="absolute z-20 rounded-full border border-cz-light-blue/80 bg-cz-light-blue shadow-[0_0_8px_rgba(125,211,252,0.8)]"
+						className="border-cz-light-blue/80 bg-cz-light-blue absolute z-20 rounded-full border shadow-[0_0_8px_rgba(125,211,252,0.8)]"
 						style={
 							orientation === "vertical"
 								? {
@@ -632,7 +632,7 @@ function SynthParamSliderInner({
 
 			{showTicks ? (
 				<div
-					className={`pointer-events-none absolute text-cz-cream/75 ${
+					className={`text-cz-cream/75 pointer-events-none absolute ${
 						orientation === "vertical"
 							? "top-5 -right-4.5 bottom-0 w-4"
 							: "right-0 -bottom-3.5 left-0 h-4"
@@ -671,7 +671,7 @@ function SynthParamSliderInner({
 			) : null}
 
 			{showLabels && orientation === "vertical" ? (
-				<div className="mt-1 text-center font-mono text-5xs text-cz-cream/80 uppercase tracking-[0.16em]">
+				<div className="text-5xs text-cz-cream/80 mt-1 text-center font-mono tracking-[0.16em] uppercase">
 					{formatTickLabel(state.controlMin)} /{" "}
 					{formatTickLabel(state.controlMax)}
 				</div>

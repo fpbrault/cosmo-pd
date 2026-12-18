@@ -10,7 +10,7 @@ export default function MiniKeyboardShell({
 	return (
 		<div
 			data-testid="mini-keyboard-overlay"
-			className="flex h-full w-full flex-col overflow-hidden border-cz-border border-t bg-cz-body"
+			className="border-cz-border bg-cz-body flex h-full w-full flex-col overflow-hidden border-t"
 		>
 			{children}
 		</div>

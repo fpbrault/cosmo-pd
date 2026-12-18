@@ -55,11 +55,11 @@ export default memo(function MacroKnobsPanel() {
 	}, []);
 
 	return (
-		<div className="h-full min-h-0 w-full rounded-xl border border-transparent bg-cz-surface">
+		<div className="bg-cz-surface h-full min-h-0 w-full rounded-xl border border-transparent">
 			<div className="flex h-full flex-col overflow-hidden">
-				<div className="flex items-center justify-between border-cz-border/60 border-b px-2 py-1">
+				<div className="border-cz-border/60 flex items-center justify-between border-b px-2 py-1">
 					<div className="flex items-center gap-1.5">
-						<span className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.16em]">
+						<span className="text-2xs text-cz-cream-dim font-mono tracking-[0.16em] uppercase">
 							{t("macro.title")}
 						</span>
 					</div>
@@ -67,7 +67,7 @@ export default memo(function MacroKnobsPanel() {
 						<button
 							ref={settingsBtnRef}
 							type="button"
-							className="btn btn-ghost btn-xs h-6 min-h-0 w-6 p-0 text-cz-cream/90"
+							className="btn btn-ghost btn-xs text-cz-cream/90 h-6 min-h-0 w-6 p-0"
 							onClick={() => setLabelEditorOpen((prev) => !prev)}
 							aria-label={t("macro.editAria")}
 						>

@@ -37,7 +37,7 @@ export default function SynthInfoBar({
 	}, []);
 
 	return (
-		<div className="relative z-20 mt-1 flex min-h-8 flex-nowrap items-center gap-x-3 gap-y-1 rounded-t-sm border border-cz-border/80 bg-cz-body px-3 py-1 font-mono text-[0.62rem] text-cz-cream/80 uppercase tracking-[0.22em] shadow-inner">
+		<div className="border-cz-border/80 bg-cz-body text-cz-cream/80 relative z-20 mt-1 flex min-h-8 flex-nowrap items-center gap-x-3 gap-y-1 rounded-t-sm border px-3 py-1 font-mono text-[0.62rem] tracking-[0.22em] uppercase shadow-inner">
 			<span className="text-cz-light-blue/80">{t("infoBar.info")}</span>
 			<span className="min-w-0 flex-1 truncate whitespace-nowrap">
 				{infoText}
@@ -61,7 +61,7 @@ export default function SynthInfoBar({
 						className={`btn btn-sm px-2 py-1 ${
 							keyboardVisible
 								? "border-cz-gold bg-cz-gold/10 text-cz-gold"
-								: "border-cz-border bg-transparent text-cz-cream/70 hover:text-cz-cream"
+								: "border-cz-border text-cz-cream/70 hover:text-cz-cream bg-transparent"
 						}`}
 					>
 						<MdPiano className="h-3.5 w-3.5" />
@@ -74,9 +74,9 @@ export default function SynthInfoBar({
 						title={settingsTooltip}
 						data-hover-info={settingsTooltip}
 						{...settingsHoverHandlers}
-						className="btn btn-sm border-cz-border bg-transparent px-2 py-1 text-cz-cream/70 hover:text-cz-cream"
+						className="btn btn-sm border-cz-border text-cz-cream/70 hover:text-cz-cream bg-transparent px-2 py-1"
 					>
-						<MdSettings className="h-3 w-3" />
+						<MdSettings className="h-4 w-4" />
 					</Button>
 					<KeyboardSettingsPopover
 						open={settingsOpen}

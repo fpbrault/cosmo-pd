@@ -158,9 +158,9 @@ const ModulatableControl = memo(function ModulatableControl({
 			ref={wrapperRef}
 			className={`group relative inline-flex rounded-xl transition-all ${className} ${
 				modulationTargetState === "targeted"
-					? "ring-2 ring-cz-light-blue/90 ring-offset-2 ring-offset-cz-panel"
+					? "ring-cz-light-blue/90 ring-offset-cz-panel ring-2 ring-offset-2"
 					: modulationTargetState === "available"
-						? "ring-1 ring-cz-light-blue/28 ring-offset-1 ring-offset-transparent"
+						? "ring-cz-light-blue/28 ring-1 ring-offset-1 ring-offset-transparent"
 						: ""
 			}`}
 			onPointerDownCapture={(event) => {
@@ -201,7 +201,7 @@ const ModulatableControl = memo(function ModulatableControl({
 			{children}
 			{modMode && hasActiveRoutes ? (
 				<div
-					className="pointer-events-none absolute z-10 flex items-center gap-1 rounded-full border border-cz-light-blue/45 bg-cz-panel/92 px-1.5 py-0.5 font-mono text-[0.48rem] text-cz-light-blue shadow-lg"
+					className="border-cz-light-blue/45 bg-cz-panel/92 text-cz-light-blue pointer-events-none absolute z-10 flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[0.48rem] shadow-lg"
 					style={
 						iconButtonStyle ?? {
 							right: 2,

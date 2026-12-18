@@ -186,7 +186,7 @@ export default function ModEnveloppeModule() {
 				<BadgeToggle
 					active={isAdr}
 					label="ADR"
-					className="text-nowrap px-0"
+					className="px-0 text-nowrap"
 					onClick={() => setModEnvMode(isAdr ? "adsr" : "adr")}
 					tooltip={modEnvModeTooltip}
 				/>

@@ -37,8 +37,6 @@
 		"midi": "MIDI",
 		"learn": "Learn",
 		"modTarget": "MOD+",
-		"vintageTop": "Vint",
-		"vintageBottom": "age",
 		"fxPrefix": "FX"
 	},
 	"common": {
@@ -936,13 +934,12 @@
 		"keyboard": {
 			"hide": "Hide the on-screen keyboard.",
 			"show": "Show the on-screen keyboard.",
-			"settings": "Open on-screen keyboard settings."
+			"settings": "Performance and keyboard settings"
 		},
 		"sidebar": {
 			"global": "Open global tempo and voice-allocation settings.",
 			"midiLearn": "Open MIDI learn bindings and assign hardware controls.",
 			"modTarget": "Enter modulation-target mode, then choose a destination control.",
-			"vintage": "Toggle the vintage DAC coloration.",
 			"effectSlotName": "effect slot {{slot}}",
 			"effectSlot": "Toggle {{effect}}; long-press to open its FX editor."
 		},
@@ -1149,6 +1146,11 @@
 		"saveAsConfirm": "Save As"
 	},
 	"globalVoice": {
+		"masterVolume": "Master Volume",
+		"tempoDec": "Decrease tempo",
+		"tempoInc": "Increase tempo",
+		"host": "Host",
+		"polyphony": "Poly{{voices}}",
 		"modalTitle": "Global Settings",
 		"modalAria": "Global settings",
 		"transportSection": "Transport",

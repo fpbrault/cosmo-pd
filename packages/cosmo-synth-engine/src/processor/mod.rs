@@ -2,7 +2,6 @@
 
 extern crate alloc;
 
-mod cz_dac;
 mod input;
 mod notes;
 mod process;
@@ -30,7 +29,6 @@ use crate::render_cache::CompiledSynthParams;
 use crate::simd::{SimdBackend, detect_simd_backend};
 use crate::voice::{AdsrEnv, Voice};
 
-use self::cz_dac::CzDacColor;
 pub use self::state::{
     MonoStackEntry, NoteEntry, RuntimeModEnvState, RuntimeModSources, RuntimeVoiceDebugState,
     RuntimeVoiceEnvState, RuntimeVoiceLineState,
@@ -51,7 +49,6 @@ struct PendingMonoRetrigger {
 pub struct CosmoProcessor {
     pub voices: [Voice; MAX_VOICES],
     pub fx: FxChain,
-    pub(crate) cz_dac_color: CzDacColor,
     pub active_notes: ArrayVec<NoteEntry, MAX_VOICES>,
     pub mono_stack: ArrayVec<MonoStackEntry, MAX_VOICES>,
     pub mono_held_notes: ArrayVec<u8, MAX_VOICES>,
@@ -95,7 +92,6 @@ impl CosmoProcessor {
         let mut proc = Self {
             voices: array::from_fn(|_| Voice::new()),
             fx: FxChain::new(sample_rate),
-            cz_dac_color: CzDacColor::new(),
             active_notes: ArrayVec::new(),
             mono_stack: ArrayVec::new(),
             mono_held_notes: ArrayVec::new(),
@@ -302,7 +298,6 @@ impl CosmoProcessor {
     pub fn reset_audio_state(&mut self) {
         self.voices = array::from_fn(|_| Voice::new());
         self.fx = FxChain::new(self.sample_rate);
-        self.cz_dac_color.reset();
         self.update_fx();
         self.active_notes.clear();
         self.mono_stack.clear();
@@ -1545,41 +1540,6 @@ mod tests {
         assert!(
             peak_curvature < 0.03,
             "mini-keyboard drag click-like curvature too high (peak curvature = {peak_curvature})"
-        );
-    }
-
-    #[test]
-    fn cz_dac_color_output_is_finite_and_bounded() {
-        let mut color = CzDacColor::new();
-        for n in 0..4096 {
-            let input = (n as f32 * 0.013).sin() * 1.25;
-            let out = color.process(input, 48_000.0);
-            assert!(out.is_finite(), "colored sample should be finite");
-            assert!(
-                (out).abs() <= 1.2,
-                "colored sample should stay within stage bounds",
-            );
-        }
-    }
-
-    #[test]
-    fn cz_dac_color_transient_differs_from_steady_state() {
-        let mut steady = CzDacColor::new();
-        let mut transient = CzDacColor::new();
-
-        for _ in 0..1024 {
-            let _ = steady.process(0.12, 48_000.0);
-            let _ = transient.process(0.12, 48_000.0);
-        }
-
-        let steady_out = steady.process(0.12, 48_000.0);
-        let transient_out = transient.process(0.78, 48_000.0);
-        let delta = (transient_out - steady_out).abs();
-
-        assert!(
-            delta > 0.1,
-            "expected transient mistracking color to alter output (delta={})",
-            delta,
         );
     }
 

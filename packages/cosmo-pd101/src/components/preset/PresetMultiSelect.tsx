@@ -41,13 +41,13 @@ export default memo(function PresetMultiSelect({
 			<div className="mb-1 flex items-center justify-between gap-2">
 				<label
 					htmlFor={inputId}
-					className="font-mono text-4xs text-cz-cream-dim uppercase tracking-[0.18em]"
+					className="text-4xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase"
 				>
 					{label}
 				</label>
 				<button
 					type="button"
-					className="btn btn-ghost btn-xs h-6 min-h-0 rounded-sm border border-cz-border/70 px-1.5 text-cz-cream-dim hover:border-cz-light-blue/60 hover:bg-cz-inset hover:text-cz-cream disabled:border-cz-border/30 disabled:text-cz-cream-dim/40"
+					className="btn btn-ghost btn-xs border-cz-border/70 text-cz-cream-dim hover:border-cz-light-blue/60 hover:bg-cz-inset hover:text-cz-cream disabled:border-cz-border/30 disabled:text-cz-cream-dim/40 h-6 min-h-0 rounded-sm border px-1.5"
 					aria-label={clearButtonLabel}
 					disabled={selectedValues.length === 0}
 					onClick={() => onChange([])}

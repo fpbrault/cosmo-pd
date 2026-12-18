@@ -76,7 +76,7 @@ function InlineNumberEditor({
 					onCancel();
 				}
 			}}
-			className={`h-5 ${widthClass} rounded-sm border border-cz-border bg-cz-inset px-1 text-center font-mono text-3xs text-cz-cream leading-none outline-none focus:border-cz-light-blue`}
+			className={`h-5 ${widthClass} border-cz-border bg-cz-inset text-3xs text-cz-cream focus:border-cz-light-blue rounded-sm border px-1 text-center font-mono leading-none outline-none`}
 			aria-label={ariaLabel}
 		/>
 	);
@@ -115,7 +115,7 @@ function ControlTooltip({ label }: ControlTooltipProps) {
 			{pos &&
 				createPortal(
 					<div
-						className="pointer-events-none fixed z-[9999] max-w-xs whitespace-nowrap rounded border border-cz-border bg-cz-panel px-2 py-1 font-mono text-[0.58rem] text-cz-cream tracking-[0.06em] shadow-lg"
+						className="border-cz-border bg-cz-panel text-cz-cream pointer-events-none fixed z-[9999] max-w-xs rounded border px-2 py-1 font-mono text-[0.58rem] tracking-[0.06em] whitespace-nowrap shadow-lg"
 						style={{ left: pos.x + 12, top: pos.y - 8 }}
 					>
 						{label}
@@ -171,7 +171,7 @@ function MidiBindingRow({
 				) : (
 					<button
 						type="button"
-						className="w-8 text-center text-cz-cream hover:text-cz-light-blue"
+						className="text-cz-cream hover:text-cz-light-blue w-8 text-center"
 						onClick={onStartEditChannel}
 					>
 						{binding.channel + 1}
@@ -193,14 +193,14 @@ function MidiBindingRow({
 				) : (
 					<button
 						type="button"
-						className="w-10 text-center text-cz-cream hover:text-cz-light-blue"
+						className="text-cz-cream hover:text-cz-light-blue w-10 text-center"
 						onClick={onStartEditCc}
 					>
 						{binding.cc}
 					</button>
 				)}
 			</td>
-			<td className="min-w-0 text-cz-cream">
+			<td className="text-cz-cream min-w-0">
 				<ControlTooltip label={controlLabel} />
 			</td>
 			<td>
@@ -266,10 +266,10 @@ const MidiLearnPanel = Object.assign(
 		return (
 			<SynthPanelContainer>
 				{bindingCount > 0 ? (
-					<div className="scrollbar-thin h-full overflow-y-auto overflow-x-hidden rounded border border-cz-border/60 bg-cz-panel pr-3">
+					<div className="border-cz-border/60 bg-cz-panel h-full scrollbar-thin overflow-x-hidden overflow-y-auto rounded border pr-3">
 						<table className="table-pin-rows table-pin-cols table-xs table w-full table-fixed">
 							<thead>
-								<tr className="z-100 bg-cz-panel font-mono text-[0.62rem] text-cz-cream-dim uppercase tracking-[0.14em]">
+								<tr className="bg-cz-panel text-cz-cream-dim z-100 font-mono text-[0.62rem] tracking-[0.14em] uppercase">
 									<th className="w-6">{t("midiLearn.tableHeaderCh")}</th>
 									<th className="w-10">{t("midiLearn.tableHeaderCc")}</th>
 									<th className="min-w-0">
@@ -278,7 +278,7 @@ const MidiLearnPanel = Object.assign(
 									<th className="w-6 px-1 py-1" />
 								</tr>
 							</thead>
-							<tbody className="font-mono text-3xs text-cz-cream-dim">
+							<tbody className="text-3xs text-cz-cream-dim font-mono">
 								{bindingList.map((binding) => {
 									const key = bindingKey(binding);
 									const isEditingChannel =
@@ -318,7 +318,7 @@ const MidiLearnPanel = Object.assign(
 						</table>
 					</div>
 				) : (
-					<div className="flex h-full items-center justify-center rounded border border-cz-border/60 bg-cz-panel text-center font-mono text-3xs text-base-content/30 uppercase tracking-[0.14em]">
+					<div className="border-cz-border/60 bg-cz-panel text-3xs text-base-content/30 flex h-full items-center justify-center rounded border text-center font-mono tracking-[0.14em] uppercase">
 						{t("midiLearn.emptyState")}
 					</div>
 				)}

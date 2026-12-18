@@ -21,14 +21,14 @@ export default function CollapsedSectionSummary({
 }: CollapsedSectionSummaryProps) {
 	return (
 		<div
-			className={`group relative flex h-full w-full min-w-0 flex-col items-center bg-cz-surface/80 p-0 text-cz-cream transition-colors hover:bg-cz-inset ${className}`}
+			className={`group bg-cz-surface/80 text-cz-cream hover:bg-cz-inset relative flex h-full w-full min-w-0 flex-col items-center p-0 transition-colors ${className}`}
 			data-testid={testId}
 		>
 			<button
 				type="button"
 				onClick={onExpand}
 				aria-label={ariaLabel}
-				className="absolute inset-0 z-10 focus:outline-none focus:ring-1 focus:ring-cz-light-blue focus:ring-inset"
+				className="focus:ring-cz-light-blue absolute inset-0 z-10 focus:ring-1 focus:outline-none focus:ring-inset"
 			/>
 			<SimpleSectionHeader
 				className={`px-0 transition-[filter] group-hover:brightness-125 ${headerClassName}`}

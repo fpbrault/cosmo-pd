@@ -35,7 +35,7 @@ export default memo(function PerformanceRoutingSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "flex min-w-0 flex-col overflow-hidden border border-cz-border bg-cz-surface/80"} ${embedded ? "w-[9rem]" : "w-[9rem] grow"}`}
+			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? "w-[9rem]" : "w-[9rem] grow"}`}
 			data-testid="simple-line-select-section"
 		>
 			{!embedded ? (
@@ -49,7 +49,7 @@ export default memo(function PerformanceRoutingSection({
 						{DISPLAY_OPTIONS.map((option) => (
 							<div
 								key={option}
-								className="flex flex-col items-center gap-0.5 whitespace-nowrap font-mono text-[0.4rem] text-cz-cream uppercase tracking-[-0.02em]"
+								className="text-cz-cream flex flex-col items-center gap-0.5 font-mono text-[0.4rem] tracking-[-0.02em] whitespace-nowrap uppercase"
 							>
 								<CzLed active={lineSelect === option} />
 								<span>{formatLineSelect(option)}</span>
@@ -70,7 +70,7 @@ export default memo(function PerformanceRoutingSection({
 					</div>
 				</div>
 				<div
-					className="relative mx-1 border-cz-cream/55 border-x border-b px-1 pt-1 pb-2"
+					className="border-cz-cream/55 relative mx-1 border-x border-b px-1 pt-1 pb-2"
 					data-testid="simple-modulation-section"
 				>
 					<div className="grid grid-cols-2 items-end gap-2 px-1">
@@ -89,7 +89,7 @@ export default memo(function PerformanceRoutingSection({
 							</CzButton>
 						))}
 					</div>
-					<span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-cz-surface px-1 font-mono text-[0.38rem] text-cz-cream/75 uppercase tracking-[0.1em]">
+					<span className="bg-cz-surface text-cz-cream/75 absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 px-1 font-mono text-[0.38rem] tracking-[0.1em] uppercase">
 						{t("simpleMode.modulation")}
 					</span>
 				</div>

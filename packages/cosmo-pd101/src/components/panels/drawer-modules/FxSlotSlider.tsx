@@ -166,7 +166,7 @@ export default function FxSlotSlider({
 			onPointerLeave={() => setHovered(false)}
 		>
 			{label ? (
-				<div className="mb-1 text-center font-semibold text-[0.58rem] text-cz-cream uppercase tracking-[0.2em]">
+				<div className="text-cz-cream mb-1 text-center text-[0.58rem] font-semibold tracking-[0.2em] uppercase">
 					{label}
 				</div>
 			) : null}
@@ -255,7 +255,7 @@ export default function FxSlotSlider({
 				onContextMenu={midiLearn.onContextMenu}
 				data-hover-info={tooltip}
 				{...hoverHandlers}
-				className={`relative rounded-md border border-cz-border/80 bg-cz-inset/85 shadow-inner ${
+				className={`border-cz-border/80 bg-cz-inset/85 relative rounded-md border shadow-inner ${
 					orientation === "vertical"
 						? "mx-auto cursor-ns-resize"
 						: "cursor-ew-resize"

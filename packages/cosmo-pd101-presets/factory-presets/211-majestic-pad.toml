@@ -9,7 +9,6 @@ favorite = false
 source = "cosmo-factory"
 
 [params]
-czDacEnabled = false
 frequency = 440
 legato = false
 lineSelect = "L1+L1'"

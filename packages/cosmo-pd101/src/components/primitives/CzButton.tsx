@@ -75,7 +75,7 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 			}
 			whileHover={disabled ? undefined : { y: -1 }}
 			transition={{ duration: 0.08, ease: "easeOut" }}
-			className={`inline-flex h-5 w-8 cursor-pointer select-none items-center justify-center rounded-[3px] border border-cz-btn-border bg-cz-btn px-2 py-0.75 disabled:cursor-not-allowed disabled:opacity-40 ${
+			className={`border-cz-btn-border bg-cz-btn inline-flex h-5 w-8 cursor-pointer items-center justify-center rounded-[3px] border px-2 py-0.75 select-none disabled:cursor-not-allowed disabled:opacity-40 ${
 				active ? "text-cz-cream" : "text-cz-cream-dim"
 			}`}
 		/>
@@ -117,7 +117,7 @@ const CzButton = forwardRef<HTMLButtonElement, CzButtonProps>(function CzButton(
 			)}
 			{/* Button face */}
 			{buttonFace}
-			<div className="font-mono font-semibold text-[0.6rem] uppercase tracking-[0.12em]">
+			<div className="font-mono text-[0.6rem] font-semibold tracking-[0.12em] uppercase">
 				{children}
 			</div>
 		</div>

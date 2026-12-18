@@ -43,8 +43,8 @@ export default memo(function PresetLibraryDialogs({
 					onCancelRecovery();
 				}}
 			>
-				<div className="modal-box rounded-md border border-cz-border bg-cz-surface text-cz-cream">
-					<h3 className="font-bold font-mono text-lg">
+				<div className="modal-box border-cz-border bg-cz-surface text-cz-cream rounded-md border">
+					<h3 className="font-mono text-lg font-bold">
 						{t(
 							recoveryConfirmation === "rebuild"
 								? "presetLibrary.rebuildConfirmationTitle"

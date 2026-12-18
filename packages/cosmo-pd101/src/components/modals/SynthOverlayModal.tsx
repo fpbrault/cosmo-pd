@@ -39,15 +39,15 @@ export function SynthOverlayModal({
 		>
 			<button
 				type="button"
-				className="absolute inset-0 bg-cz-body/80 backdrop-blur-sm"
+				className="bg-cz-body/80 absolute inset-0 backdrop-blur-sm"
 				onClick={onClose}
 				aria-label={`Close ${ariaLabel}`}
 			/>
 			<div
-				className={`relative rounded-md border border-cz-border bg-cz-surface p-4 shadow-2xl ${widthClassName}`}
+				className={`border-cz-border bg-cz-surface relative rounded-md border p-4 shadow-2xl ${widthClassName}`}
 			>
 				<div className="mb-2 flex items-center justify-between px-1">
-					<p className="font-mono text-2xs text-cz-cream-dim uppercase tracking-[0.18em]">
+					<p className="text-2xs text-cz-cream-dim font-mono tracking-[0.18em] uppercase">
 						{title}
 					</p>
 					<Button
