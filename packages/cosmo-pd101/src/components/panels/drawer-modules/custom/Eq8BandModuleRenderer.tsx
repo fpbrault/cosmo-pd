@@ -8,18 +8,8 @@ import FxVerticalSliderGroup from "@/components/panels/drawer-modules/FxVertical
 import ModuleFrame from "@/components/primitives/ModuleFrame";
 import { useFxSlotContext } from "../../FxSlotContext";
 import FxSlotKnob from "../FxSlotKnob";
-
-const EQ_BANDS = [
-	{ param: "gainBand1", label: "64" },
-	{ param: "gainBand2", label: "125" },
-	{ param: "gainBand3", label: "250" },
-	{ param: "gainBand4", label: "500" },
-	{ param: "gainBand5", label: "1k" },
-	{ param: "gainBand6", label: "2k" },
-	{ param: "gainBand7", label: "4k" },
-	{ param: "gainBand8", label: "8k" },
-] as const;
-
+import EqGraph from "./EqGraph";
+import { EQ_BANDS } from "./eqBands";
 export default function Eq8BandModuleRenderer() {
 	const {
 		config,
@@ -34,7 +24,7 @@ export default function Eq8BandModuleRenderer() {
 		handleSavePreset,
 		handleDeletePreset,
 	} = useFxSlotModule();
-	const compact = useFxSlotContext() === "compact";
+	const layout = useFxSlotContext();
 	const modDestinationByParam = getModDestinationByParam(config.type);
 
 	return (
@@ -42,6 +32,7 @@ export default function Eq8BandModuleRenderer() {
 			title={config.title}
 			color={config.color}
 			columns={8}
+			expandEditor
 			enabled={enabled}
 			onToggleEnabled={() => setFxSlotParams(slot, { enabled: !enabled })}
 			presetValue={selectedPreset}
@@ -51,7 +42,9 @@ export default function Eq8BandModuleRenderer() {
 			onSavePreset={handleSavePreset}
 			onDeletePreset={handleDeletePreset}
 		>
-			{compact ? (
+			{layout === "focus" ? (
+				<EqGraph />
+			) : layout === "compact" ? (
 				EQ_BANDS.map((band) => (
 					<FxSlotKnob
 						key={band.param}
