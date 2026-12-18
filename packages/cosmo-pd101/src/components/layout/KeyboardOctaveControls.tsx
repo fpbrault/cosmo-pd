@@ -45,7 +45,7 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
 }
 
 export default function KeyboardOctaveControls() {
-	const [expanded, setExpanded] = useState(true);
+	const [expanded, setExpanded] = useState(false);
 	const octaves = useSynthUiStore((s) => s.keyboardOctaves);
 	const range = useSynthUiStore((s) => s.keyboardRange);
 	const setOctaves = useSynthUiStore((s) => s.setKeyboardOctaves);

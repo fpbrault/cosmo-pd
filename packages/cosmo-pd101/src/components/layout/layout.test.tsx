@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HoverInfoProvider, HoverInfoTrigger } from "./HoverInfo";
 import MiniKeyboardOverlay from "./MiniKeyboardOverlay";
@@ -50,7 +50,7 @@ describe("Layout Components Smoke Tests", () => {
 	});
 
 	describe("MiniKeyboardOverlay", () => {
-		it("displays the default octave settings", () => {
+		it("starts collapsed and reveals the default octave settings", () => {
 			render(
 				<MiniKeyboardOverlay
 					activeNotes={[]}
@@ -62,6 +62,10 @@ describe("Layout Components Smoke Tests", () => {
 					onModWheel={vi.fn()}
 				/>,
 			);
+			const tab = screen.getByRole("button", { name: "Octave controls" });
+			expect(tab).toHaveAttribute("aria-expanded", "false");
+			expect(screen.queryByLabelText("Range")).not.toBeInTheDocument();
+			fireEvent.click(tab);
 			expect(screen.getByLabelText("Range")).toHaveTextContent("0");
 			expect(screen.getByLabelText("Octaves")).toHaveTextContent("2");
 		});

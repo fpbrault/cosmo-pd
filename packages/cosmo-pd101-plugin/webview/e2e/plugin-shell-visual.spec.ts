@@ -115,7 +115,12 @@ test("steps the mini keyboard range and width with the CZ buttons", async ({
 		keyboard.getByRole("button", { name, exact: true });
 	const notes = keyboard.locator("[data-mini-note]");
 	await expect(keyboard).toBeVisible();
+	const toggle = button("Octave controls");
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(button("Increase Range")).toBeHidden();
 	await keyboard.screenshot({ path: testInfo.outputPath("keyboard.png") });
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
 	for (const direction of ["Decrease", "Increase"]) {
 		for (const label of ["Range", "Octaves"]) {
 			const control = button(`${direction} ${label}`);
@@ -130,7 +135,7 @@ test("steps the mini keyboard range and width with the CZ buttons", async ({
 			low ? "12" : "60",
 		);
 	}
-	const toggle = button("Octave controls");
+
 	const keyWidth = await notes
 		.first()
 		.evaluate((key) => key.getBoundingClientRect().width);
