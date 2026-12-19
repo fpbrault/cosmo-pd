@@ -11,10 +11,7 @@ export type MainPanelMode = "phase" | "fx" | "mod";
 export type SynthWorkspaceMode = "edit" | "performance";
 export type ScopeColorTheme = "vintage" | "amber" | "plasma" | "jade";
 export type PhaseLinePanelTab =
-	| "line1-algos"
-	| "line2-algos"
-	| "line1-envelopes"
-	| "line2-envelopes";
+	"line1-algos" | "line2-algos" | "line1-envelopes" | "line2-envelopes";
 export type EnvTab = "dco" | "dcw" | "dca";
 export type SimpleExpandedSection = "sound" | "envelope" | "effects";
 export type SimpleEditedLine = 1 | 2;

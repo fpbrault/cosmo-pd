@@ -566,10 +566,7 @@ function installScopePolling() {
 }
 
 type Auv3SubscriptionState =
-	| "unsubscribed"
-	| "subscribing"
-	| "subscribed"
-	| "unsubscribing";
+	"unsubscribed" | "subscribing" | "subscribed" | "unsubscribing";
 
 type Auv3DemandSubscriptionOptions<TDetail> = {
 	eventName: string;

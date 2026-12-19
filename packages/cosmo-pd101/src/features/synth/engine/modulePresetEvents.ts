@@ -1,12 +1,7 @@
 import type { FxSlotType } from "@/lib/synth/bindings/synth";
 
 type ModulePresetModule =
-	| FxSlotType
-	| "eq"
-	| "lfo1"
-	| "lfo2"
-	| "modEnv"
-	| "random";
+	FxSlotType | "eq" | "lfo1" | "lfo2" | "modEnv" | "random";
 
 type ModulePresetPatch = Record<string, unknown>;
 
