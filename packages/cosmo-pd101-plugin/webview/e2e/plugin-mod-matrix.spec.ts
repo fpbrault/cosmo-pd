@@ -118,7 +118,7 @@ test.describe("Mod matrix plugin bridge", () => {
 		await expectAddRouteForDestination(page, {
 			controlName: /mix/i,
 			dialogName: /modulation for .*mix/i,
-			expectedDestination: "chorusMix",
+			expectedDestination: "fx1.chorusMix",
 			beforeAdd: async () => {
 				await page.evaluate(() => {
 					window.__testSetParam?.("fxSlots", [
@@ -137,4 +137,53 @@ test.describe("Mod matrix plugin bridge", () => {
 			},
 		});
 	});
+});
+
+test("a route follows the second delay after dragging it past the first", async ({
+	page,
+}) => {
+	const button = (name: string) =>
+		page.getByRole("button", { name, exact: true });
+	await button("FX").click();
+	for (const i of [1, 3]) {
+		await button(`Add effect in slot ${i}`).click();
+		await page
+			.getByRole("dialog", { name: "Select effect type" })
+			.getByRole("button", { name: "Delay", exact: true })
+			.click();
+	}
+	await button("MOD").click();
+	const drawer = page.getByTestId("mod-console");
+	const add = drawer.getByRole("button", { name: /add route/i });
+	await add.click();
+	const picker = drawer.getByRole("combobox", {
+		name: "Destination",
+		exact: true,
+	});
+	await expect(picker.locator('option[value$=".delayMix"]')).toHaveCount(2);
+	await expect(picker.locator('option[value$=".chorusMix"]')).toHaveCount(0);
+	await picker.selectOption({ label: "03 Delay · Mix" });
+	const id = await picker.inputValue();
+	await add.click();
+	await button("FX").click();
+	const slot = (i: number) => page.locator(`[data-fx-slot="${i}"]`);
+	const grip = slot(2).getByRole("button", { name: "Move Delay" });
+	await grip.hover({ trial: true });
+	const start = await grip.boundingBox(),
+		end = await slot(0).boundingBox();
+	if (!start || !end) throw Error("Missing delay");
+	await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, {
+		steps: 8,
+	});
+	await page.mouse.up();
+	await expect(
+		slot(2).getByRole("button", { name: "Add effect in slot 3" }),
+	).toBeVisible();
+	await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
+	await button("MOD").hover({ trial: true });
+	await button("MOD").click();
+	await expect(picker).toHaveValue(id);
+	await expect(picker.locator("option:checked")).toHaveText("01 Delay · Mix");
 });

@@ -179,7 +179,7 @@ function parseImportedPresetBank(json: string): PresetBankBundle | null {
 		const parsed = JSON.parse(json) as Record<string, unknown>;
 		if (
 			parsed.type !== "preset-bank" ||
-			(parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) ||
+			parsed.schemaVersion !== 1 ||
 			typeof parsed.bank !== "object" ||
 			parsed.bank === null ||
 			!Array.isArray(parsed.presets)
@@ -209,7 +209,7 @@ function parseImportedPresetBank(json: string): PresetBankBundle | null {
 
 		return {
 			type: "preset-bank",
-			schemaVersion: 2,
+			schemaVersion: 1,
 			bank: {
 				id: bank.id,
 				name: bank.name,

@@ -81,16 +81,16 @@ test.describe("Plugin shell visual smoke", () => {
 	test("persists synth shell UI state across reloads", async ({ page }) => {
 		await expect(page.getByTestId("test-harness")).toBeVisible();
 
-		const fxButton = page.getByRole("button", { name: "FX", exact: true });
-		await fxButton.click();
-		await expect(fxButton).toHaveAttribute("aria-pressed", "true");
-
 		const line2EnvButton = page.getByRole("button", { name: "ENV" }).nth(1);
 		await line2EnvButton.click();
 		await expect(line2EnvButton).toHaveAttribute("aria-pressed", "true");
 
 		await page.getByRole("button", { name: /Hide Keys/i }).click();
 		await expect(page.getByTestId("mini-keyboard-overlay")).not.toBeVisible();
+
+		const fxButton = page.getByRole("button", { name: "FX", exact: true });
+		await fxButton.click();
+		await expect(fxButton).toHaveAttribute("aria-pressed", "true");
 
 		await page.reload({ waitUntil: "domcontentloaded" });
 		await waitForBridge(page);
