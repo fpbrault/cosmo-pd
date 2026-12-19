@@ -32,7 +32,7 @@ describe("preparePresetImportFiles", () => {
 		expect(result.imports).toHaveLength(1);
 		expect(result.imports[0]?.filename).toBe("Warm Pad");
 		expect(JSON.parse(result.imports[0]?.json ?? "null")).toMatchObject({
-			schemaVersion: 1,
+			schemaVersion: 2,
 		});
 	});
 

@@ -14,7 +14,9 @@ import {
 import { useHostTransport } from "@/features/synth/hooks/useHostTransport";
 import { useMidiLearnTarget } from "@/features/synth/hooks/useMidiLearnTarget";
 import { useSynthParam } from "@/features/synth/SynthParamController";
+import { useFxInstanceId } from "@/features/synth/useFxTargets";
 import type { LfoSyncDivision } from "@/lib/synth/bindings/synth";
+import { fxTarget } from "@/lib/synth/fxRouting";
 import { useFxSlotContext } from "../FxSlotContext";
 
 type FxSyncConfig = true | { modeParam: string; divisionParam: string };
@@ -95,6 +97,7 @@ export default function FxSlotKnob({
 	sync,
 }: FxSlotKnobProps) {
 	const { config, slot, params, setFxSlotParams } = useFxSlotModule();
+	const id = useFxInstanceId(slot);
 	const layout = useFxSlotContext();
 	const control = controlOverride ?? getKnobControl(config, param);
 	const syncConfig = resolveSyncConfig(param, sync);
@@ -267,7 +270,11 @@ export default function FxSlotKnob({
 			tooltip={resolvedTooltip}
 			bipolar={bipolar}
 			valueFormatter={valueFormatter ?? control.formatter}
-			modDestination={modDestinationByParam[param]}
+			modDestination={
+				modDestinationByParam[param]
+					? fxTarget(id, modDestinationByParam[param])
+					: undefined
+			}
 			onClick={midiLearn.onClick}
 			onContextMenu={midiLearn.onContextMenu}
 			interactionLocked={midiLearn.interactionLocked}

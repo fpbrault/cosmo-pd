@@ -87,7 +87,10 @@ function isSynthPresetV1(value: unknown): value is SynthPresetV1 {
 		schemaVersion?: unknown;
 		params?: unknown;
 	};
-	return candidate.schemaVersion === 1 && !!candidate.params;
+	return (
+		(candidate.schemaVersion === 1 || candidate.schemaVersion === 2) &&
+		!!candidate.params
+	);
 }
 
 function parseImportedPreset(
@@ -176,7 +179,7 @@ function parseImportedPresetBank(json: string): PresetBankBundle | null {
 		const parsed = JSON.parse(json) as Record<string, unknown>;
 		if (
 			parsed.type !== "preset-bank" ||
-			parsed.schemaVersion !== 1 ||
+			(parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) ||
 			typeof parsed.bank !== "object" ||
 			parsed.bank === null ||
 			!Array.isArray(parsed.presets)
@@ -206,7 +209,7 @@ function parseImportedPresetBank(json: string): PresetBankBundle | null {
 
 		return {
 			type: "preset-bank",
-			schemaVersion: 1,
+			schemaVersion: 2,
 			bank: {
 				id: bank.id,
 				name: bank.name,

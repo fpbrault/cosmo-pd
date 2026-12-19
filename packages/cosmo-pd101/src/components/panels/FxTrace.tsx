@@ -17,7 +17,7 @@ export default function FxTrace({
 	const bpm = useSynthStore((s) => s.tempoBpm);
 	const tempo =
 		transport.available && transport.tempo > 0 ? transport.tempo : bpm;
-	const params = useFxTraceParams(fx, tempo);
+	const params = useFxTraceParams(fx, tempo, slot);
 	if (fx.type === "empty") return null;
 	if (fx.type === "compressor")
 		return <CompressorDisplay compact={compact} params={params} />;

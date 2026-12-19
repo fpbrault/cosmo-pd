@@ -5,6 +5,7 @@ import { ScopeProvider } from "@/context/ScopeContext";
 import { SynthParamControllerProvider } from "@/features/synth/SynthParamController";
 import { useSynthStore } from "@/features/synth/synthStore";
 import type { ModDestination } from "@/lib/synth/bindings/synth";
+import { fxTarget } from "@/lib/synth/fxRouting";
 import FxTrace from "./FxTrace";
 
 afterEach(() => useSynthStore.setState(useSynthStore.getInitialState()));
@@ -12,7 +13,17 @@ function view(destination: ModDestination, enabled = true) {
 	return (
 		<ModMatrixProvider
 			modMatrix={{
-				routes: [{ source: "lfo1", destination, amount: 0.5, enabled }],
+				routes: [
+					{
+						source: "lfo1",
+						destination: fxTarget(
+							useSynthStore.getState().fxInstanceIds[0],
+							destination,
+						),
+						amount: 0.5,
+						enabled,
+					},
+				],
 			}}
 			setModMatrix={vi.fn()}
 		>

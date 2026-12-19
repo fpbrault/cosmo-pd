@@ -71,7 +71,7 @@ describe("presetTomlExchange", () => {
 				favorite: true,
 			}),
 		);
-		expect(parsed?.data.schemaVersion).toBe(1);
+		expect(parsed?.data.schemaVersion).toBe(2);
 		expect(parsed?.data.params.volume).toBe(0.42);
 		expect(parsed?.data.params.fxSlots?.[3]).toEqual({
 			type: "vibrato",

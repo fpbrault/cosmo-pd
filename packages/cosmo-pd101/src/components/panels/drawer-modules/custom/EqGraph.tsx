@@ -22,7 +22,7 @@ function GainCurve() {
 	const { slot, params } = useFxSlotModule();
 	const fx = useSynthStore((state) => state.fxSlots[slot]);
 	const tempo = useSynthStore((state) => state.tempoBpm);
-	const live = useFxTraceParams(fx, tempo);
+	const live = useFxTraceParams(fx, tempo, slot);
 	const curve = (values: Record<string, unknown>) =>
 		gainPath(EQ_BANDS.map(({ param }) => asNumber(values[param], 0)));
 	const base = curve(params);

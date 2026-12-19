@@ -1,5 +1,6 @@
 import type { ModDestination } from "@/lib/synth/bindings/synth";
 import { FX_DEFINITIONS_V1 } from "@/lib/synth/bindings/synth";
+import { fxControl } from "./fxRouting";
 
 type ModTargetGroup =
 	"Global" | "Line 1" | "Line 2" | "Envelopes" | "FX" | "Modulation";
@@ -228,18 +229,18 @@ const DESTINATION_META = new Map<ModDestination, ModTargetMeta>(
 export function isRegisteredModDestination(
 	destination: ModDestination,
 ): boolean {
-	return DESTINATION_META.has(destination);
+	return DESTINATION_META.has(fxControl(destination));
 }
 
 export function getModDestinationLabel(destination: ModDestination): string {
-	return DESTINATION_META.get(destination)?.label ?? destination;
+	return DESTINATION_META.get(fxControl(destination))?.label ?? destination;
 }
 
 export function getModDestinationStyle(
 	destination: ModDestination,
 ): ModDestinationStyle {
 	return MOD_DESTINATION_STYLES[
-		DESTINATION_META.get(destination)?.group ?? "Global"
+		DESTINATION_META.get(fxControl(destination))?.group ?? "Global"
 	];
 }
 

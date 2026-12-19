@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useReducer } from "react";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
+import { useFxInstanceId } from "@/features/synth/useFxTargets";
 import {
 	FX_DEFINITIONS_V1,
 	type FxSlotConfig,
 	type ModDestination,
 } from "@/lib/synth/bindings/synth";
+import { fxTarget } from "@/lib/synth/fxRouting";
 import { normalizeFxParamKey } from "@/lib/synth/fxSlotSanitizer";
 import { traceTiming } from "./fxTracePoints";
 
@@ -13,7 +15,9 @@ import { traceTiming } from "./fxTracePoints";
 export function useFxTraceParams(
 	fx: FxSlotConfig,
 	tempo: number,
+	slot: number,
 ): Record<string, unknown> {
+	const instance = useFxInstanceId(slot);
 	const controller = useOptionalSynthController();
 	const enabled = fx.type !== "empty" && fx.params.enabled !== false;
 	const controls = useMemo(() => {
@@ -22,7 +26,9 @@ export function useFxTraceParams(
 		const def = FX_DEFINITIONS_V1.find((item) => item.slotType === fx.type);
 		return (
 			def?.controls.flatMap(({ id, modDestinationKey, min, max }) => {
-				const destination = modDestinationKey as ModDestination | null;
+				const destination = modDestinationKey
+					? fxTarget(instance, modDestinationKey as ModDestination)
+					: null;
 				if (
 					id === "mix" ||
 					id === "intPmAmount" ||
@@ -37,7 +43,7 @@ export function useFxTraceParams(
 				];
 			}) ?? []
 		);
-	}, [controller, enabled, fx.type]);
+	}, [controller, enabled, fx.type, instance]);
 	const [, refresh] = useReducer((tick: number) => tick + 1, 0);
 	useEffect(() => {
 		if (!controller || !controls.length) return;

@@ -204,7 +204,8 @@ function isSynthPresetV1(value: unknown): value is SynthPresetV1 {
 			fxSlots?: unknown;
 		};
 	};
-	if (candidate.schemaVersion !== 1) return false;
+	if (candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2)
+		return false;
 	if (typeof candidate.params !== "object" || candidate.params === null) {
 		return false;
 	}
@@ -303,7 +304,7 @@ function normalizeStoredPreset(preset: StoredPreset): StoredPreset {
 }
 
 export const DEFAULT_PRESET: SynthPresetV1 = {
-	schemaVersion: 1,
+	schemaVersion: 2,
 	params: DEFAULT_SYNTH_PARAMS_V1,
 };
 

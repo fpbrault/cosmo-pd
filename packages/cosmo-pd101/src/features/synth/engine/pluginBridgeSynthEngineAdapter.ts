@@ -162,7 +162,7 @@ export function usePluginBridgeSynthEngine(
 			sentParamsRef.current = sanitizedJson;
 			applyingHostParamsRef.current = true;
 			try {
-				applyPreset({ schemaVersion: 1, params: uiParams });
+				applyPreset({ schemaVersion: 2, params: uiParams });
 			} finally {
 				applyingHostParamsRef.current = false;
 			}

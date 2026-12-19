@@ -17,6 +17,7 @@ import {
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
+import { useFxTargets } from "@/features/synth/useFxTargets";
 import type { ModDestination, ModSource } from "@/lib/synth/bindings/synth";
 import {
 	getUnassignedRoutes,
@@ -27,15 +28,10 @@ import {
 	normalizeModMatrixLayout,
 	syncModMatrixRoutes,
 } from "@/lib/synth/modMatrixModel";
-import {
-	getModDestinationGroups,
-	getModDestinationLabel,
-	getModDestinationStyle,
-} from "@/lib/synth/modTargets";
+import { getModDestinationStyle } from "@/lib/synth/modTargets";
 import ModMatrixAmountCell from "./ModMatrixAmountCell";
 import ModRouteList from "./ModRouteList";
 
-const DESTINATION_GROUPS = getModDestinationGroups();
 const MATRIX_SLOT_KEYS = Array.from(
 	{ length: MOD_MATRIX_SLOT_COUNT },
 	(_, index) => String(index + 1),
@@ -59,10 +55,6 @@ type LiveSourceValues = Partial<Record<ModSource, number>>;
 
 function sourceLabel(source: ModSource | null): string {
 	return source ? MOD_SOURCE_META[source].label : "None";
-}
-
-function destinationLabel(destination: ModDestination | null): string {
-	return destination ? getModDestinationLabel(destination) : "None";
 }
 
 function clonePage(page: ModMatrixPageState): ModMatrixPageState {
@@ -100,6 +92,7 @@ function MatrixSlotPicker({
 	onSelect: (value: ModSource | ModDestination | null) => void;
 	onClose: () => void;
 }) {
+	const { groups: DESTINATION_GROUPS } = useFxTargets();
 	type DestinationView =
 		| { kind: "groups" }
 		| { kind: "group"; groupLabel: string }
@@ -380,6 +373,7 @@ function MatrixSlotPicker({
 }
 
 export default function ModMatrixPanel() {
+	const { destinationLabel } = useFxTargets();
 	const { t } = useTranslation("synth");
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const controller = useOptionalSynthController();
