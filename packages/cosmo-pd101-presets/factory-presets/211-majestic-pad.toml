@@ -7,8 +7,10 @@ tags = ["pad"]
 starred = false
 favorite = false
 source = "cosmo-factory"
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L1+L1'"
@@ -213,13 +215,13 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "shimmerVerbMix"
+destination = "fx4.shimmerVerbMix"
 amount = 0.38
 enabled = true
 
 [[params.mod.routes]]
 source = "modWheel"
-destination = "tremoloDepth"
+destination = "fx2.tremoloDepth"
 amount = 0.26
 enabled = true
 

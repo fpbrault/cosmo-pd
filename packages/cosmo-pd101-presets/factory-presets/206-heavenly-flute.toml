@@ -8,8 +8,10 @@ starred = true
 favorite = false
 source = "cosmo-factory"
 sortIndex = 3
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L2"
@@ -197,13 +199,13 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "shimmerVerbMix"
+destination = "fx6.shimmerVerbMix"
 amount = 0.26
 enabled = true
 
 [[params.mod.routes]]
 source = "modWheel"
-destination = "vibratoDepth"
+destination = "fx1.vibratoDepth"
 amount = 0.30
 enabled = true
 

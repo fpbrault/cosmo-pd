@@ -7,8 +7,10 @@ tags = ["lead"]
 starred = false
 favorite = false
 source = "cz-factory"
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L1+L1'"
@@ -202,25 +204,25 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "chorusMix"
+destination = "fx3.chorusMix"
 amount = 0.23
 enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "delayMix"
+destination = "fx5.delayMix"
 amount = 0.16
 enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "reverbMix"
+destination = "fx6.reverbMix"
 amount = 0.32
 enabled = true
 
 [[params.mod.routes]]
 source = "modWheel"
-destination = "vibratoDepth"
+destination = "fx4.vibratoDepth"
 amount = 0.095
 enabled = true
 

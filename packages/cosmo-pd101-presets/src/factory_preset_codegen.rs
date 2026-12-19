@@ -57,6 +57,8 @@ struct AuthoredTomlPresetFile {
     author: Option<String>,
     #[serde(default)]
     sort_index: Option<usize>,
+    #[serde(default)]
+    factory_version: Option<u32>,
     params: toml::Value,
 }
 
@@ -92,6 +94,7 @@ struct FactoryPresetEntry {
 
 #[derive(Debug, Clone)]
 struct FactoryPresetSource {
+    factory_version: u32,
     id: String,
     name: String,
     description: String,
@@ -207,7 +210,7 @@ fn load_toml_preset_file(path: &Path, file_name: &str) -> Result<FactoryPresetSo
     }
 
     let data = toml_authored_data(authored.params, file_name)?;
-    decode_authored_preset_source(
+    let mut preset = decode_authored_preset_source(
         authored.id,
         authored.name,
         authored.description,
@@ -219,7 +222,48 @@ fn load_toml_preset_file(path: &Path, file_name: &str) -> Result<FactoryPresetSo
         data,
         path,
         file_name,
-    )
+    )?;
+    preset.factory_version = authored.factory_version.unwrap_or(1);
+    validate_factory_routing(&preset, file_name)?;
+    Ok(preset)
+}
+
+fn validate_factory_routing(preset: &FactoryPresetSource, file_name: &str) -> Result<(), String> {
+    let p = &preset.data.params;
+    let ids = p.fx_instance_ids;
+    if ids.contains(&0) || ids.into_iter().collect::<BTreeSet<_>>().len() != 6 {
+        return Err(format!(
+            "{file_name}: FX identities must be unique and positive"
+        ));
+    }
+    let mut seen = BTreeSet::new();
+    for route in &p.mod_matrix.routes {
+        let target = serde_json::to_value(route.destination).map_err(|e| e.to_string())?;
+        let key = target.as_str().unwrap_or_default();
+        let control = key.split_once('.').map_or(key, |(_, name)| name);
+        if !seen.insert((route.source as usize, key.to_owned()))
+            || !(-1.0..=1.0).contains(&route.amount)
+        {
+            return Err(format!(
+                "{file_name}: duplicate or out-of-range route to {key}"
+            ));
+        }
+        if let Some(def) = FX_DEFINITIONS_V1.iter().find(|d| {
+            d.controls
+                .iter()
+                .any(|c| c.mod_destination_key == Some(control))
+        }) {
+            let slot = ids
+                .iter()
+                .position(|id| Some(*id) == route.destination.instance);
+            if !slot.is_some_and(|i| p.fx_slots[i].slot_type() == def.slot_type) {
+                return Err(format!(
+                    "{file_name}: missing or incompatible effect for {key}"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -254,6 +298,7 @@ fn decode_authored_preset_source(
     })?;
     assert_no_unknown_fields(&raw_data, &canonical, "data", file_name)?;
     Ok(FactoryPresetSource {
+        factory_version: 1,
         id,
         name,
         description: description.trim().to_string(),
@@ -291,7 +336,7 @@ fn validate_stable_factory_id(id: &str, file_name: &str) -> Result<(), String> {
 fn toml_authored_data(params: toml::Value, file_name: &str) -> Result<Value, String> {
     let params = normalize_toml_params(toml_value_to_json(params, file_name)?);
     Ok(serde_json::json!({
-        "schemaVersion": 1,
+        "schemaVersion": cosmo_synth_engine::preset_wire::SYNTH_SCHEMA_VERSION_V2,
         "params": params,
     }))
 }
@@ -1117,7 +1162,7 @@ fn build_factory_entry(
         sort_index,
         tags: preset.tags.clone(),
         macro_labels: preset.data.params.macro_labels.to_vec(),
-        factory_version: 1,
+        factory_version: preset.factory_version,
         data: preset.data.clone(),
     }
 }

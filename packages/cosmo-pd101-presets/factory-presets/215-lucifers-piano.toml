@@ -7,8 +7,10 @@ tags = ["keys"]
 starred = true
 favorite = false
 source = "cosmo-factory"
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 220
 legato = false
 lineSelect = "L1"
@@ -185,7 +187,7 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "reverbMix"
+destination = "fx3.reverbMix"
 amount = 0.5
 enabled = true
 

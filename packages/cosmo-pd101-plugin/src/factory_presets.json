@@ -16,9 +16,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -447,7 +447,7 @@
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -459,13 +459,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx3.delayMix",
 							"amount": 0.5,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "shimmerVerbMix",
+							"destination": "fx4.shimmerVerbMix",
 							"amount": 0.5,
 							"enabled": true
 						}
@@ -574,9 +574,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -953,13 +953,13 @@
 					"routes": [
 						{
 							"source": "lfo1",
-							"destination": "ringModMix",
+							"destination": "fx2.ringModMix",
 							"amount": 0.12,
 							"enabled": true
 						},
 						{
 							"source": "modEnv",
-							"destination": "ringModCarrierHz",
+							"destination": "fx2.ringModCarrierHz",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -995,7 +995,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "grainDelayMix",
+							"destination": "fx4.grainDelayMix",
 							"amount": 0.35,
 							"enabled": true
 						},
@@ -1152,9 +1152,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -1525,13 +1525,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "phaserMix",
+							"destination": "fx2.phaserMix",
 							"amount": 0.8,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "delayMix",
+							"destination": "fx4.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
@@ -1661,9 +1661,9 @@
 			"Time",
 			"Space"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L2",
 				"modMode": "normal",
@@ -2045,13 +2045,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "shimmerVerbMix",
+							"destination": "fx6.shimmerVerbMix",
 							"amount": 0.26,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.3,
 							"enabled": true
 						},
@@ -2174,9 +2174,9 @@
 			"Time",
 			"Space"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -2518,25 +2518,25 @@
 						},
 						{
 							"source": "macro2",
-							"destination": "phaserMix",
+							"destination": "fx1.phaserMix",
 							"amount": 0.7,
 							"enabled": true
 						},
 						{
 							"source": "macro2",
-							"destination": "tremoloMix",
+							"destination": "fx2.tremoloMix",
 							"amount": 1.0,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx4.reverbMix",
 							"amount": 0.45,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "phaserRate",
+							"destination": "fx1.phaserRate",
 							"amount": 0.12,
 							"enabled": true
 						},
@@ -2659,9 +2659,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -3020,7 +3020,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.065,
 							"enabled": true
 						},
@@ -3148,9 +3148,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L2",
 				"modMode": "normal",
@@ -3538,13 +3538,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.13,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoRate",
+							"destination": "fx4.vibratoRate",
 							"amount": 0.1,
 							"enabled": true
 						},
@@ -3667,9 +3667,9 @@
 			"Time",
 			"Space"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -4041,7 +4041,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx3.reverbMix",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -4173,9 +4173,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -4534,13 +4534,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx3.delayMix",
 							"amount": 0.28,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.1,
 							"enabled": true
 						},
@@ -4656,9 +4656,9 @@
 			"Time",
 			"Detune"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -5164,9 +5164,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -5665,9 +5665,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -6072,19 +6072,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -6207,9 +6207,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -6632,25 +6632,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -6786,9 +6786,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -7194,19 +7194,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -7342,9 +7342,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -7750,25 +7750,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -7903,9 +7903,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "ring",
@@ -8287,25 +8287,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -8429,9 +8429,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -8836,25 +8836,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -8977,9 +8977,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -9368,19 +9368,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -9515,9 +9515,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -9922,25 +9922,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -10063,9 +10063,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -10453,19 +10453,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -10588,9 +10588,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -10979,19 +10979,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -11126,9 +11126,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -11510,19 +11510,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -11645,9 +11645,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -12036,25 +12036,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -12189,9 +12189,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L2",
 				"modMode": "normal",
@@ -12573,25 +12573,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -12714,9 +12714,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -13139,19 +13139,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -13287,9 +13287,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -13694,25 +13694,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -13836,9 +13836,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -14243,25 +14243,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -14385,9 +14385,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -14810,25 +14810,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -14964,9 +14964,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -15372,25 +15372,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -15527,9 +15527,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -15935,25 +15935,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -16090,9 +16090,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -16463,25 +16463,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -16605,9 +16605,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -16995,19 +16995,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -17130,9 +17130,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -17537,19 +17537,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -17672,9 +17672,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -18080,25 +18080,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -18233,9 +18233,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -18641,19 +18641,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -18789,9 +18789,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -19196,25 +19196,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -19338,9 +19338,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -19729,19 +19729,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -19876,9 +19876,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -20301,25 +20301,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -20454,9 +20454,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -20862,19 +20862,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -21009,9 +21009,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -21399,19 +21399,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -21534,9 +21534,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -21942,19 +21942,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -22089,9 +22089,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -22497,25 +22497,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -22650,9 +22650,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -23023,25 +23023,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -23164,9 +23164,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -23589,19 +23589,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -23736,9 +23736,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -24109,19 +24109,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -24244,9 +24244,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -24651,25 +24651,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -24792,9 +24792,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -25171,7 +25171,7 @@
 					"routes": [
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -25225,7 +25225,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "tremoloDepth",
+							"destination": "fx2.tremoloDepth",
 							"amount": 1.0,
 							"enabled": true
 						}
@@ -25337,9 +25337,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -25727,25 +25727,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -25868,9 +25868,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -26259,25 +26259,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -26413,9 +26413,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "noise",
@@ -26804,19 +26804,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -26951,9 +26951,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -27341,25 +27341,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -27482,9 +27482,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -27873,19 +27873,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -28020,9 +28020,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -28411,19 +28411,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -28559,9 +28559,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -28950,25 +28950,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -29103,9 +29103,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -29516,13 +29516,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "junoChorusMix",
+							"destination": "fx2.junoChorusMix",
 							"amount": 0.31,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "delayMix",
+							"destination": "fx6.delayMix",
 							"amount": 0.17,
 							"enabled": true
 						},
@@ -29666,9 +29666,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -30056,19 +30056,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -30191,9 +30191,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -30564,25 +30564,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -30705,9 +30705,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -31130,19 +31130,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -31277,9 +31277,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -31667,25 +31667,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -31808,9 +31808,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -32199,19 +32199,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -32346,9 +32346,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -32771,25 +32771,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -32924,9 +32924,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -33314,25 +33314,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -33455,9 +33455,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -33828,25 +33828,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -33969,9 +33969,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -34359,25 +34359,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -34500,9 +34500,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -34907,19 +34907,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -35042,9 +35042,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -35432,19 +35432,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -35567,9 +35567,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -35957,19 +35957,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -36092,9 +36092,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -36482,19 +36482,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -36617,9 +36617,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "noise",
@@ -37025,19 +37025,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -37172,9 +37172,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -37597,25 +37597,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -37750,9 +37750,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -38140,25 +38140,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -38281,9 +38281,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -38706,25 +38706,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -38859,9 +38859,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -39284,25 +39284,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -39437,9 +39437,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -39845,25 +39845,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -39999,9 +39999,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -40390,25 +40390,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -40543,9 +40543,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -40934,25 +40934,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -41087,9 +41087,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -41460,25 +41460,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -41601,9 +41601,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -41992,25 +41992,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -42145,9 +42145,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -42518,19 +42518,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -42654,9 +42654,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -43079,25 +43079,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -43233,9 +43233,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -43623,19 +43623,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -43759,9 +43759,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -44167,25 +44167,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -44320,9 +44320,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -44711,25 +44711,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -44864,9 +44864,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -45254,25 +45254,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -45395,9 +45395,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -45802,25 +45802,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -45944,9 +45944,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -46317,25 +46317,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -46458,9 +46458,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -46831,25 +46831,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -46972,9 +46972,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -47356,25 +47356,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -47498,9 +47498,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -47923,25 +47923,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -48076,9 +48076,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L2",
 				"modMode": "normal",
@@ -48437,7 +48437,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.11,
 							"enabled": true
 						},
@@ -48548,9 +48548,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -48955,25 +48955,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -49096,9 +49096,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -49469,19 +49469,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -49604,9 +49604,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -50029,25 +50029,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -50182,9 +50182,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -50607,25 +50607,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -50760,9 +50760,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -51185,25 +51185,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -51338,9 +51338,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -51745,25 +51745,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -51886,9 +51886,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -52294,25 +52294,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -52447,9 +52447,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -52854,25 +52854,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -52995,9 +52995,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -53402,25 +53402,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -53543,9 +53543,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -53933,25 +53933,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -54074,9 +54074,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -54499,25 +54499,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -54652,9 +54652,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -55042,25 +55042,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -55183,9 +55183,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -55573,25 +55573,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -55714,9 +55714,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -56121,25 +56121,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -56262,9 +56262,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -56669,25 +56669,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -56810,9 +56810,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -57183,25 +57183,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -57324,9 +57324,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -57691,7 +57691,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "grainDelayMix",
+							"destination": "fx4.grainDelayMix",
 							"amount": 0.24,
 							"enabled": true
 						},
@@ -57815,9 +57815,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -58206,19 +58206,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -58353,9 +58353,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -58761,25 +58761,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -58915,9 +58915,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -59306,19 +59306,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -59453,9 +59453,9 @@
 			"Time",
 			"Space"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -59854,13 +59854,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "shimmerVerbMix",
+							"destination": "fx4.shimmerVerbMix",
 							"amount": 0.38,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "tremoloDepth",
+							"destination": "fx2.tremoloDepth",
 							"amount": 0.26,
 							"enabled": true
 						},
@@ -60003,9 +60003,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -60393,25 +60393,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -60535,9 +60535,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -60925,25 +60925,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -61066,9 +61066,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -61422,13 +61422,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx3.delayMix",
 							"amount": 0.21,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "shimmerVerbMix",
+							"destination": "fx5.shimmerVerbMix",
 							"amount": 0.2,
 							"enabled": true
 						},
@@ -61564,9 +61564,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -61937,25 +61937,25 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.095,
 							"enabled": true
 						},
@@ -62078,9 +62078,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -62469,19 +62469,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -62616,9 +62616,9 @@
 			"Time",
 			"FX"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -63024,19 +63024,19 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "chorusMix",
+							"destination": "fx3.chorusMix",
 							"amount": 0.23,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "delayMix",
+							"destination": "fx5.delayMix",
 							"amount": 0.16,
 							"enabled": true
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx6.reverbMix",
 							"amount": 0.32,
 							"enabled": true
 						},
@@ -63172,9 +63172,9 @@
 			"Time",
 			"Space"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L2",
 				"modMode": "normal",
@@ -63534,7 +63534,7 @@
 					"routes": [
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -63552,7 +63552,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "reverbMix",
+							"destination": "fx4.reverbMix",
 							"amount": 0.34,
 							"enabled": true
 						},
@@ -63681,9 +63681,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -64050,7 +64050,7 @@
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx2.vibratoDepth",
 							"amount": 0.5,
 							"enabled": true
 						},
@@ -64068,7 +64068,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "junoChorusMix",
+							"destination": "fx1.junoChorusMix",
 							"amount": 0.29,
 							"enabled": true
 						},
@@ -64189,9 +64189,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1",
 				"modMode": "normal",
@@ -64572,13 +64572,13 @@
 					"routes": [
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.29500002,
 							"enabled": true
 						},
 						{
 							"source": "aftertouch",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.15902345,
 							"enabled": true
 						},
@@ -64596,7 +64596,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.12,
 							"enabled": true
 						},
@@ -64696,9 +64696,9 @@
 			"Time",
 			"Chorus"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "normal",
@@ -65097,13 +65097,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "junoChorusMix",
+							"destination": "fx2.junoChorusMix",
 							"amount": 0.36,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "reverbMix",
+							"destination": "fx4.reverbMix",
 							"amount": 0.21,
 							"enabled": true
 						},
@@ -65227,9 +65227,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "ring",
@@ -65622,7 +65622,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx1.vibratoDepth",
 							"amount": 0.065,
 							"enabled": true
 						},
@@ -65759,9 +65759,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L1'",
 				"modMode": "normal",
@@ -66154,7 +66154,7 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.07,
 							"enabled": true
 						},
@@ -66265,9 +66265,9 @@
 			"Time",
 			"Movement"
 		],
-		"factoryVersion": 1,
+		"factoryVersion": 2,
 		"data": {
-			"schemaVersion": 1,
+			"schemaVersion": 2,
 			"params": {
 				"lineSelect": "L1+L2'",
 				"modMode": "ring",
@@ -66649,13 +66649,13 @@
 						},
 						{
 							"source": "macro4",
-							"destination": "junoChorusMix",
+							"destination": "fx1.junoChorusMix",
 							"amount": 0.42,
 							"enabled": true
 						},
 						{
 							"source": "modWheel",
-							"destination": "vibratoDepth",
+							"destination": "fx4.vibratoDepth",
 							"amount": 0.08,
 							"enabled": true
 						},
