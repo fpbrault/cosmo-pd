@@ -1,7 +1,4 @@
-import {
-	getKnobControl,
-	getModDestinationByParam,
-} from "@/components/panels/drawer-modules/custom/utils";
+import { getKnobControl } from "@/components/panels/drawer-modules/custom/utils";
 import { useFxSlotModule } from "@/components/panels/drawer-modules/FxSlotModuleContext";
 import FxSlotSlider from "@/components/panels/drawer-modules/FxSlotSlider";
 import FxVerticalSliderGroup from "@/components/panels/drawer-modules/FxVerticalSliderGroup";
@@ -25,7 +22,6 @@ export default function Eq8BandModuleRenderer() {
 		handleDeletePreset,
 	} = useFxSlotModule();
 	const layout = useFxSlotContext();
-	const modDestinationByParam = getModDestinationByParam(config.type);
 
 	return (
 		<ModuleFrame
@@ -88,7 +84,6 @@ export default function Eq8BandModuleRenderer() {
 										color="#fbbf24"
 										trackLength={122}
 										trackThickness={14}
-										modDestination={modDestinationByParam[band.param]}
 										midiTargetKey={`fxSlot${slot + 1}Knob${sourceIndex + 1}`}
 										midiLabel={`FX ${slot + 1} Knob ${sourceIndex + 1}`}
 										centerDetent

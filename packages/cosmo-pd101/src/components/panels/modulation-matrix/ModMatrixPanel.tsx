@@ -16,8 +16,6 @@ import {
 	MOD_SOURCE_OPTIONS,
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
-import { useMidiLearnStore } from "@/features/synth/midiLearnStore";
-import { useModulationTargetStore } from "@/features/synth/modulationTargetStore";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination, ModSource } from "@/lib/synth/bindings/synth";
 import {
@@ -382,14 +380,6 @@ function MatrixSlotPicker({
 }
 
 export default function ModMatrixPanel() {
-	const armed = useModulationTargetStore((s) => s.modMode);
-	function toggleAssignment() {
-		const targets = useModulationTargetStore.getState();
-		targets.setModMode(!armed);
-		targets.clearPendingDestination();
-		if (!armed) useMidiLearnStore.getState().setLearnMode(false);
-	}
-
 	const { t } = useTranslation("synth");
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const controller = useOptionalSynthController();
@@ -501,21 +491,8 @@ export default function ModMatrixPanel() {
 					<span className="text-cz-light-blue truncate font-mono text-xs font-bold tracking-[0.2em] uppercase">
 						{t("modMatrix.title")}
 					</span>
-					<span className="border-cz-light-blue/40 bg-cz-light-blue/15 text-cz-light-blue rounded-full border px-1.5 font-mono text-[0.46rem] font-bold">
-						{routes.length}
-					</span>
 				</div>
-				<button
-					type="button"
-					className="btn btn-xs btn-ghost font-mono text-cyan-300 aria-pressed:bg-cyan-900"
-					title={t("tooltips.sidebar.modTarget")}
-					aria-pressed={armed}
-					onClick={toggleAssignment}
-				>
-					{t("sidebar.modTarget")}
-				</button>
 			</div>
-
 			<div className="grid grid-cols-2 pt-1">
 				{(["routes", "matrix"] as const).map((view) => (
 					<button
@@ -555,7 +532,7 @@ export default function ModMatrixPanel() {
 
 					<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pt-1.5">
 						<div className="border-cz-border/60 bg-cz-inset/70 @container/matrix [container-type:inline-size] relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border p-1">
-							<div className="grid h-full min-w-0 grid-cols-[22%_repeat(8,minmax(0,1fr))] grid-rows-[26%_repeat(8,minmax(0,1fr))] gap-0.5 rounded-md p-px">
+							<div className="grid h-full min-w-0 grid-cols-[22%_repeat(8,minmax(0,1fr))] grid-rows-[30%_repeat(8,minmax(0,1fr))] gap-0.5 rounded-md p-px">
 								<div className="bg-cz-surface text-cz-cream-dim/55 rounded-tl-md p-1.5 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
 									{t("modMatrix.sourcesHeading")}
 								</div>
@@ -571,7 +548,7 @@ export default function ModMatrixPanel() {
 											onClick={() =>
 												setPicker({ kind: "destination", index: columnIndex })
 											}
-											className={`flex min-w-0 flex-col items-center justify-end rounded-t-md px-0.5 py-1 font-mono text-[0.62rem] transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/65"}`}
+											className={`flex min-w-0 flex-col items-center justify-end rounded-t-md px-0.5 py-1 font-mono text-xs font-semibold transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/65"}`}
 											aria-label={t("modMatrix.destinationSlotAria", {
 												slot: columnIndex + 1,
 											})}

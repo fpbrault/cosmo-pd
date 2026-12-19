@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SynthParamSlider from "./SynthParamSlider";
 
@@ -9,12 +9,6 @@ const { mockUseSynthParamControl } = vi.hoisted(() => ({
 
 const { mockUseOptionalSynthController } = vi.hoisted(() => ({
 	mockUseOptionalSynthController: vi.fn(),
-}));
-
-vi.mock("@/components/controls/modulation/ModulatableControl", () => ({
-	default: ({ children }: { children: ReactNode }) => (
-		<div data-testid="modulatable-wrapper">{children}</div>
-	),
 }));
 
 vi.mock("@/components/layout/HoverInfo", () => ({
@@ -163,7 +157,7 @@ describe("SynthParamSlider", () => {
 		expect(handleControlChange).toHaveBeenCalledWith(0);
 	});
 
-	it("wraps in modulation wrapper when destination exists", () => {
+	it("keeps a modulated slider directly editable", () => {
 		mockUseSynthParamControl.mockReturnValue({
 			syncConfig: null,
 			syncMode: false,
@@ -188,7 +182,7 @@ describe("SynthParamSlider", () => {
 			setSyncMode: vi.fn(),
 		});
 		render(<SynthParamSlider paramKey="volume" orientation="vertical" />);
-		expect(screen.getByTestId("modulatable-wrapper")).toBeInTheDocument();
+		expect(screen.getByRole("slider")).toBeInTheDocument();
 	});
 
 	it("renders MIDI learn overlay when midiLearnState is available", () => {

@@ -140,6 +140,24 @@ test("MOD fits the resized keyboard and keeps synced divisions on one line", asy
 	await drawer.getByRole("button", { name: /^matrix$/i }).click();
 	const division = drawer.getByText(/^1\/\d+[.T]?$/);
 	await expect(division).toBeVisible();
+	const markerGeometry = () =>
+		drawer.locator("section svg circle[cx$='%']").evaluateAll((markers) =>
+			markers.map((marker) => {
+				const rect = marker.getBoundingClientRect();
+				const graph = marker.closest("svg")?.getBoundingClientRect();
+				if (!graph) throw new Error("Missing graph");
+				return {
+					round: Math.abs(rect.width - rect.height) < 0.1,
+					x: Math.round(
+						(1000 * (rect.left + rect.width / 2 - graph.left)) / graph.width,
+					),
+				};
+			}),
+		);
+	const initial = await markerGeometry();
+	expect(initial.length).toBeGreaterThanOrEqual(9);
+	expect(initial.every((m) => m.round)).toBe(true);
+	await expect(drawer.getByText(/manual .*bpm/i)).toHaveCount(0);
 	const before = await drawer.boundingBox();
 	if (!before) throw new Error("Missing MOD drawer");
 	const x = before.x + before.width / 2;
@@ -159,5 +177,10 @@ test("MOD fits the resized keyboard and keeps synced divisions on one line", asy
 			]),
 		)
 		.toEqual([0, 0]);
+	const resized = await markerGeometry();
+	expect(resized.every((m) => m.round)).toBe(true);
+	expect(resized.slice(2, 8).map((m) => m.x)).toEqual(
+		initial.slice(2, 8).map((m) => m.x),
+	);
 	await expect(division).toBeVisible();
 });

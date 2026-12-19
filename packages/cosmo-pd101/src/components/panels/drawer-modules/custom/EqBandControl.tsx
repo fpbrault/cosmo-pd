@@ -1,12 +1,10 @@
 import { useRef } from "react";
-import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import { useMidiLearnTarget } from "@/features/synth/hooks/useMidiLearnTarget";
 import { useFxSlotModule } from "../FxSlotModuleContext";
 import type { EQ_BANDS } from "./eqBands";
-import { asNumber, getKnobControl, getModDestinationByParam } from "./utils";
+import { asNumber, getKnobControl } from "./utils";
 
-const destinations = getModDestinationByParam("eq8Band");
 interface Props {
 	band: (typeof EQ_BANDS)[number];
 }
@@ -32,11 +30,7 @@ export default function EqBandControl({ band }: Props) {
 	const nudge = (amount: number) =>
 		change(Math.round((value + amount) * 10) / 10);
 	return (
-		<ModulatableControl
-			destinationId={destinations[band.param]}
-			label={label}
-			className="min-w-0"
-		>
+		<div className="relative inline-flex min-w-0">
 			<div
 				role="slider"
 				tabIndex={0}
@@ -155,6 +149,6 @@ export default function EqBandControl({ band }: Props) {
 					</span>
 				</div>
 			</div>
-		</ModulatableControl>
+		</div>
 	);
 }

@@ -11,7 +11,6 @@ import {
 } from "react";
 import { ControlValueTooltipPortal } from "@/components/controls/ControlValueTooltip";
 import { getMidiLearnOverlayStyle } from "@/components/controls/MidiLearnOverlay";
-import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import { parameterReadout, useLcd } from "@/components/lcd/LcdFeedback";
 import type { SynthParamKey } from "@/features/synth/SynthParamController";
@@ -709,12 +708,15 @@ function SynthParamSliderInner({
 
 	if (state.modDestinationResolved) {
 		return (
-			<ModulatableControl
-				destinationId={state.modDestinationResolved}
-				className={orientation === "horizontal" ? "min-w-0 flex-1" : undefined}
+			<div
+				className={
+					orientation === "horizontal"
+						? "inline-flex min-w-0 flex-1"
+						: "inline-flex"
+				}
 			>
 				{slider}
-			</ModulatableControl>
+			</div>
 		);
 	}
 

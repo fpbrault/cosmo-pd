@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ControlKnob from "./ControlKnob";
 
@@ -9,12 +9,6 @@ const useOptionalSynthControllerMock = vi.fn();
 vi.mock("@/features/synth/SynthParamController", () => ({
 	useSynthParam: (...args: unknown[]) => useSynthParamMock(...args),
 	useOptionalSynthController: () => useOptionalSynthControllerMock(),
-}));
-
-vi.mock("@/components/controls/modulation/ModulatableControl", () => ({
-	default: ({ children }: { children: ReactNode }) => (
-		<div data-testid="modulatable-wrapper">{children}</div>
-	),
 }));
 
 describe("core controls (browser)", () => {

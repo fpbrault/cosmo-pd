@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useTranslation } from "react-i18next";
 
 interface LfoDisplayProps {
 	id: 1 | 2;
@@ -11,8 +10,6 @@ interface LfoDisplayProps {
 	phase: number;
 	rateHz: number;
 	animate: boolean;
-	transportStatus: string;
-	showLoop: boolean;
 }
 
 function clamp01(value: number): number {
@@ -109,10 +106,7 @@ export default function LfoDisplay({
 	phase,
 	rateHz,
 	animate,
-	transportStatus,
-	showLoop,
 }: LfoDisplayProps) {
-	const { t } = useTranslation("synth");
 	const markerRef = useRef<SVGCircleElement | null>(null);
 	const phaseRef = useRef(phase);
 	const previewPath = useMemo(
@@ -134,8 +128,8 @@ export default function LfoDisplay({
 			depth,
 			phase,
 		});
-		marker.setAttribute("cx", String(nextPoint.x));
-		marker.setAttribute("cy", String(nextPoint.y));
+		marker.setAttribute("cx", `${(nextPoint.x / 220) * 100}%`);
+		marker.setAttribute("cy", `${(nextPoint.y / 56) * 100}%`);
 	}, [depth, offset, phase, symmetry, waveform]);
 
 	useEffect(() => {
@@ -158,8 +152,8 @@ export default function LfoDisplay({
 					depth,
 					phase: phaseRef.current,
 				});
-				marker.setAttribute("cx", String(nextPoint.x));
-				marker.setAttribute("cy", String(nextPoint.y));
+				marker.setAttribute("cx", `${(nextPoint.x / 220) * 100}%`);
+				marker.setAttribute("cy", `${(nextPoint.y / 56) * 100}%`);
 			}
 			rafId = requestAnimationFrame(tick);
 		};
@@ -170,45 +164,50 @@ export default function LfoDisplay({
 	return (
 		<div className="border-cz-border/55 bg-cz-inset col-span-4 w-full rounded-md border bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] bg-size-[10%_25%] px-2 py-0.5">
 			<svg
-				preserveAspectRatio="none"
-				viewBox="0 0 220 56"
-				className="h-[clamp(1.5rem,calc(42cqh_-_184px),9rem)] w-full"
+				className="h-[clamp(1.5rem,calc(42cqh_-_168px),10rem)] w-full overflow-visible"
 				aria-hidden="true"
 			>
-				<defs>
-					<linearGradient id={`lfo-preview-${id}`} x1="0" y1="0" x2="1" y2="0">
-						<stop offset="0%" stopColor={color} stopOpacity="0.55" />
-						<stop offset="100%" stopColor={color} stopOpacity="0.9" />
-					</linearGradient>
-				</defs>
-				<line
-					x1="0"
-					y1="28"
-					x2="220"
-					y2="28"
-					stroke="rgba(255,255,255,0.1)"
-					strokeWidth="1"
-				/>
-				<path
-					d={previewPath}
-					fill="none"
-					stroke={`url(#lfo-preview-${id})`}
-					strokeWidth="2"
-					strokeLinecap="round"
-				/>
+				{/* Scale the curve only. Markers use viewport percentages and fixed radii. */}
+				<svg aria-hidden="true" viewBox="0 0 220 56" preserveAspectRatio="none">
+					<defs>
+						<linearGradient
+							id={`lfo-preview-${id}`}
+							x1="0"
+							y1="0"
+							x2="1"
+							y2="0"
+						>
+							<stop offset="0%" stopColor={color} stopOpacity="0.55" />
+							<stop offset="100%" stopColor={color} stopOpacity="0.9" />
+						</linearGradient>
+					</defs>
+					<line
+						vectorEffect="non-scaling-stroke"
+						x1="0"
+						y1="28"
+						x2="220"
+						y2="28"
+						stroke="rgba(255,255,255,0.1)"
+						strokeWidth="1"
+					/>
+					<path
+						vectorEffect="non-scaling-stroke"
+						d={previewPath}
+						fill="none"
+						stroke={`url(#lfo-preview-${id})`}
+						strokeWidth="2"
+						strokeLinecap="round"
+					/>
+				</svg>
 				<circle
 					ref={markerRef}
-					cx={point.x}
-					cy={point.y}
+					cx={`${(point.x / 220) * 100}%`}
+					cy={`${(point.y / 56) * 100}%`}
 					r={4.5}
 					fill={color}
 					stroke={color}
 				/>
 			</svg>
-			<div className="text-5xs text-cz-cream/55 mt-0.5 flex items-center justify-between font-mono tracking-[0.18em] uppercase">
-				<span>{transportStatus}</span>
-				{showLoop ? <span>{t("lfo.loop")}</span> : null}
-			</div>
 		</div>
 	);
 }

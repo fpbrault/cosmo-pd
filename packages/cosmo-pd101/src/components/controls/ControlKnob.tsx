@@ -12,7 +12,6 @@ import {
 import { createPortal } from "react-dom";
 import Button from "@/components/controls/Button";
 import { getControlValueTooltipClassName } from "@/components/controls/ControlValueTooltip";
-import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
 import { parameterReadout, useLcd } from "@/components/lcd/LcdFeedback";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination } from "@/lib/synth/bindings/synth";
@@ -78,7 +77,7 @@ export interface ControlKnobProps {
 	modulatable?: ModTarget;
 	/** Line context for line-scoped targets (defaults to line 1). */
 	lineIndex?: 1 | 2;
-	/** When provided, wraps the knob in a ModulatableControl for this destination. */
+	/** Destination used for live modulation feedback. */
 	modDestination?: ModDestination;
 	/** Final value after modulation, used only for indicator rendering. */
 	modulatedValue?: number;
@@ -95,17 +94,6 @@ export interface ControlKnobProps {
 	/** Visual learn-mode hint state. */
 	midiLearnState?: "available" | "mapped" | "targeted" | null;
 }
-
-const VARIANT_ACCENT_COLOR: Record<
-	NonNullable<ControlKnobProps["variant"]>,
-	string
-> = {
-	default: "var(--color-cz-gold)",
-	accent: "var(--color-cz-light-blue)",
-	muted: "rgba(191, 189, 48, 0.5)",
-	light: "#a0a0a0",
-	dark: "var(--color-cz-gold)",
-};
 
 const VALUE_BUBBLE_REVEAL_DELAY_MS = 180;
 const VALUE_BUBBLE_EDGE_PADDING_PX = 8;
@@ -737,17 +725,7 @@ export default function ControlKnob({
 			data-hover-info={resolvedTooltip}
 			{...hoverHandlers}
 		>
-			{resolvedDestination ? (
-				<ModulatableControl
-					destinationId={resolvedDestination}
-					label={label}
-					accentColor={color ?? VARIANT_ACCENT_COLOR[variant]}
-				>
-					{knobButton}
-				</ModulatableControl>
-			) : (
-				knobButton
-			)}
+			{knobButton}
 			{valueBubblePortalEl}
 			{labelEl}
 		</div>

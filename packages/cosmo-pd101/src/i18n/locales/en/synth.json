@@ -36,7 +36,6 @@
 		"global": "Global",
 		"midi": "MIDI",
 		"learn": "Learn",
-		"modTarget": "MOD+",
 		"fxPrefix": "FX"
 	},
 	"common": {
@@ -953,7 +952,6 @@
 		"sidebar": {
 			"global": "Open global tempo and voice-allocation settings.",
 			"midiLearn": "Open MIDI learn bindings and assign hardware controls.",
-			"modTarget": "Enter modulation-target mode, then choose a destination control.",
 			"effectSlotName": "effect slot {{slot}}",
 			"effectSlot": "Toggle {{effect}}; long-press to open its FX editor."
 		},
