@@ -68,12 +68,12 @@ describe("RandomModule", () => {
 		vi.clearAllMocks();
 	});
 
-	it("renders a disabled presets footer", () => {
+	it("omits the unavailable preset control", () => {
 		render(<RandomModule />);
 
 		expect(
-			screen.getByLabelText("Random Presets presets unavailable"),
-		).toBeDisabled();
+			screen.queryByRole("button", { name: /presets/i }),
+		).not.toBeInTheDocument();
 	});
 
 	it("renders the random sample-and-hold display", () => {

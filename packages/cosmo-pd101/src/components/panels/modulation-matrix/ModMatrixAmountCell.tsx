@@ -164,16 +164,16 @@ export default function ModMatrixAmountCell({
 			onKeyDown={handleKeyDown}
 			title={hasValue ? `${formatAmount(amount)} · ${clearHint}` : undefined}
 			aria-label={ariaLabel}
-			className={`group/cell relative flex aspect-square min-h-0 min-w-0 touch-none items-center justify-center overflow-hidden rounded-[0.3rem] border p-1 font-mono text-[0.56rem] transition-colors select-none ${
+			className={`group/cell relative flex h-full min-h-0 min-w-0 touch-none items-center justify-center overflow-hidden rounded-[0.3rem] border p-0 font-mono text-[clamp(8px,2.85cqw,11px)] tracking-tight transition-colors select-none ${
 				selected
-					? `${routeBorderClass} bg-cz-panel/80 text-cz-cream shadow-[0_0_0_1px_rgba(255,255,255,0.22)]`
+					? `${routeBorderClass} bg-cz-panel/80 text-cz-cream ring-cz-light-blue ring-1`
 					: isActiveRoute
 						? `${routeBorderClass} bg-cz-panel/80 ${routeTextClass} hover:brightness-125`
 						: hasDestinationFill
 							? `${routeBorderClass} bg-cz-panel/80 ${routeTextClass} hover:brightness-125`
 							: hasValue
 								? "border-cz-border/55 bg-cz-border/20 text-cz-cream-dim/55"
-								: `${routeBorderClass} bg-cz-panel/80 text-cz-cream-dim/30 hover:brightness-125`
+								: "text-cz-cream/25 border-transparent bg-white/5 hover:bg-white/15"
 			}`}
 		>
 			{hasDestinationFill ? (
@@ -184,7 +184,7 @@ export default function ModMatrixAmountCell({
 					aria-hidden="true"
 				/>
 			) : null}
-			<span className="text-cz-cream pointer-events-none relative z-10 font-bold whitespace-nowrap">
+			<span className="pointer-events-none relative z-10 font-bold whitespace-nowrap">
 				{hasValue ? formatAmount(amount) : "·"}
 			</span>
 		</button>

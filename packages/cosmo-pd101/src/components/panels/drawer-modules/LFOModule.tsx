@@ -80,10 +80,6 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 		!(lfoRateMode === "sync" && transport.available && transport.playing) &&
 		previewRateHz > 0;
 
-	const transportStatus = transport.available
-		? `${t(transport.playing ? "lfo.transportHostRun" : "lfo.transportHostStop")} ${transport.tempo.toFixed(1)} ${t("globalVoice.bpm")} ${transport.timeSigNum}/${transport.timeSigDen}`
-		: `${t("lfo.transportManual")} ${tempoBpm.toFixed(1)} ${t("globalVoice.bpm")}`;
-
 	const handlePresetChange = (presetId: string) => {
 		setSelectedPreset(presetId);
 		const preset = LFO_PRESET_DATA.find((entry) => entry.id === presetId);
@@ -106,6 +102,7 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 
 	return (
 		<ModuleFrame
+			modulation={id === 1 ? "lfo1" : "lfo2"}
 			title={t("lfo.title", { id })}
 			color={color}
 			enabled
@@ -124,8 +121,6 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				phase={displayPlayheadPhase}
 				rateHz={previewRateHz}
 				animate={animatePreview}
-				transportStatus={transportStatus}
-				showLoop={transport.available && transport.loopActive}
 			/>
 			<div className="col-span-4 flex items-center gap-1.5">
 				<CzSelector
@@ -158,9 +153,10 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				</Button>
 			</div>
 			<SynthParamKnob
+				readout
 				paramKey={lfoRateKey}
 				label={t("lfo.rate")}
-				color="#27588f"
+				color={color}
 				size={54}
 				modDestination={resolveTargetFromMetadata("lfo.rate", {
 					lfoIndex: id,
@@ -171,8 +167,9 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				sync
 			/>
 			<SynthParamKnob
+				readout
 				paramKey={lfoDepthKey}
-				color="#27588f"
+				color={color}
 				size={54}
 				label={t("lfo.depth")}
 				valueFormatter={(value) => `${Math.round((value as number) * 100)}%`}
@@ -181,11 +178,12 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				})}
 			/>
 			<SynthParamKnob
+				readout
 				paramKey={lfoOffsetKey}
 				min={-1}
 				max={1}
 				bipolar
-				color="#27588f"
+				color={color}
 				size={54}
 				label={t("lfo.offset")}
 				valueFormatter={(value) =>
@@ -196,15 +194,15 @@ export default function LfoModule({ id, color }: LfoModuleProps) {
 				})}
 			/>
 			<SynthParamKnob
+				readout
 				paramKey={lfoSymmetryKey}
-				color="#27588f"
+				color={color}
 				size={54}
 				label={t("lfo.symmetry")}
 				modDestination={resolveTargetFromMetadata("lfo.symmetry", {
 					lfoIndex: id,
 				})}
 			/>
-			<div className="col-span-4 h-0" />
 		</ModuleFrame>
 	);
 }

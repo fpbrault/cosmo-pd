@@ -16,8 +16,6 @@ import {
 	MOD_SOURCE_OPTIONS,
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
-import { useMidiLearnStore } from "@/features/synth/midiLearnStore";
-import { useModulationTargetStore } from "@/features/synth/modulationTargetStore";
 import { useOptionalSynthController } from "@/features/synth/SynthParamController";
 import type { ModDestination, ModSource } from "@/lib/synth/bindings/synth";
 import {
@@ -35,6 +33,7 @@ import {
 	getModDestinationStyle,
 } from "@/lib/synth/modTargets";
 import ModMatrixAmountCell from "./ModMatrixAmountCell";
+import ModRouteList from "./ModRouteList";
 
 const DESTINATION_GROUPS = getModDestinationGroups();
 const MATRIX_SLOT_KEYS = Array.from(
@@ -381,14 +380,6 @@ function MatrixSlotPicker({
 }
 
 export default function ModMatrixPanel() {
-	const armed = useModulationTargetStore((s) => s.modMode);
-	function toggleAssignment() {
-		const targets = useModulationTargetStore.getState();
-		targets.setModMode(!armed);
-		targets.clearPendingDestination();
-		if (!armed) useMidiLearnStore.getState().setLearnMode(false);
-	}
-
 	const { t } = useTranslation("synth");
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const controller = useOptionalSynthController();
@@ -400,6 +391,7 @@ export default function ModMatrixPanel() {
 			}),
 		[modMatrix.layout, routes],
 	);
+	const [matrix, setMatrix] = useState(false);
 	const [activePage, setActivePage] = useState<MatrixPageIndex>(0);
 	const [selection, setSelection] = useState<MatrixSelection | null>(null);
 	const [picker, setPicker] = useState<SlotPickerState | null>(null);
@@ -499,157 +491,175 @@ export default function ModMatrixPanel() {
 					<span className="text-cz-light-blue truncate font-mono text-xs font-bold tracking-[0.2em] uppercase">
 						{t("modMatrix.title")}
 					</span>
-					<span className="border-cz-light-blue/40 bg-cz-light-blue/15 text-cz-light-blue rounded-full border px-1.5 font-mono text-[0.46rem] font-bold">
-						{routes.length}
-					</span>
 				</div>
-				<button
-					type="button"
-					className="btn btn-xs btn-ghost font-mono text-cyan-300 aria-pressed:bg-cyan-900"
-					title={t("tooltips.sidebar.modTarget")}
-					aria-pressed={armed}
-					onClick={toggleAssignment}
-				>
-					{t("sidebar.modTarget")}
-				</button>
 			</div>
-
-			<div className="border-cz-light-blue/45 bg-cz-light-blue/20 grid shrink-0 grid-cols-3 gap-px border-b pt-1">
-				{PAGE_INDICES.slice(0, MOD_MATRIX_PAGE_COUNT).map((pageIndex) => (
-					<Button
-						key={pageIndex}
+			<div className="grid grid-cols-2 pt-1">
+				{(["routes", "matrix"] as const).map((view) => (
+					<button
+						key={view}
 						type="button"
+						className="btn btn-sm aria-pressed:bg-cz-light-blue rounded-sm font-mono text-xs uppercase aria-pressed:text-black"
+						aria-pressed={matrix === (view === "matrix")}
 						onClick={() => {
-							setActivePage(pageIndex);
-							setSelection(null);
+							setMatrix(view === "matrix");
+							setPicker(null);
 						}}
-						className={`btn btn-sm min-h-8 rounded-none border-0 px-2 font-mono text-[0.55rem] font-bold tracking-[0.16em] uppercase ${activePage === pageIndex ? "bg-cz-light-blue/25 text-cz-cream" : "bg-cz-inset text-cz-cream-dim hover:bg-cz-light-blue/10"}`}
-						aria-label={t("modMatrix.pageAria", { page: pageIndex + 1 })}
 					>
-						{`${pageIndex * MOD_MATRIX_SLOT_COUNT + 1}–${(pageIndex + 1) * MOD_MATRIX_SLOT_COUNT}`}
-					</Button>
+						{t(`modMatrix.${view}`)}
+					</button>
 				))}
 			</div>
-
-			<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pt-1.5">
-				<div className="border-cz-border/60 bg-cz-inset/70 @container/matrix [container-type:inline-size] relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border p-1">
-					<div className="bg-cz-border/45 grid min-w-0 grid-cols-[clamp(3.25rem,20%,4.5rem)_repeat(8,minmax(0,1fr))] gap-px rounded-md p-px">
-						<div className="bg-cz-surface text-cz-cream-dim/55 rounded-tl-md p-1.5 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
-							{t("modMatrix.sourcesHeading")}
-						</div>
-						{MATRIX_SLOT_KEYS.map((slotKey, columnIndex) => {
-							const destination = page.destinations[columnIndex];
-							const destinationStyle = destination
-								? getModDestinationStyle(destination)
-								: undefined;
-							return (
-								<button
-									key={`destination-${slotKey}`}
-									type="button"
-									onClick={() =>
-										setPicker({ kind: "destination", index: columnIndex })
-									}
-									className={`min-h-14 rounded-t-md px-0.5 py-1.5 text-center font-mono text-[0.48rem] leading-tight tracking-[0.04em] uppercase transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/35"}`}
-									aria-label={t("modMatrix.destinationSlotAria", {
-										slot: columnIndex + 1,
-									})}
-								>
-									<span className="line-clamp-3">
-										{destinationLabel(destination)}
-									</span>
-									<span className="text-cz-light-blue/70 mt-1 block">⌄</span>
-								</button>
-							);
-						})}
-
-						{MATRIX_SLOT_KEYS.map((rowSlotKey, rowIndex) => {
-							const source = page.sources[rowIndex];
-							const liveValue = source
-								? Math.min(1, Math.abs(liveSources[source] ?? 0))
-								: 0;
-							return (
-								<div key={`row-${rowSlotKey}`} className="contents">
-									<button
-										type="button"
-										onClick={() =>
-											setPicker({ kind: "source", index: rowIndex })
-										}
-										className={`bg-cz-surface hover:bg-cz-light-blue/15 flex h-full min-h-0 flex-col justify-center rounded-l-md px-1 text-left font-mono text-[0.45rem] tracking-[0.04em] uppercase transition-colors ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/35"}`}
-										aria-label={t("modMatrix.sourceSlotAria", {
-											slot: rowIndex + 1,
-										})}
-									>
-										<span className="truncate">{sourceLabel(source)}</span>
-										<span className="mt-1 flex gap-px" aria-hidden="true">
-											{ACTIVITY_SEGMENT_KEYS.map((segmentKey, index) => (
-												<span
-													key={segmentKey}
-													className={`h-1 flex-1 rounded-[1px] ${
-														index < Math.round(liveValue * 5)
-															? "bg-cz-light-blue"
-															: "bg-cz-border/60"
-													}`}
-												/>
-											))}
-										</span>
-									</button>
-									{MATRIX_SLOT_KEYS.map((columnSlotKey, columnIndex) => {
-										const destination = page.destinations[columnIndex];
-										const cell = page.cells[rowIndex][columnIndex];
-										const route =
-											source && destination && cell
-												? {
-														source,
-														destination,
-														amount: cell.amount,
-														enabled: cell.enabled,
-													}
-												: undefined;
-										const isSelected =
-											selection?.pageIndex === activePage &&
-											selection.rowIndex === rowIndex &&
-											selection.columnIndex === columnIndex;
-										return (
-											<ModMatrixAmountCell
-												key={`cell-${rowSlotKey}-${columnSlotKey}`}
-												route={route}
-												cell={cell}
-												source={source}
-												destination={destination}
-												selected={isSelected}
-												clearHint={t("modMatrix.cellClearHint")}
-												ariaLabel={t("modMatrix.cellAria", {
-													source: sourceLabel(source),
-													destination: destinationLabel(destination),
-												})}
-												onActivate={() =>
-													handleCellActivate(rowIndex, columnIndex)
-												}
-												onChange={(amount) =>
-													handleCellChange(rowIndex, columnIndex, amount)
-												}
-												onClear={() => handleCellClear(rowIndex, columnIndex)}
-											/>
-										);
-									})}
-								</div>
-							);
-						})}
+			{!matrix ? (
+				<ModRouteList />
+			) : (
+				<>
+					<div className="border-cz-light-blue/45 bg-cz-light-blue/20 grid shrink-0 grid-cols-3 gap-px border-b pt-1">
+						{PAGE_INDICES.slice(0, MOD_MATRIX_PAGE_COUNT).map((pageIndex) => (
+							<Button
+								key={pageIndex}
+								type="button"
+								onClick={() => {
+									setActivePage(pageIndex);
+									setSelection(null);
+								}}
+								className={`btn btn-sm min-h-8 rounded-none border-0 px-2 font-mono text-[0.55rem] font-bold tracking-[0.16em] uppercase ${activePage === pageIndex ? "bg-cz-light-blue/25 text-cz-cream" : "bg-cz-inset text-cz-cream-dim hover:bg-cz-light-blue/10"}`}
+								aria-label={t("modMatrix.pageAria", { page: pageIndex + 1 })}
+							>
+								{`${pageIndex * MOD_MATRIX_SLOT_COUNT + 1}–${(pageIndex + 1) * MOD_MATRIX_SLOT_COUNT}`}
+							</Button>
+						))}
 					</div>
-				</div>
-				{picker ? (
-					<MatrixSlotPicker
-						key={`${picker.kind}-${picker.index}`}
-						kind={picker.kind}
-						page={page}
-						index={picker.index}
-						onSelect={(value) =>
-							handleSlotSelect(picker.kind, picker.index, value)
-						}
-						onClose={() => setPicker(null)}
-					/>
-				) : null}
-			</div>
+
+					<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pt-1.5">
+						<div className="border-cz-border/60 bg-cz-inset/70 @container/matrix [container-type:inline-size] relative h-full min-h-0 min-w-0 touch-pan-x touch-pan-y overflow-auto overscroll-contain rounded-lg border p-1">
+							<div className="grid h-full min-w-0 grid-cols-[22%_repeat(8,minmax(0,1fr))] grid-rows-[30%_repeat(8,minmax(0,1fr))] gap-0.5 rounded-md p-px">
+								<div className="bg-cz-surface text-cz-cream-dim/55 rounded-tl-md p-1.5 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
+									{t("modMatrix.sourcesHeading")}
+								</div>
+								{MATRIX_SLOT_KEYS.map((slotKey, columnIndex) => {
+									const destination = page.destinations[columnIndex];
+									const destinationStyle = destination
+										? getModDestinationStyle(destination)
+										: undefined;
+									return (
+										<button
+											key={`destination-${slotKey}`}
+											type="button"
+											onClick={() =>
+												setPicker({ kind: "destination", index: columnIndex })
+											}
+											className={`flex min-w-0 flex-col items-center justify-end rounded-t-md px-0.5 py-1 font-mono text-xs font-semibold transition-colors hover:brightness-125 ${destination ? `${destinationStyle?.bgClass} ${destinationStyle?.borderClass} ${destinationStyle?.textClass}` : "bg-cz-surface text-cz-cream-dim/65"}`}
+											aria-label={t("modMatrix.destinationSlotAria", {
+												slot: columnIndex + 1,
+											})}
+										>
+											<span
+												title={destinationLabel(destination)}
+												className="min-h-0 rotate-180 truncate [writing-mode:vertical-rl]"
+											>
+												{destinationLabel(destination)}
+											</span>
+											<span className="text-cz-light-blue/70 mt-1 block">
+												⌄
+											</span>
+										</button>
+									);
+								})}
+
+								{MATRIX_SLOT_KEYS.map((rowSlotKey, rowIndex) => {
+									const source = page.sources[rowIndex];
+									const liveValue = source
+										? Math.min(1, Math.abs(liveSources[source] ?? 0))
+										: 0;
+									return (
+										<div key={`row-${rowSlotKey}`} className="contents">
+											<button
+												type="button"
+												onClick={() =>
+													setPicker({ kind: "source", index: rowIndex })
+												}
+												className={`bg-cz-surface hover:bg-cz-light-blue/15 flex h-full min-h-0 flex-col justify-center rounded-l-md px-1 text-left font-mono text-[clamp(8px,3cqw,11px)] font-bold transition-colors ${source ? MOD_SOURCE_META[source].colorClass : "text-cz-cream-dim/65"}`}
+												aria-label={t("modMatrix.sourceSlotAria", {
+													slot: rowIndex + 1,
+												})}
+											>
+												<span className="w-full truncate">
+													{sourceLabel(source)}
+												</span>
+												<span className="mt-1 flex gap-px" aria-hidden="true">
+													{ACTIVITY_SEGMENT_KEYS.map((segmentKey, index) => (
+														<span
+															key={segmentKey}
+															className={`h-1 flex-1 rounded-[1px] ${
+																index < Math.round(liveValue * 5)
+																	? "bg-cz-light-blue"
+																	: "bg-cz-border/60"
+															}`}
+														/>
+													))}
+												</span>
+											</button>
+											{MATRIX_SLOT_KEYS.map((columnSlotKey, columnIndex) => {
+												const destination = page.destinations[columnIndex];
+												const cell = page.cells[rowIndex][columnIndex];
+												const route =
+													source && destination && cell
+														? {
+																source,
+																destination,
+																amount: cell.amount,
+																enabled: cell.enabled,
+															}
+														: undefined;
+												const isSelected =
+													selection?.pageIndex === activePage &&
+													selection.rowIndex === rowIndex &&
+													selection.columnIndex === columnIndex;
+												return (
+													<ModMatrixAmountCell
+														key={`cell-${rowSlotKey}-${columnSlotKey}`}
+														route={route}
+														cell={cell}
+														source={source}
+														destination={destination}
+														selected={isSelected}
+														clearHint={t("modMatrix.cellClearHint")}
+														ariaLabel={t("modMatrix.cellAria", {
+															source: sourceLabel(source),
+															destination: destinationLabel(destination),
+														})}
+														onActivate={() =>
+															handleCellActivate(rowIndex, columnIndex)
+														}
+														onChange={(amount) =>
+															handleCellChange(rowIndex, columnIndex, amount)
+														}
+														onClear={() =>
+															handleCellClear(rowIndex, columnIndex)
+														}
+													/>
+												);
+											})}
+										</div>
+									);
+								})}
+							</div>
+						</div>
+						{picker ? (
+							<MatrixSlotPicker
+								key={`${picker.kind}-${picker.index}`}
+								kind={picker.kind}
+								page={page}
+								index={picker.index}
+								onSelect={(value) =>
+									handleSlotSelect(picker.kind, picker.index, value)
+								}
+								onClose={() => setPicker(null)}
+							/>
+						) : null}
+					</div>
+				</>
+			)}
 		</section>
 	);
 }

@@ -305,3 +305,28 @@
 		stroke: var(--color-cz-cream);
 	}
 }
+
+.mod-depth-slider {
+	background:
+		linear-gradient(
+			90deg,
+			#171719 49.5%,
+			var(--color-cz-light-blue) 49.5% 50.5%,
+			#171719 50.5%
+		)
+		center / 100% 8px no-repeat;
+}
+
+.mod-depth-slider::-webkit-slider-thumb {
+	appearance: none;
+	width: 12px;
+	height: 18px;
+	border: 1px solid var(--color-cz-btn-border);
+	border-radius: 2px;
+	background: linear-gradient(
+		var(--color-cz-btn) 45%,
+		#56565a 45% 55%,
+		var(--color-cz-btn) 55%
+	);
+	box-shadow: 0 2px 2px #000a;
+}

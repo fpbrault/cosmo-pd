@@ -85,6 +85,7 @@ function ModuleHeader({
 
 // --- MAIN FRAME COMPONENT ---
 type ModuleFrameProps = {
+	modulation?: "lfo1" | "lfo2" | "env" | "random";
 	title: string;
 	color: string;
 	headerAction?: React.ReactNode;
@@ -116,6 +117,7 @@ const MODULE_GRID_COLUMN_CLASS: Record<number, string> = {
 };
 
 export default function ModuleFrame({
+	modulation,
 	title,
 	color,
 	headerAction,
@@ -156,6 +158,40 @@ export default function ModuleFrame({
 			onDeletePreset={onDeletePreset}
 		/>
 	) : null;
+	if (modulation) {
+		const accent = {
+			lfo1: "text-[#80adee]",
+			lfo2: "text-[#edc256]",
+			env: "text-[#ed80ae]",
+			random: "text-[#ef9455]",
+		}[modulation];
+		const isLfo = modulation === "lfo1" || modulation === "lfo2";
+		const grid = isLfo
+			? "grid-cols-4"
+			: modulation === "env"
+				? "grid-cols-[minmax(0,1fr)_repeat(4,4.3rem)]"
+				: "grid-cols-[minmax(0,1fr)_5rem]";
+		return (
+			<section
+				className={`bg-cz-surface border-cz-border flex min-h-0 flex-col gap-1 rounded-xl border px-2 py-[clamp(3px,calc(6cqh_-_30px),10px)] ${isLfo ? "" : "col-span-2"}`}
+			>
+				<header className="flex min-h-5 items-center gap-2">
+					<h3
+						className={`${accent} mr-auto bg-current px-5 py-0.5 font-mono text-xs font-bold tracking-[0.18em] uppercase [clip-path:polygon(10px_0,100%_0,calc(100%_-_10px)_100%,0_100%)]`}
+					>
+						<span className="text-black">{title}</span>
+					</h3>
+					{headerAction}
+					{preset}
+				</header>
+				<div
+					className={`grid ${grid} ${accent} my-auto items-center justify-items-center gap-1`}
+				>
+					{children}
+				</div>
+			</section>
+		);
+	}
 	if (layout === "compact")
 		return (
 			<>

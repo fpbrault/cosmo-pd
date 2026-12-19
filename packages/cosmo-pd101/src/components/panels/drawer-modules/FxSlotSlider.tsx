@@ -1,13 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { ControlValueTooltipPortal } from "@/components/controls/ControlValueTooltip";
-import ModulatableControl from "@/components/controls/modulation/ModulatableControl";
 import {
 	mapPointerDeltaWithCurve,
 	type SliderCurveMode,
 } from "@/components/controls/sliderInteractionCurve";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
 import { useMidiLearnTarget } from "@/features/synth/hooks/useMidiLearnTarget";
-import type { ModDestination } from "@/lib/synth/bindings/synth";
 
 type Orientation = "vertical" | "horizontal";
 
@@ -20,7 +18,6 @@ type FxSlotSliderProps = {
 	orientation: Orientation;
 	label?: string;
 	tooltip?: string;
-	modDestination?: ModDestination;
 	midiTargetKey?: string;
 	midiLabel?: string;
 	trackLength?: number;
@@ -45,7 +42,6 @@ export default function FxSlotSlider({
 	orientation,
 	label,
 	tooltip,
-	modDestination,
 	midiTargetKey,
 	midiLabel,
 	trackLength,
@@ -333,13 +329,5 @@ export default function FxSlotSlider({
 		</div>
 	);
 
-	if (modDestination) {
-		return (
-			<ModulatableControl destinationId={modDestination}>
-				{control}
-			</ModulatableControl>
-		);
-	}
-
-	return control;
+	return <div className="inline-flex">{control}</div>;
 }

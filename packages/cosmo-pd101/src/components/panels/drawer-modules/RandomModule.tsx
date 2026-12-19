@@ -11,7 +11,7 @@ import {
 	useSynthParam,
 } from "@/features/synth/SynthParamController";
 
-const RANDOM_COLOR = "#c2571a";
+const RANDOM_COLOR = "#ef9455";
 const RANDOM_HISTORY_SIZE = 14;
 const RANDOM_DISPLAY_MAX_FPS = 30;
 const RANDOM_DISPLAY_MIN_INTERVAL_MS = 1000 / RANDOM_DISPLAY_MAX_FPS;
@@ -162,15 +162,11 @@ export default function RandomModule() {
 
 	return (
 		<ModuleFrame
+			modulation="random"
 			title={t("randomModule.title")}
 			color={RANDOM_COLOR}
 			enabled
 			hideToggle
-			columns={1}
-			presetValue=""
-			presetOptions={[]}
-			onPresetChange={() => {}}
-			presetDisabled
 		>
 			<RandomDisplay
 				color={RANDOM_COLOR}
@@ -180,6 +176,8 @@ export default function RandomModule() {
 				live={hasLiveTelemetry}
 			/>
 			<SynthParamKnob
+				size={52}
+				readout
 				paramKey="randomRate"
 				color={RANDOM_COLOR}
 				label={t("randomModule.rate")}

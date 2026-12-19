@@ -53,40 +53,44 @@ export default function RandomDisplay({
 	const markerY = valueToY(currentValue);
 
 	return (
-		<div className="border-cz-border/55 bg-cz-bg/35 col-span-full rounded-md border px-2 py-1.5">
+		<div className="border-cz-border/55 bg-cz-inset w-full min-w-0 rounded-md border bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] bg-size-[10%_25%] px-2 py-1.5">
 			<svg
-				viewBox="0 0 220 56"
-				className="h-14 w-full"
+				className="h-[clamp(2rem,calc(18cqh_-_56px),7rem)] w-full overflow-visible"
 				data-testid="random-display"
 				data-current-value={currentValue.toFixed(4)}
 				data-live={live ? "true" : "false"}
 			>
 				<title>{t("randomModule.displayTitle")}</title>
-				<defs>
-					<linearGradient id="random-preview" x1="0" y1="0" x2="1" y2="0">
-						<stop offset="0%" stopColor={color} stopOpacity="0.55" />
-						<stop offset="100%" stopColor={color} stopOpacity="0.9" />
-					</linearGradient>
-				</defs>
-				<line
-					x1="0"
-					y1={CENTER_Y}
-					x2={WIDTH}
-					y2={CENTER_Y}
-					stroke="rgba(255,255,255,0.1)"
-					strokeWidth="1"
-				/>
-				<path
-					d={randomPreviewPath(values)}
-					fill="none"
-					stroke="url(#random-preview)"
-					strokeWidth="2"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-				/>
+				{/* Scale the curve only. Markers use viewport percentages and fixed radii. */}
+				<svg aria-hidden="true" viewBox="0 0 220 56" preserveAspectRatio="none">
+					<defs>
+						<linearGradient id="random-preview" x1="0" y1="0" x2="1" y2="0">
+							<stop offset="0%" stopColor={color} stopOpacity="0.55" />
+							<stop offset="100%" stopColor={color} stopOpacity="0.9" />
+						</linearGradient>
+					</defs>
+					<line
+						vectorEffect="non-scaling-stroke"
+						x1="0"
+						y1={CENTER_Y}
+						x2={WIDTH}
+						y2={CENTER_Y}
+						stroke="rgba(255,255,255,0.1)"
+						strokeWidth="1"
+					/>
+					<path
+						vectorEffect="non-scaling-stroke"
+						d={randomPreviewPath(values)}
+						fill="none"
+						stroke="url(#random-preview)"
+						strokeWidth="2"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					/>
+				</svg>
 				<circle
-					cx={markerX}
-					cy={markerY}
+					cx={`${(markerX / 220) * 100}%`}
+					cy={`${(markerY / 56) * 100}%`}
 					r="4.5"
 					fill={color}
 					stroke="rgba(10,10,10,0.85)"

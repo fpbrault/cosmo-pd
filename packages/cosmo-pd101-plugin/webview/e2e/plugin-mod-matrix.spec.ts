@@ -19,27 +19,25 @@ async function expectAddRouteForDestination(
 ): Promise<void> {
 	await page.getByRole("button", { name: /^mod$/i }).click();
 
-	const modButton = page.getByRole("button", { name: /^mod\+$/i });
-	await expect(modButton).toBeVisible();
-	await modButton.click();
+	await expect(page.getByRole("button", { name: /^mod\+$/i })).toHaveCount(0);
 	await page.getByRole("button", { name: /^main$/i }).click();
 	await options.beforeAdd?.();
-
-	const control = page.getByRole("spinbutton", { name: options.controlName });
-	await expect(control.first()).toBeVisible();
-
-	await page.evaluate(() => window.__MOCK_BRIDGE__?.clearMessages());
-	await control.first().click();
-
-	const modulationMenu = page.getByRole("dialog", {
-		name: options.dialogName,
-	});
-	await expect(modulationMenu.first()).toBeVisible();
-	await modulationMenu
+	await page
+		.getByRole("spinbutton", { name: options.controlName })
 		.first()
-		.getByRole("button", { name: /lfo 1\s*add/i })
 		.click();
-
+	await expect(
+		page.getByRole("dialog", { name: options.dialogName }),
+	).toHaveCount(0);
+	await page.getByRole("button", { name: /^mod$/i }).click();
+	const drawer = page.getByTestId("mod-console");
+	const add = drawer.getByRole("button", { name: /add route/i });
+	await add.click();
+	await drawer
+		.getByRole("combobox", { name: "Destination", exact: true })
+		.selectOption(options.expectedDestination);
+	await page.evaluate(() => window.__MOCK_BRIDGE__?.clearMessages());
+	await add.click();
 	await waitForMessageMatching(page, (message) => {
 		if (message.type !== "invoke" || message.method !== "setModMatrix") {
 			return false;
@@ -81,7 +79,7 @@ test.describe("Mod matrix plugin bridge", () => {
 		});
 	});
 
-	test("adding a route from an algo control should target the canonical line 1 algo control", async ({
+	test("routing through Routes to an algo control should target the canonical line 1 algo control", async ({
 		page,
 	}) => {
 		await expectAddRouteForDestination(page, {
@@ -104,7 +102,7 @@ test.describe("Mod matrix plugin bridge", () => {
 		});
 	});
 
-	test("adding a route from a main line parameter should target line 1 DCW", async ({
+	test("routing through Routes to a main line parameter should target line 1 DCW", async ({
 		page,
 	}) => {
 		await expectAddRouteForDestination(page, {
@@ -114,7 +112,7 @@ test.describe("Mod matrix plugin bridge", () => {
 		});
 	});
 
-	test("adding a route from an FX param should target the FX modulation destination", async ({
+	test("routing through Routes to an FX param should target the FX modulation destination", async ({
 		page,
 	}) => {
 		await expectAddRouteForDestination(page, {

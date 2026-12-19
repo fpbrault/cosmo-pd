@@ -5,7 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ControlKnob from "./ControlKnob";
 
@@ -45,12 +45,6 @@ function mockControlKnobRects() {
 
 vi.mock("@/features/synth/SynthParamController", () => ({
 	useOptionalSynthController: () => useOptionalSynthControllerMock(),
-}));
-
-vi.mock("@/components/controls/modulation/ModulatableControl", () => ({
-	default: ({ children }: { children: ReactNode }) => (
-		<div data-testid="modulatable-wrapper">{children}</div>
-	),
 }));
 
 describe("ControlKnob", () => {
@@ -299,7 +293,7 @@ describe("ControlKnob", () => {
 		);
 	});
 
-	it("wraps knob with modulatable control when destination resolves", () => {
+	it("keeps the knob directly editable for a modulation destination", () => {
 		render(
 			<ControlKnob
 				value={0.5}
@@ -309,7 +303,7 @@ describe("ControlKnob", () => {
 			/>,
 		);
 
-		expect(screen.getByTestId("modulatable-wrapper")).toBeInTheDocument();
+		expect(screen.getByRole("spinbutton")).toBeInTheDocument();
 	});
 
 	it("renders with variant class applied via container", () => {
