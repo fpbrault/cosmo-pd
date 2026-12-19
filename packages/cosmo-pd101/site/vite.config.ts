@@ -25,6 +25,42 @@ const wasmCargoTargetDir = fileURLToPath(
 );
 const releaseCargoForDev = process.env.COSMO_DEV_RELEASE === "1";
 
+function factoryPresetPlugin() {
+	const dir = fileURLToPath(
+		new URL("../../cosmo-pd101-presets/factory-presets", import.meta.url),
+	);
+	return {
+		name: "factory-preset-dev",
+		apply: "serve" as const,
+		configureServer(server: import("vite").ViteDevServer) {
+			const generate = () =>
+				execSync("bun run gen:factory-presets", {
+					cwd: path.resolve(dir, "../../cosmo-pd101"),
+					stdio: "inherit",
+				});
+			generate();
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const watcher = watch(dir, (_, file) => {
+				if (!file?.endsWith(".toml")) return;
+				clearTimeout(timer);
+				timer = setTimeout(() => {
+					try {
+						generate();
+					} catch {
+						server.config.logger.error(
+							"Factory preset generation failed. Check the TOML validation output.",
+						);
+					}
+				}, 200);
+			});
+			server.httpServer?.once("close", () => {
+				clearTimeout(timer);
+				watcher.close();
+			});
+		},
+	};
+}
+
 function wasmDevPlugin() {
 	const wasmSrcDir = fileURLToPath(
 		new URL("../../cosmo-synth-engine/src", import.meta.url),
@@ -176,6 +212,7 @@ export default defineConfig(async ({ command }) => ({
 	publicDir: "public",
 	plugins: [
 		spectaBindingsDevPlugin(),
+		factoryPresetPlugin(),
 		wasmDevPlugin(),
 		react(),
 		tailwindcss(),
