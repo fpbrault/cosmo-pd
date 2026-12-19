@@ -1726,7 +1726,7 @@ mod tests {
         params.mod_matrix = ModMatrix {
             routes: vec![ModRoute {
                 source: ModSource::Lfo1,
-                destination: ModDestination::Volume,
+                destination: ModDestination::Volume.into(),
                 amount: 1.0,
                 enabled: true,
             }],
@@ -1748,7 +1748,7 @@ mod tests {
         assert!(decoded.mod_matrix.routes[0].enabled);
         assert_eq!(decoded.mod_matrix.routes[0].source, ModSource::Lfo1);
         assert_eq!(
-            decoded.mod_matrix.routes[0].destination,
+            decoded.mod_matrix.routes[0].destination.control,
             ModDestination::Volume
         );
         assert!((decoded.mod_matrix.routes[0].amount - 1.0).abs() < 0.000_001);

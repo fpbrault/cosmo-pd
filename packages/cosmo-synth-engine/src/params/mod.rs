@@ -33,7 +33,7 @@ pub use mapping::{
 };
 pub use modulation::{
     ENV_STEP_DEST_FIRST, ENV_STEP_DEST_LAST, ModDestination, ModMatrix, ModMatrixLayout,
-    ModMatrixPage, ModRoute, ModSource, NUM_MOD_DESTINATIONS,
+    ModMatrixPage, ModRoute, ModSource, ModTarget, NUM_MOD_DESTINATIONS,
 };
 pub use portamento::{PortamentoMode, PortamentoParams};
 pub use synth_params::{
