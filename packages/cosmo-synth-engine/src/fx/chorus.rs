@@ -67,9 +67,7 @@ impl ChorusFx {
             self.depth = (config.depth + depth).clamp(0.0, 5.0);
         }
         let mix = mod_values[ModDestination::ChorusMix as usize];
-        if mix != 0.0 {
-            self.mix = (config.mix + mix).clamp(0.0, 1.0);
-        }
+        self.mix = (config.mix + mix).clamp(0.0, 1.0);
     }
 }
 

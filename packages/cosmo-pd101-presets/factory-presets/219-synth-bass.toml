@@ -182,3 +182,45 @@ mix = 1
 ratio = 4
 releaseMs = 100
 thresholdDb = -12
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.21
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1DcwEnvStep2Level"
+amount = -0.55
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "vibratoDepth"
+amount = 0.065
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "line1DcwBase"
+amount = 0.18
+enabled = true
+
+[[params.mod.routes]]
+source = "velocity"
+destination = "line1DcwBase"
+amount = 0.12
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep3Rate"
+amount = -0.32
+enabled = true

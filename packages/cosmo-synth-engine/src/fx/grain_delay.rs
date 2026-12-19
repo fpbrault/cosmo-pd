@@ -163,9 +163,7 @@ impl GrainDelayFx {
             self.density = (config.density + density).clamp(0.0, 1.0);
         }
         let mix = mod_values[ModDestination::GrainDelayMix as usize];
-        if mix != 0.0 {
-            self.mix = (config.mix + mix).clamp(0.0, 1.0);
-        }
+        self.mix = (config.mix + mix).clamp(0.0, 1.0);
     }
 }
 

@@ -16,7 +16,7 @@ macro1 = 0
 macro2 = 0
 macro3 = 0
 macro4 = 0
-macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
+macroLabels = ["Brightness", "Timbre", "Time", "Space"]
 modMode = "normal"
 octave = 0
 pitchBendRange = 2
@@ -197,4 +197,46 @@ timeMode = "hz"
 source = "modWheel"
 destination = "line1AlgoControl4"
 amount = -0.6846875
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.26
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1AlgoBlend"
+amount = 0.7
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "shimmerVerbMix"
+amount = 0.38
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "tremoloDepth"
+amount = 0.26
+enabled = true
+
+[[params.mod.routes]]
+source = "aftertouch"
+destination = "line1DcwBase"
+amount = 0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.33
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep3Rate"
+amount = -0.14
 enabled = true

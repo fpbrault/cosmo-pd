@@ -139,9 +139,7 @@ impl FdnReverb {
 impl FdnReverb {
     pub fn apply_modulation(&mut self, config: &ReverbParams, mod_values: &[f32]) {
         let mix = mod_values[ModDestination::ReverbMix as usize];
-        if mix != 0.0 {
-            self.mix = (config.mix + mix).clamp(0.0, 1.0);
-        }
+        self.mix = (config.mix + mix).clamp(0.0, 1.0);
         let space = mod_values[ModDestination::ReverbSpace as usize];
         if space != 0.0 {
             self.space = (config.space + space).clamp(0.0, 1.0);

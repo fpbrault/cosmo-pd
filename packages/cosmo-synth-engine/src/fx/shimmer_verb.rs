@@ -93,9 +93,7 @@ impl ShimmerVerbFx {
             self.space = (config.space + space).clamp(0.0, 1.0);
         }
         let mix = mod_values[ModDestination::ShimmerVerbMix as usize];
-        if mix != 0.0 {
-            self.mix = (config.mix + mix).clamp(0.0, 1.0);
-        }
+        self.mix = (config.mix + mix).clamp(0.0, 1.0);
     }
 }
 
