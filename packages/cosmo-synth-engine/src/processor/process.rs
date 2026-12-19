@@ -103,7 +103,6 @@ impl CosmoProcessor {
         let has_env_step_routes = self.compiled_params.has_env_step_routes;
         let line1_plan = self.compiled_params.line1;
         let line2_plan = self.compiled_params.line2;
-        let mut mod_cache = self.compiled_params.mod_cache.clone();
         let norm = self.compiled_params.norm;
 
         let mut prev_lfo1 = self.last_runtime_mod_sources.lfo1;
@@ -144,16 +143,16 @@ impl CosmoProcessor {
             );
 
             if has_active_mod_routes {
-                mod_cache.compute(&pre_sources);
+                self.compiled_params.mod_cache.compute(&pre_sources);
                 if self.fx.active_slot_count > 0 {
-                    self.fx.apply_modulated_params(p, &mod_cache);
+                    self.fx
+                        .apply_modulated_params(p, &self.compiled_params.mod_cache);
                 }
             }
 
             let lfos = self.compute_lfos(
                 p,
                 &pre_sources,
-                &mod_cache,
                 has_active_mod_routes,
                 manual_tempo_bpm,
                 base_lfo1_rate,
@@ -179,12 +178,12 @@ impl CosmoProcessor {
             let lines = if has_active_mod_routes {
                 self.line1_scratch.apply_line1_mods(
                     &p.line1,
-                    &mod_cache.values,
+                    &self.compiled_params.mod_cache.values,
                     has_env_step_routes,
                 );
                 self.line2_scratch.apply_line2_mods(
                     &p.line2,
-                    &mod_cache.values,
+                    &self.compiled_params.mod_cache.values,
                     has_env_step_routes,
                 );
                 VoiceLinesFrame {
@@ -202,7 +201,6 @@ impl CosmoProcessor {
                 p,
                 &lfos,
                 &lines,
-                &mod_cache,
                 has_active_mod_routes,
                 sr,
                 effective_tempo_bpm,
@@ -255,7 +253,6 @@ impl CosmoProcessor {
         &mut self,
         _p: &SynthParams,
         pre_sources: &ModSources,
-        mod_cache: &ModMatrixCache,
         has_active_mod_routes: bool,
         manual_tempo_bpm: f32,
         base_lfo1_rate: f32,
@@ -277,6 +274,7 @@ impl CosmoProcessor {
         random_sync_division: LfoSyncDivision,
         sr: f32,
     ) -> LfoFrame {
+        let mod_cache = &self.compiled_params.mod_cache;
         let lfo1_rate_mod = get_mod_if_active(
             has_active_mod_routes,
             mod_cache,
@@ -416,7 +414,6 @@ impl CosmoProcessor {
         p: &SynthParams,
         lfos: &LfoFrame,
         lines: &VoiceLinesFrame,
-        mod_cache: &ModMatrixCache,
         has_active_mod_routes: bool,
         sr: f32,
         effective_tempo_bpm: f32,
@@ -439,7 +436,7 @@ impl CosmoProcessor {
             macro2: self.macro2,
             macro3: self.macro3,
             macro4: self.macro4,
-            cache: mod_cache,
+            cache: &self.compiled_params.mod_cache,
             modulation_active: has_active_mod_routes,
             effective_tempo_bpm,
             line1_plan: &line1_plan,
