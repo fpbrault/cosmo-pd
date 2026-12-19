@@ -16,7 +16,7 @@ macro1 = 0
 macro2 = 0
 macro3 = 0
 macro4 = 0
-macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
+macroLabels = ["Mellow", "Timbre", "Time", "Movement"]
 modMode = "normal"
 octave = 0
 pitchBendRange = 2
@@ -29,37 +29,37 @@ volume = 1
 [params.line1]
 algo = "cz101"
 algoBlend = 0
-algoControlsA = [{ id = "preset", value = 0 }, { id = "waveform1", value = 1 }, { id = "waveform2", value = 0 }, { id = "windowFunction", value = 0 }]
+algoControlsA = [{ id = "preset", value = 0 }, { id = "waveform1", value = 1 }, { id = "waveform2", value = 5 }, { id = "windowFunction", value = 0 }]
 algoControlsB = []
 baseWaveformA = "cosine"
 baseWaveformB = "cosine"
-dcaBase = 1
+dcaBase = 0
 dcaKeyFollow = 0
 dcwBase = 1
 dcwKeyFollow = 0
 detuneFine = 0
 detuneNote = 0
 modulation = 0
-octave = 0
+octave = -1
 window = "off"
 
 [params.line1.dcoEnv]
 loop = false
 stepCount = 2
-steps = [[0, 50], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
+steps = [[0, 50], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50]]
 sustainStep = 1
 
 [params.line1.dcwEnv]
 loop = false
-stepCount = 4
-steps = [[99, 75], [99, 80], [99, 75], [0, 40], [0, 50], [0, 50], [0, 50], [0, 50]]
-sustainStep = 2
+stepCount = 2
+steps = [[97, 99], [0, 25], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50]]
+sustainStep = 0
 
 [params.line1.dcaEnv]
 loop = false
-stepCount = 4
-steps = [[99, 75], [79, 80], [79, 75], [0, 40], [0, 50], [0, 50], [0, 50], [0, 50]]
-sustainStep = 2
+stepCount = 2
+steps = [[99, 99], [0, 46], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50], [0, 50]]
+sustainStep = 0
 
 [params.line2]
 algo = "cz101"
@@ -76,7 +76,7 @@ dcwKeyFollow = 0
 detuneFine = 0
 detuneNote = 0
 modulation = 0
-octave = 0
+octave = -1
 window = "off"
 
 [params.line2.dcoEnv]
@@ -143,3 +143,76 @@ rate = 55
 rate_mode = "hz"
 sync_division = "quarter"
 waveform = 1
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = -0.38
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line2DcwBase"
+amount = -0.38
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1DcaBase"
+amount = 1
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line2DcaBase"
+amount = -1
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "vibratoDepth"
+amount = 0.13
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "vibratoRate"
+amount = 0.1
+enabled = true
+
+[[params.mod.routes]]
+source = "aftertouch"
+destination = "line1DcwBase"
+amount = 0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "aftertouch"
+destination = "line2DcwBase"
+amount = 0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep2Rate"
+amount = -0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep2Rate"
+amount = -0.14
+enabled = true
+

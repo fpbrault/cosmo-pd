@@ -85,9 +85,7 @@ impl JunoChorusFx {
 impl JunoChorusFx {
     pub fn apply_modulation(&mut self, config: &JunoChorusParams, mod_values: &[f32]) {
         let mix = mod_values[ModDestination::JunoChorusMix as usize];
-        if mix != 0.0 {
-            self.mix = (config.mix + mix).clamp(0.0, 1.0);
-        }
+        self.mix = (config.mix + mix).clamp(0.0, 1.0);
     }
 }
 

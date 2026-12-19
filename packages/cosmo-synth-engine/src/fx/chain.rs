@@ -350,3 +350,41 @@ impl FxChain {
         self.slots[slot].process(self.slot_types[slot], sample)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::params::{ChorusParams, DelayParams, ModDestination, ReverbParams};
+
+    #[test]
+    fn returning_fx_macro_to_zero_restores_each_base_mix() {
+        let mut params = SynthParams::default();
+        params.fx_slots[2] = FxSlotConfig::Chorus(ChorusParams {
+            enabled: true,
+            mix: 0.0,
+            ..Default::default()
+        });
+        params.fx_slots[4] = FxSlotConfig::Delay(DelayParams {
+            enabled: true,
+            mix: 0.0,
+            ..Default::default()
+        });
+        params.fx_slots[5] = FxSlotConfig::Reverb(ReverbParams {
+            enabled: true,
+            mix: 0.125,
+            ..Default::default()
+        });
+        let mut chain = FxChain::new(44100.0);
+        chain.sync_from_params(&params);
+        let mut cache = ModMatrixCache::default();
+        for amount in [0.25, 0.0] {
+            cache.values[ModDestination::ChorusMix as usize] = amount;
+            cache.values[ModDestination::DelayMix as usize] = amount;
+            cache.values[ModDestination::ReverbMix as usize] = amount;
+            chain.apply_modulated_params(&params, &cache);
+            assert_eq!(chain.slots[2].chorus.mix, amount);
+            assert_eq!(chain.slots[4].delay.mix, amount);
+            assert_eq!(chain.slots[5].reverb.mix, 0.125 + amount);
+        }
+    }
+}

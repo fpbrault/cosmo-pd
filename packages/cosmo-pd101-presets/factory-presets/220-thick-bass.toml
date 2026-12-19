@@ -16,7 +16,7 @@ macro1 = 0
 macro2 = 0
 macro3 = 0
 macro4 = 0
-macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
+macroLabels = ["Brightness", "FX", "Time", "Movement"]
 modMode = "normal"
 octave = 0
 pitchBendRange = 2
@@ -144,3 +144,45 @@ rate = 46
 rate_mode = "hz"
 sync_division = "quarter"
 waveform = 1
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.27
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line2DetuneFine"
+amount = 0.19
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "vibratoDepth"
+amount = 0.07
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "line1DcwBase"
+amount = 0.21
+enabled = true
+
+[[params.mod.routes]]
+source = "velocity"
+destination = "line1DcwBase"
+amount = 0.12
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep3Rate"
+amount = -0.32
+enabled = true

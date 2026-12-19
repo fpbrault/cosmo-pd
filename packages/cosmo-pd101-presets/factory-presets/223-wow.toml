@@ -107,12 +107,12 @@ time = 0.07703125
 [params.lfo]
 depth = 0
 offset = 0
-rate = 5
+rate = 7.155983530926546
 rateMode = "hz"
 retrigger = false
-symmetry = 0
+symmetry = 0.5
 syncDivision = "quarter"
-waveform = "sine"
+waveform = "triangle"
 
 [params.lfo2]
 depth = 0
@@ -184,3 +184,63 @@ mix = 1
 ratio = 4
 releaseMs = 100
 thresholdDb = -27.67617
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.22
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line2DcwBase"
+amount = 0.22
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1AlgoControl1"
+amount = 0.34
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep4Rate"
+amount = -0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep2Rate"
+amount = -0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "lfo1"
+destination = "pitch"
+amount = 0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "lfo1Depth"
+amount = 0.6
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "lfo1Depth"
+amount = 0.31
+enabled = true

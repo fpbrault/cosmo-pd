@@ -15,7 +15,7 @@ legato = false
 lineSelect = "L1+L2'"
 macro1 = 0
 macro2 = 0
-macro3 = 0
+macro3 = 0.5
 macro4 = 0
 macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
 modMode = "normal"
@@ -223,4 +223,58 @@ enabled = true
 source = "modWheel"
 destination = "line1DcwBase"
 amount = 0.5
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.25
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line2DcwBase"
+amount = 0.25
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1AlgoBlend"
+amount = 1.00
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "grainDelayMix"
+amount = 0.35
+enabled = true
+
+[[params.mod.routes]]
+source = "aftertouch"
+destination = "line1DcwBase"
+amount = 0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.33
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep3Rate"
+amount = -0.14
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep1Rate"
+amount = -0.33
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep3Rate"
+amount = -0.14
 enabled = true

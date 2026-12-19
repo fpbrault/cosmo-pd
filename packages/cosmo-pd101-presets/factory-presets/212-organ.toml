@@ -181,3 +181,57 @@ source = "lfo1"
 destination = "line1AlgoControl2"
 amount = 0.5
 enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line1DcwBase"
+amount = 0.21
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line2DcwBase"
+amount = 0.21
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line1AlgoControl1"
+amount = 0.34
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "delayMix"
+amount = 0.21
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "shimmerVerbMix"
+amount = 0.2
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep3Rate"
+amount = -0.32
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep3Rate"
+amount = -0.32
+enabled = true

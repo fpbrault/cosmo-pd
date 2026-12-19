@@ -11,7 +11,6 @@ use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
 
-const DEFAULT_MACRO_LABELS: [&str; 4] = ["Brightness", "Timbre", "Time", "Movement"];
 const PRESET_TAG_OPTIONS: [&str; 16] = [
     "bass", "bell", "brass", "drum", "effect", "guitar", "keys", "lead", "organ", "pad", "piano",
     "pluck", "string", "synth", "voice", "wind",
@@ -1114,10 +1113,7 @@ fn build_factory_entry(
         starred: preset.starred,
         sort_index,
         tags: preset.tags.clone(),
-        macro_labels: DEFAULT_MACRO_LABELS
-            .iter()
-            .map(|label| (*label).to_string())
-            .collect(),
+        macro_labels: preset.data.params.macro_labels.to_vec(),
         factory_version: 1,
         data: preset.data.clone(),
     }
@@ -1204,6 +1200,28 @@ fn write_atomic(path: &Path, contents: &str) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn factory_macros_have_labels_and_enabled_routes() {
+        use cosmo_synth_engine::params::ModSource::{Macro1, Macro2, Macro3, Macro4};
+
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("factory-presets");
+        for preset in load_presets_from_dir(&dir).unwrap() {
+            let entry = build_factory_entry(0, &preset, 0);
+            let params = &entry.data.params;
+            assert_eq!(entry.macro_labels, params.macro_labels);
+            for (index, source) in [Macro1, Macro2, Macro3, Macro4].into_iter().enumerate() {
+                assert!(!entry.macro_labels[index].trim().is_empty());
+                assert!(
+                    params.mod_matrix.routes.iter().any(|route| {
+                        route.enabled && route.source == source && route.amount != 0.0
+                    }),
+                    "{} has no active {source:?} route",
+                    entry.name
+                );
+            }
+        }
+    }
 
     fn temp_dir(label: &str) -> PathBuf {
         let nonce = SystemTime::now()

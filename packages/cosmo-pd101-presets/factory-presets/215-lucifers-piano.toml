@@ -16,7 +16,7 @@ macro1 = 0
 macro2 = 0
 macro3 = 0
 macro4 = 0
-macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
+macroLabels = ["Brightness", "Timbre", "Time", "Space"]
 modMode = "normal"
 octave = 0
 pitchBendRange = 2
@@ -199,4 +199,16 @@ enabled = true
 source = "macro2"
 destination = "line1AlgoControl2"
 amount = -0.49
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line1DcaEnvStep2Rate"
+amount = -0.14
 enabled = true

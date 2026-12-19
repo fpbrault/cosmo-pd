@@ -17,7 +17,7 @@ macro1 = 0
 macro2 = 0
 macro3 = 0
 macro4 = 0
-macroLabels = ["Brightness", "Timbre", "Time", "Movement"]
+macroLabels = ["Brightness", "Timbre", "Time", "Space"]
 modMode = "normal"
 octave = 0
 pitchBendRange = 2
@@ -67,9 +67,9 @@ algo = "cz101"
 algo2 = "cz101"
 algoBlend = 0
 algoControlsA = [{ id = "preset", value = 2 }, { id = "waveform1", value = 2 }, { id = "waveform2", value = 2 }, { id = "windowFunction", value = 0 }]
-algoControlsB = [{ id = "preset", value = 0 }, { id = "waveform1", value = 0 }, { id = "waveform2", value = 0 }, { id = "windowFunction", value = 0 }]
+algoControlsB = [{ id = "preset", value = 0 }, { id = "waveform1", value = 1 }, { id = "waveform2", value = 1 }, { id = "windowFunction", value = 3 }]
 baseWaveformA = "cosine"
-baseWaveformB = "cosine"
+baseWaveformB = "sine"
 dcaBase = 1
 dcaKeyFollow = 2
 dcwBase = 1
@@ -179,6 +179,42 @@ space = 0.95
 
 [[params.mod.routes]]
 source = "aftertouch"
-destination = "line2DcwEnvStep1Level"
-amount = 0.4159654
+destination = "line2DcwBase"
+amount = 0.25
+enabled = true
+
+[[params.mod.routes]]
+source = "macro1"
+destination = "line2DcwBase"
+amount = 0.18
+enabled = true
+
+[[params.mod.routes]]
+source = "macro2"
+destination = "line2AlgoBlend"
+amount = 1.00
+enabled = true
+
+[[params.mod.routes]]
+source = "macro4"
+destination = "shimmerVerbMix"
+amount = 0.26
+enabled = true
+
+[[params.mod.routes]]
+source = "modWheel"
+destination = "vibratoDepth"
+amount = 0.30
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep1Rate"
+amount = -0.16
+enabled = true
+
+[[params.mod.routes]]
+source = "macro3"
+destination = "line2DcaEnvStep2Rate"
+amount = -0.14
 enabled = true
