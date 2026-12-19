@@ -1208,6 +1208,8 @@
 		"depthPercentAria": "Modulation depth percent",
 		"enabled": "Enabled",
 		"removeRoute": "Remove route",
+		"remove": "Remove",
+		"cancel": "Cancel",
 		"cellAria": "{{source}} to {{destination}} modulation cell",
 		"sourceActivityAria": "Live activity for {{source}}",
 		"unassignedCount": "{{count}} unassigned",

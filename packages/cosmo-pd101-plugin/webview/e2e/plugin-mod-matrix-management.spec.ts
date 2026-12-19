@@ -116,6 +116,8 @@ test("Routes and Matrix share the same modulation depth", async ({ page }) => {
 	await add.click();
 	await add.click();
 	const depth = panel.getByRole("slider");
+	await expect(panel.getByRole("checkbox")).toHaveCount(0);
+	await expect(panel.getByRole("combobox")).toHaveCount(2);
 	await depth.press("ArrowLeft");
 	await expect(depth).toHaveValue("24");
 	await panel.getByRole("button", { name: /^matrix$/i }).click();
