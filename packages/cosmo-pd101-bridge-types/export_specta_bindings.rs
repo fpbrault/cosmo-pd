@@ -65,7 +65,8 @@ fn main() {
     output.push_str(
         &Typescript::default()
             .export(&types, specta_serde::Format)
-            .expect("failed to export bridge types"),
+            .expect("failed to export bridge types")
+            .replace("export type ModDestination = ", "export type ModDestination = `fx${number}.${ModControl}` | ModControl;\nexport type ModControl = "),
     );
     output.push_str(
         r#"

@@ -26,7 +26,7 @@ pub(crate) struct CompiledSynthParams {
 impl CompiledSynthParams {
     pub fn from_params(params: &SynthParams) -> Self {
         let mut mod_cache = ModMatrixCache::new();
-        mod_cache.rebuild_routes(&params.mod_matrix);
+        mod_cache.rebuild_routes(params);
 
         let has_active_mod_routes = params.mod_matrix.routes.iter().any(|route| route.enabled);
 

@@ -147,6 +147,9 @@ pub struct SynthParams {
     pub mod_env: ModEnvParams,
     #[serde(default = "default_fx_slot_configs")]
     pub fx_slots: [FxSlotConfig; 6],
+    /// Preset-local identities travel with the six slot configurations.
+    #[serde(default = "default_fx_ids")]
+    pub fx_instance_ids: [u32; 6],
     #[serde(default)]
     pub macro1: f32,
     #[serde(default)]
@@ -159,6 +162,9 @@ pub struct SynthParams {
     pub macro_labels: [String; 4],
 }
 
+fn default_fx_ids() -> [u32; 6] {
+    [1, 2, 3, 4, 5, 6]
+}
 impl SynthParams {
     pub fn vibrato_params(&self) -> Option<&VibratoParams> {
         self.fx_slots.iter().find_map(|s| {
@@ -204,6 +210,7 @@ impl Default for SynthParams {
             random: RandomParams::default(),
             mod_env: ModEnvParams::default(),
             fx_slots: default_fx_slot_configs(),
+            fx_instance_ids: default_fx_ids(),
             macro1: 0.0,
             macro2: 0.0,
             macro3: 0.0,

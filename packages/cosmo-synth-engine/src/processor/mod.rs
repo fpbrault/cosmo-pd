@@ -600,7 +600,7 @@ mod tests {
         proc.set_mod_wheel(1.0);
         proc.params_mut().mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::Lfo1Rate,
+            destination: ModDestination::Lfo1Rate.into(),
             amount: 1.0,
             enabled: true,
         }];
@@ -662,7 +662,7 @@ mod tests {
         proc.set_mod_wheel(1.0);
         proc.params_mut().mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::ChorusRate,
+            destination: ModDestination::ChorusRate.into(),
             amount: 1.0,
             enabled: true,
         }];
@@ -758,7 +758,7 @@ mod tests {
         let mut modded = SynthParams::default();
         modded.mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::Line1AlgoBlend,
+            destination: ModDestination::Line1AlgoBlend.into(),
             amount: 1.0,
             enabled: true,
         }];
@@ -778,7 +778,7 @@ mod tests {
         proc.set_mod_wheel(1.0);
         proc.params_mut().mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::Line2DetuneNote,
+            destination: ModDestination::Line2DetuneNote.into(),
             amount: 1.0,
             enabled: true,
         }];
@@ -797,7 +797,7 @@ mod tests {
         proc.set_mod_wheel(1.0);
         proc.params_mut().mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::Line2DetuneFine,
+            destination: ModDestination::Line2DetuneFine.into(),
             amount: 1.0,
             enabled: true,
         }];
@@ -831,7 +831,7 @@ mod tests {
             if with_route {
                 proc.params_mut().mod_matrix.routes = vec![ModRoute {
                     source: ModSource::ModWheel,
-                    destination: ModDestination::DelayMix,
+                    destination: ModDestination::DelayMix.into(),
                     amount: 1.0,
                     enabled: true,
                 }];
@@ -871,7 +871,7 @@ mod tests {
             if with_route {
                 proc.params_mut().mod_matrix.routes = vec![ModRoute {
                     source: ModSource::ModWheel,
-                    destination: ModDestination::ReverbMix,
+                    destination: ModDestination::ReverbMix.into(),
                     amount: 1.0,
                     enabled: true,
                 }];
@@ -1322,7 +1322,7 @@ mod tests {
         proc.set_mod_wheel(1.0);
         proc.params_mut().mod_matrix.routes = vec![ModRoute {
             source: ModSource::ModWheel,
-            destination: ModDestination::RandomRate,
+            destination: ModDestination::RandomRate.into(),
             amount: 1.0,
             enabled: true,
         }];

@@ -165,7 +165,8 @@ fn main() {
     out.push_str(
         &config
             .export(&types, specta_serde::Format)
-            .expect("Failed to export types"),
+            .expect("Failed to export types")
+            .replace("export type ModDestination = ", "export type ModDestination = `fx${number}.${ModControl}` | ModControl;\nexport type ModControl = "),
     );
 
     out.push_str("\n\n");

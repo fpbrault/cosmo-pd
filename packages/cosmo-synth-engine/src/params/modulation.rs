@@ -266,13 +266,86 @@ pub const ENV_STEP_DEST_FIRST: usize = ModDestination::Line1DcoEnvStep1Level as 
 /// Last env step destination discriminant.
 pub const ENV_STEP_DEST_LAST: usize = ModDestination::Line2DcaEnvStep8Rate as usize;
 
+/// The wire key is shared by routes and matrix columns. Unqualified controls
+/// retain V1 broadcast semantics. Instance zero denotes a missing legacy FX.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ModTarget {
+    pub control: ModDestination,
+    pub instance: Option<u32>,
+    pub(crate) effect: Option<super::FxSlotType>,
+}
+impl From<ModDestination> for ModTarget {
+    fn from(control: ModDestination) -> Self {
+        Self {
+            control,
+            instance: None,
+            effect: None,
+        }
+    }
+}
+impl Serialize for ModTarget {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let Some(id) = self.instance else {
+            return self.control.serialize(s);
+        };
+        let name = serde_json::to_value(self.control).map_err(serde::ser::Error::custom)?;
+        s.serialize_str(&format!(
+            "fx{id}.{}",
+            name.as_str()
+                .ok_or_else(|| serde::ser::Error::custom("invalid control"))?
+        ))
+    }
+}
+impl<'de> Deserialize<'de> for ModTarget {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let key = String::deserialize(d)?;
+        let (instance, name) = match key.split_once('.') {
+            Some((prefix, name)) => (
+                Some(
+                    prefix
+                        .strip_prefix("fx")
+                        .ok_or_else(|| D::Error::custom("invalid FX target"))?
+                        .parse()
+                        .map_err(D::Error::custom)?,
+                ),
+                name,
+            ),
+            None => (None, key.as_str()),
+        };
+        let control =
+            ModDestination::deserialize(serde::de::value::StrDeserializer::<D::Error>::new(name))?;
+        let effect = if instance.is_some() {
+            Some(
+                crate::fx::FX_DEFINITIONS_V1
+                    .iter()
+                    .find(|def| {
+                        def.controls
+                            .iter()
+                            .any(|c| c.mod_destination_key == Some(name))
+                    })
+                    .ok_or_else(|| D::Error::custom("expected an FX control"))?
+                    .slot_type,
+            )
+        } else {
+            None
+        };
+        Ok(Self {
+            control,
+            instance,
+            effect,
+        })
+    }
+}
+
 /// A single modulation route assignment.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta-bindings", derive(Type))]
 #[serde(rename_all = "camelCase")]
 pub struct ModRoute {
     pub source: ModSource,
-    pub destination: ModDestination,
+    #[cfg_attr(feature="specta-bindings",specta(type=ModDestination))]
+    pub destination: ModTarget,
     pub amount: f32,
     pub enabled: bool,
 }
@@ -338,7 +411,7 @@ mod tests {
                         None,
                     ],
                     destinations: [
-                        Some(ModDestination::Volume),
+                        Some(ModDestination::Volume.into()),
                         None,
                         None,
                         None,
@@ -356,7 +429,7 @@ mod tests {
         let matrix = ModMatrix {
             routes: vec![ModRoute {
                 source: ModSource::Lfo1,
-                destination: ModDestination::Volume,
+                destination: ModDestination::Volume.into(),
                 amount: 0.5,
                 enabled: true,
             }],
@@ -389,12 +462,15 @@ impl Default for ModRoute {
     fn default() -> Self {
         Self {
             source: ModSource::Lfo1,
-            destination: ModDestination::Volume,
+            destination: ModDestination::Volume.into(),
             amount: 0.0,
             enabled: false,
         }
     }
 }
+
+#[cfg(feature = "specta-bindings")]
+type ControlColumns = [Option<ModDestination>; 8];
 
 /// One fixed 8×8 page in the modulation matrix editor.
 ///
@@ -407,7 +483,8 @@ pub struct ModMatrixPage {
     #[serde(default)]
     pub sources: [Option<ModSource>; 8],
     #[serde(default)]
-    pub destinations: [Option<ModDestination>; 8],
+    #[cfg_attr(feature="specta-bindings",specta(type=ControlColumns))]
+    pub destinations: [Option<ModTarget>; 8],
     /// Per-cell values are optional for backwards-compatible layouts that only
     /// persisted source and destination labels.
     #[serde(default)]

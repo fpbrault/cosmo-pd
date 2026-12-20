@@ -294,43 +294,43 @@ impl FxChain {
             let slot_idx = self.active_slots[active_idx];
             let config = &params.fx_slots[slot_idx];
             let slot = &mut self.slots[slot_idx];
+            let values = mod_cache.fx.values(slot_idx, &mod_cache.values);
             match config {
-                FxSlotConfig::Chorus(ch) => slot.chorus.apply_modulation(ch, &mod_cache.values),
-                FxSlotConfig::Phaser(ph) => slot.phaser.apply_modulation(ph, &mod_cache.values),
-                FxSlotConfig::Delay(d) => slot.delay.apply_modulation(d, &mod_cache.values),
-                FxSlotConfig::Reverb(rv) => slot.reverb.apply_modulation(rv, &mod_cache.values),
+                FxSlotConfig::Chorus(ch) => slot.chorus.apply_modulation(ch, values),
+                FxSlotConfig::Phaser(ph) => slot.phaser.apply_modulation(ph, values),
+                FxSlotConfig::Delay(d) => slot.delay.apply_modulation(d, values),
+                FxSlotConfig::Reverb(rv) => slot.reverb.apply_modulation(rv, values),
                 FxSlotConfig::Compressor(c) => {
-                    slot.compressor.apply_modulation(c, &mod_cache.values);
+                    slot.compressor.apply_modulation(c, values);
                 }
-                FxSlotConfig::Eq8Band(eq) => slot.eq.apply_modulation(eq, &mod_cache.values),
+                FxSlotConfig::Eq8Band(eq) => slot.eq.apply_modulation(eq, values),
                 FxSlotConfig::GrainDelay(gd) => {
-                    slot.grain_delay.apply_modulation(gd, &mod_cache.values);
+                    slot.grain_delay.apply_modulation(gd, values);
                 }
                 FxSlotConfig::Bitcrusher(bc) => {
-                    slot.bitcrusher.apply_modulation(bc, &mod_cache.values);
+                    slot.bitcrusher.apply_modulation(bc, values);
                 }
                 FxSlotConfig::ShimmerVerb(sv) => {
-                    slot.shimmer_verb.apply_modulation(sv, &mod_cache.values);
+                    slot.shimmer_verb.apply_modulation(sv, values);
                 }
                 FxSlotConfig::Distortion(dist) => {
-                    slot.distortion.apply_modulation(dist, &mod_cache.values);
+                    slot.distortion.apply_modulation(dist, values);
                 }
                 FxSlotConfig::JunoChorus(jc) => {
-                    slot.juno_chorus.apply_modulation(jc, &mod_cache.values);
+                    slot.juno_chorus.apply_modulation(jc, values);
                 }
                 FxSlotConfig::RingMod(rm) => {
-                    slot.ring_mod.apply_modulation(rm, &mod_cache.values);
+                    slot.ring_mod.apply_modulation(rm, values);
                 }
-                FxSlotConfig::Tremolo(tr) => slot.tremolo.apply_modulation(tr, &mod_cache.values),
+                FxSlotConfig::Tremolo(tr) => slot.tremolo.apply_modulation(tr, values),
                 FxSlotConfig::Wavefolder(wf) => {
-                    slot.wavefolder.apply_modulation(wf, &mod_cache.values);
+                    slot.wavefolder.apply_modulation(wf, values);
                 }
-                FxSlotConfig::LoFi(lofi) => slot.lofi.apply_modulation(lofi, &mod_cache.values),
+                FxSlotConfig::LoFi(lofi) => slot.lofi.apply_modulation(lofi, values),
                 FxSlotConfig::MultimodeFilter(mm) => {
-                    slot.multimode_filter
-                        .apply_modulation(mm, &mod_cache.values);
+                    slot.multimode_filter.apply_modulation(mm, values);
                 }
-                FxSlotConfig::Flanger(fl) => slot.flanger.apply_modulation(fl, &mod_cache.values),
+                FxSlotConfig::Flanger(fl) => slot.flanger.apply_modulation(fl, values),
                 FxSlotConfig::Empty | FxSlotConfig::Vibrato(_) | FxSlotConfig::PhaseMod(_) => {}
             }
         }
