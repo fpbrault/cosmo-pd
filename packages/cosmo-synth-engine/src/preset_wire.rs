@@ -8,6 +8,10 @@ use crate::params::SynthParams;
 
 pub const SYNTH_SCHEMA_VERSION_V1: u16 = 1;
 
+/// V2 adds FX identities and instance-qualified route and matrix keys.
+/// The envelope is shared with V1 to support existing projects.
+pub const SYNTH_SCHEMA_VERSION_V2: u16 = 2;
+
 /// Canonical, versioned synth preset wire contract.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta-bindings", derive(Type))]
@@ -20,7 +24,7 @@ pub struct SynthPresetV1 {
 impl Default for SynthPresetV1 {
     fn default() -> Self {
         Self {
-            schema_version: SYNTH_SCHEMA_VERSION_V1,
+            schema_version: SYNTH_SCHEMA_VERSION_V2,
             params: SynthParams::default(),
         }
     }

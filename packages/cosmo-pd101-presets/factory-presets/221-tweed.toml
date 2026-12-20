@@ -7,8 +7,10 @@ tags = ["synth"]
 starred = true
 favorite = false
 source = "cosmo-factory"
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L1+L2'"

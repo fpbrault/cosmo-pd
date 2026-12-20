@@ -8,8 +8,10 @@ starred = true
 favorite = false
 source = "cosmo-factory"
 sortIndex = 0
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L1+L1'"
@@ -227,7 +229,7 @@ enabled = true
 
 [[params.mod.routes]]
 source = "modWheel"
-destination = "vibratoDepth"
+destination = "fx1.vibratoDepth"
 amount = 0.5
 enabled = true
 
@@ -239,12 +241,12 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "delayMix"
+destination = "fx3.delayMix"
 amount = 0.5
 enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "shimmerVerbMix"
+destination = "fx4.shimmerVerbMix"
 amount = 0.5
 enabled = true

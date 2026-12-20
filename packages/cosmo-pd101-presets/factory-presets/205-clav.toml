@@ -7,8 +7,10 @@ tags = ["piano", "keys"]
 starred = true
 favorite = false
 source = "cosmo-factory"
+factoryVersion = 2
 
 [params]
+fxInstanceIds = [1, 2, 3, 4, 5, 6]
 frequency = 440
 legato = false
 lineSelect = "L1"
@@ -191,25 +193,25 @@ enabled = true
 
 [[params.mod.routes]]
 source = "macro2"
-destination = "phaserMix"
+destination = "fx1.phaserMix"
 amount = 0.70
 enabled = true
 
 [[params.mod.routes]]
 source = "macro2"
-destination = "tremoloMix"
+destination = "fx2.tremoloMix"
 amount = 1
 enabled = true
 
 [[params.mod.routes]]
 source = "macro4"
-destination = "reverbMix"
+destination = "fx4.reverbMix"
 amount = 0.45
 enabled = true
 
 [[params.mod.routes]]
 source = "modWheel"
-destination = "phaserRate"
+destination = "fx1.phaserRate"
 amount = 0.12
 enabled = true
 

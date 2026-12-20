@@ -11,7 +11,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 0,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -440,7 +440,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -452,13 +452,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx3.delayMix",
 							amount: 0.5,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "shimmerVerbMix",
+							destination: "fx4.shimmerVerbMix",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -549,7 +549,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 1,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -926,13 +926,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 					routes: [
 						{
 							source: "lfo1",
-							destination: "ringModMix",
+							destination: "fx2.ringModMix",
 							amount: 0.12,
 							enabled: true,
 						},
 						{
 							source: "modEnv",
-							destination: "ringModCarrierHz",
+							destination: "fx2.ringModCarrierHz",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -968,7 +968,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "grainDelayMix",
+							destination: "fx4.grainDelayMix",
 							amount: 0.35,
 							enabled: true,
 						},
@@ -1106,7 +1106,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 2,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -1477,13 +1477,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "phaserMix",
+							destination: "fx2.phaserMix",
 							amount: 0.8,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "delayMix",
+							destination: "fx4.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
@@ -1594,7 +1594,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 3,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L2",
 				modMode: "normal",
@@ -1976,13 +1976,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "shimmerVerbMix",
+							destination: "fx6.shimmerVerbMix",
 							amount: 0.26,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.3,
 							enabled: true,
 						},
@@ -2085,7 +2085,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 4,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -2427,25 +2427,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro2",
-							destination: "phaserMix",
+							destination: "fx1.phaserMix",
 							amount: 0.7,
 							enabled: true,
 						},
 						{
 							source: "macro2",
-							destination: "tremoloMix",
+							destination: "fx2.tremoloMix",
 							amount: 1.0,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx4.reverbMix",
 							amount: 0.45,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "phaserRate",
+							destination: "fx1.phaserRate",
 							amount: 0.12,
 							enabled: true,
 						},
@@ -2549,7 +2549,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 5,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -2908,7 +2908,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.065,
 							enabled: true,
 						},
@@ -3016,7 +3016,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 6,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L2",
 				modMode: "normal",
@@ -3404,13 +3404,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.13,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoRate",
+							destination: "fx4.vibratoRate",
 							amount: 0.1,
 							enabled: true,
 						},
@@ -3514,7 +3514,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 7,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -3886,7 +3886,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx3.reverbMix",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -3999,7 +3999,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 8,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -4358,13 +4358,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx3.delayMix",
 							amount: 0.28,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.1,
 							enabled: true,
 						},
@@ -4461,7 +4461,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 9,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -4947,7 +4947,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: true,
 		sortIndex: 10,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -5427,7 +5427,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 11,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -5832,19 +5832,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -5948,7 +5948,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 12,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -6371,25 +6371,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -6505,7 +6505,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 13,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -6911,19 +6911,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -7039,7 +7039,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 14,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -7445,25 +7445,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -7579,7 +7579,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 15,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "ring",
@@ -7961,25 +7961,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -8083,7 +8083,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 16,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -8488,25 +8488,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -8610,7 +8610,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 17,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -8999,19 +8999,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -9127,7 +9127,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 18,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -9532,25 +9532,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -9654,7 +9654,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 19,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -10042,19 +10042,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -10158,7 +10158,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 20,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -10547,19 +10547,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -10675,7 +10675,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 21,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -11057,19 +11057,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -11173,7 +11173,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 22,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -11562,25 +11562,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -11696,7 +11696,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 23,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L2",
 				modMode: "normal",
@@ -12078,25 +12078,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -12200,7 +12200,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 24,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -12623,19 +12623,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -12751,7 +12751,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 25,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -13156,25 +13156,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -13278,7 +13278,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 26,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -13683,25 +13683,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -13805,7 +13805,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 27,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -14228,25 +14228,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -14362,7 +14362,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 28,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -14768,25 +14768,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -14902,7 +14902,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 29,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -15308,25 +15308,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -15442,7 +15442,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 30,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -15813,25 +15813,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -15935,7 +15935,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 31,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -16323,19 +16323,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -16439,7 +16439,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 32,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -16844,19 +16844,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -16960,7 +16960,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 33,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -17366,25 +17366,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -17500,7 +17500,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 34,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -17906,19 +17906,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -18034,7 +18034,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 35,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -18439,25 +18439,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -18561,7 +18561,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 36,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -18950,19 +18950,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -19078,7 +19078,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 37,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -19501,25 +19501,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -19635,7 +19635,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 38,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -20041,19 +20041,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -20169,7 +20169,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 39,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -20557,19 +20557,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -20673,7 +20673,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 40,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -21079,19 +21079,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -21207,7 +21207,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 41,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -21613,25 +21613,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -21747,7 +21747,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 42,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -22118,25 +22118,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -22240,7 +22240,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 43,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -22663,19 +22663,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -22791,7 +22791,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 44,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -23162,19 +23162,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -23278,7 +23278,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 45,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -23683,25 +23683,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -23805,7 +23805,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 46,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -24182,7 +24182,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 					routes: [
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -24236,7 +24236,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "tremoloDepth",
+							destination: "fx2.tremoloDepth",
 							amount: 1.0,
 							enabled: true,
 						},
@@ -24329,7 +24329,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 47,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -24717,25 +24717,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -24839,7 +24839,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 48,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -25228,25 +25228,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -25362,7 +25362,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 49,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "noise",
@@ -25751,19 +25751,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -25879,7 +25879,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 50,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -26267,25 +26267,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -26389,7 +26389,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 51,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -26778,19 +26778,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -26906,7 +26906,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 52,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -27295,19 +27295,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -27423,7 +27423,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 53,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -27812,25 +27812,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -27946,7 +27946,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 54,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -28357,13 +28357,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "junoChorusMix",
+							destination: "fx2.junoChorusMix",
 							amount: 0.31,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "delayMix",
+							destination: "fx6.delayMix",
 							amount: 0.17,
 							enabled: true,
 						},
@@ -28487,7 +28487,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 55,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -28875,19 +28875,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -28991,7 +28991,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 56,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -29362,25 +29362,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -29484,7 +29484,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 57,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -29907,19 +29907,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -30035,7 +30035,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 58,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -30423,25 +30423,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -30545,7 +30545,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 59,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -30934,19 +30934,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -31062,7 +31062,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 60,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -31485,25 +31485,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -31619,7 +31619,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 61,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -32007,25 +32007,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -32129,7 +32129,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 62,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -32500,25 +32500,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -32622,7 +32622,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 63,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -33010,25 +33010,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -33132,7 +33132,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 64,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -33537,19 +33537,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -33653,7 +33653,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 65,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -34041,19 +34041,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -34157,7 +34157,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 66,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -34545,19 +34545,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -34661,7 +34661,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 67,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -35049,19 +35049,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -35165,7 +35165,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 68,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "noise",
@@ -35571,19 +35571,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -35699,7 +35699,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 69,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -36122,25 +36122,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -36256,7 +36256,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 70,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -36644,25 +36644,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -36766,7 +36766,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 71,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -37189,25 +37189,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -37323,7 +37323,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 72,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -37746,25 +37746,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -37880,7 +37880,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 73,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -38286,25 +38286,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -38420,7 +38420,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 74,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -38809,25 +38809,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -38943,7 +38943,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 75,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -39332,25 +39332,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -39466,7 +39466,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 76,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -39837,25 +39837,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -39959,7 +39959,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 77,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -40348,25 +40348,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -40482,7 +40482,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 78,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -40853,19 +40853,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -40969,7 +40969,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 79,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -41392,25 +41392,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -41526,7 +41526,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 80,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -41914,19 +41914,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -42030,7 +42030,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 81,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -42436,25 +42436,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -42570,7 +42570,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 82,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -42959,25 +42959,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -43093,7 +43093,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 83,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -43481,25 +43481,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -43603,7 +43603,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 84,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -44008,25 +44008,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -44130,7 +44130,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 85,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -44501,25 +44501,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -44623,7 +44623,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 86,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -44994,25 +44994,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -45116,7 +45116,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 87,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -45498,25 +45498,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -45620,7 +45620,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 88,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -46043,25 +46043,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -46177,7 +46177,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 89,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L2",
 				modMode: "normal",
@@ -46536,7 +46536,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.11,
 							enabled: true,
 						},
@@ -46628,7 +46628,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 90,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -47033,25 +47033,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -47155,7 +47155,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 91,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -47526,19 +47526,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -47642,7 +47642,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 92,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -48065,25 +48065,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -48199,7 +48199,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 93,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -48622,25 +48622,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -48756,7 +48756,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 94,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -49179,25 +49179,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -49313,7 +49313,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 95,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -49718,25 +49718,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -49840,7 +49840,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 96,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -50246,25 +50246,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -50380,7 +50380,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 97,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -50785,25 +50785,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -50907,7 +50907,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 98,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -51312,25 +51312,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -51434,7 +51434,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 99,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -51822,25 +51822,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -51944,7 +51944,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 100,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -52367,25 +52367,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -52501,7 +52501,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 101,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -52889,25 +52889,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -53011,7 +53011,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 102,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -53399,25 +53399,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -53521,7 +53521,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 103,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -53926,25 +53926,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -54048,7 +54048,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 104,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -54453,25 +54453,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -54575,7 +54575,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 105,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -54946,25 +54946,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -55068,7 +55068,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 106,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -55433,7 +55433,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "grainDelayMix",
+							destination: "fx4.grainDelayMix",
 							amount: 0.24,
 							enabled: true,
 						},
@@ -55537,7 +55537,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 107,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -55926,19 +55926,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -56054,7 +56054,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 108,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -56460,25 +56460,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -56594,7 +56594,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 109,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -56983,19 +56983,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -57111,7 +57111,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 110,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -57510,13 +57510,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "shimmerVerbMix",
+							destination: "fx4.shimmerVerbMix",
 							amount: 0.38,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "tremoloDepth",
+							destination: "fx2.tremoloDepth",
 							amount: 0.26,
 							enabled: true,
 						},
@@ -57638,7 +57638,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 111,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -58026,25 +58026,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -58148,7 +58148,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 112,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -58536,25 +58536,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -58658,7 +58658,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 113,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -59012,13 +59012,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx3.delayMix",
 							amount: 0.21,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "shimmerVerbMix",
+							destination: "fx5.shimmerVerbMix",
 							amount: 0.2,
 							enabled: true,
 						},
@@ -59134,7 +59134,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 114,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -59505,25 +59505,25 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.095,
 							enabled: true,
 						},
@@ -59627,7 +59627,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 115,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -60016,19 +60016,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -60144,7 +60144,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 116,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -60550,19 +60550,19 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "chorusMix",
+							destination: "fx3.chorusMix",
 							amount: 0.23,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "delayMix",
+							destination: "fx5.delayMix",
 							amount: 0.16,
 							enabled: true,
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx6.reverbMix",
 							amount: 0.32,
 							enabled: true,
 						},
@@ -60678,7 +60678,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 117,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L2",
 				modMode: "normal",
@@ -61038,7 +61038,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 					routes: [
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -61056,7 +61056,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "reverbMix",
+							destination: "fx4.reverbMix",
 							amount: 0.34,
 							enabled: true,
 						},
@@ -61166,7 +61166,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 118,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -61533,7 +61533,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx2.vibratoDepth",
 							amount: 0.5,
 							enabled: true,
 						},
@@ -61551,7 +61551,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "junoChorusMix",
+							destination: "fx1.junoChorusMix",
 							amount: 0.29,
 							enabled: true,
 						},
@@ -61652,7 +61652,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 119,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1",
 				modMode: "normal",
@@ -62033,13 +62033,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 					routes: [
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.29500002,
 							enabled: true,
 						},
 						{
 							source: "aftertouch",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.15902345,
 							enabled: true,
 						},
@@ -62057,7 +62057,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.12,
 							enabled: true,
 						},
@@ -62137,7 +62137,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 120,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "normal",
@@ -62536,13 +62536,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "junoChorusMix",
+							destination: "fx2.junoChorusMix",
 							amount: 0.36,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "reverbMix",
+							destination: "fx4.reverbMix",
 							amount: 0.21,
 							enabled: true,
 						},
@@ -62647,7 +62647,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 121,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "ring",
@@ -63040,7 +63040,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx1.vibratoDepth",
 							amount: 0.065,
 							enabled: true,
 						},
@@ -63158,7 +63158,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 122,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L1'",
 				modMode: "normal",
@@ -63551,7 +63551,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.07,
 							enabled: true,
 						},
@@ -63643,7 +63643,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 		starred: false,
 		sortIndex: 123,
 		data: {
-			schemaVersion: 1,
+			schemaVersion: 2,
 			params: {
 				lineSelect: "L1+L2'",
 				modMode: "ring",
@@ -64025,13 +64025,13 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 						},
 						{
 							source: "macro4",
-							destination: "junoChorusMix",
+							destination: "fx1.junoChorusMix",
 							amount: 0.42,
 							enabled: true,
 						},
 						{
 							source: "modWheel",
-							destination: "vibratoDepth",
+							destination: "fx4.vibratoDepth",
 							amount: 0.08,
 							enabled: true,
 						},
