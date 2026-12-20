@@ -40,11 +40,11 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cargo/bin/cargo-truce
-        key: cargo-truce-${{ runner.os }}-v2
+        key: cargo-truce-${{ runner.os }}-dd9fac11
 
     - name: Install cargo-truce
       if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
-      run: cargo install cargo-truce
+      run: cargo install --locked --git https://github.com/fpbrault/truce.git --rev dd9fac11a2cde8603222d167b7e54f1b8f6792f1 cargo-truce
       shell: pwsh
 
     - name: Build plugins

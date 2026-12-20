@@ -22,13 +22,19 @@ This is a **Bun monorepo** containing:
 ### Prerequisites
 
 - [Bun](https://bun.sh/)
-- [Rust](https://www.rust-lang.org/tools/install)
+- [Rust](https://www.rust-lang.org/tools/install) 1.95 or newer
 - [wasm-pack](https://rustwasm.github.io/wasm-pack/) (auto-installed via `postinstall`)
 
 ### Installation
 
 ```bash
 bun install
+```
+
+For native plugin builds, install the same Truce CLI revision as the workspace so local builds and CI use the same macOS bundle identifiers.
+
+```bash
+cargo install --locked --git https://github.com/fpbrault/truce.git --rev dd9fac11a2cde8603222d167b7e54f1b8f6792f1 cargo-truce
 ```
 
 ## Commands
