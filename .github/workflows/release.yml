@@ -352,7 +352,15 @@ jobs:
             --password "${{ secrets.APPLE_APP_PASSWORD }}"
 
       - name: Package plugins (truce)
-        run: cargo truce package
+        run: bun scripts/build-native-plugin.mjs package
+
+      - name: Scan Windows x64 VST3 and CLAP factories
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          for format in vst3 clap; do
+            python scripts/check-plugin-factory.py "$format" "target/x86_64-pc-windows-msvc/release/cosmo_pd101_plugin_${format}.dll"
+          done
 
       - name: Rename exact-release artifacts
         if: needs.release-metadata.outputs.version_source == 'exact'

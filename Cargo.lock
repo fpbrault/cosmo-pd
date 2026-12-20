@@ -588,6 +588,8 @@ dependencies = [
  "crossbeam-queue",
  "dirs 7.0.0",
  "dispatch2",
+ "gdkx11",
+ "gtk",
  "include_dir",
  "libc",
  "libm",
