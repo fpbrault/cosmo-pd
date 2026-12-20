@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useSynthStore } from "@/features/synth/synthStore";
 import type { ModMatrix } from "@/lib/synth/bindings/synth";
 import ModMatrixPanel from "./ModMatrixPanel";
 
@@ -390,4 +391,41 @@ describe("ModMatrixPanel", () => {
 			screen.getByRole("button", { name: "Choose destination for column 1" }),
 		).toHaveTextContent("Pitch");
 	});
+});
+
+it("offers each delay separately, including bypassed slots, and hides missing effects", () => {
+	const store = useSynthStore.getState();
+	store.setFxSlotType(0, "delay");
+	store.setFxSlotType(3, "delay");
+	store.setFxSlotEnabled(3, false);
+	const ids = useSynthStore.getState().fxInstanceIds;
+	const setModMatrix = vi.fn();
+	useModMatrixMock.mockReturnValue({
+		modMatrix: {
+			routes: [
+				{ source: "macro1", destination: "volume", amount: 0.2, enabled: true },
+			],
+		},
+		setModMatrix,
+	});
+	const panel = render(<ModMatrixPanel />);
+	try {
+		const options = screen.getAllByRole("option") as HTMLOptionElement[];
+		expect(
+			options.filter((o) => o.value.endsWith(".delayMix")).map((o) => o.value),
+		).toEqual([`fx${ids[0]}.delayMix`, `fx${ids[3]}.delayMix`]);
+		expect(options.some((o) => o.value.endsWith("reverbMix"))).toBe(false);
+		expect(
+			screen.getByRole("group", { name: /04 Delay.*Bypassed/ }),
+		).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: "Choose destination for column 2" }),
+		);
+		fireEvent.click(screen.getByText(/04 Delay.*Bypassed/));
+		expect(screen.getByText("04 Delay · Mix")).toBeInTheDocument();
+	} finally {
+		panel.unmount();
+		useSynthStore.setState(useSynthStore.getInitialState());
+	}
 });

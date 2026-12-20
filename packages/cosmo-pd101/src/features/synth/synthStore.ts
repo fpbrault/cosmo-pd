@@ -35,6 +35,14 @@ import {
 	DEFAULT_DCW_ENV,
 } from "@/lib/synth/defaultEnvelopes";
 import {
+	defaultFxIds,
+	type FxIds,
+	migrateFxMatrix,
+	removeFxRoutes,
+	singleton,
+	validFxIds,
+} from "@/lib/synth/fxRouting";
+import {
 	createDefaultFxSlotConfig,
 	sanitizeFxSlotConfig,
 	sanitizeFxSlots,
@@ -264,6 +272,7 @@ type SynthState = {
 	modMatrix: ModMatrix;
 	/** Unified per-slot FX configuration — all 6 slots. */
 	fxSlots: FxSlotTuple;
+	fxInstanceIds: FxIds;
 
 	macro1: number;
 	macro2: number;
@@ -484,6 +493,7 @@ const DEFAULT_STATE: SynthState = {
 	octave: 0,
 	modMatrix: { routes: [] },
 	fxSlots: DEFAULT_FX_SLOTS,
+	fxInstanceIds: defaultFxIds,
 
 	macro1: 0,
 	macro2: 0,
@@ -660,8 +670,20 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 			if (slot < 0 || slot > 5) return;
 			setEditedState((s) => {
 				const slots = [...s.fxSlots] as FxSlotTuple;
+				if (
+					singleton(type) &&
+					slots.some((s, i) => i !== slot && s.type === type)
+				)
+					return {};
+				const replace = slots[slot].type !== type;
 				slots[slot] = makeDefaultFxSlotConfig(type);
-				return { fxSlots: slots };
+				if (!replace) return { fxSlots: slots };
+				const ids: FxIds = [...s.fxInstanceIds];
+				const modMatrix = removeFxRoutes(s.modMatrix, ids[slot]);
+				let fresh = 1;
+				while (ids.includes(fresh)) fresh++;
+				ids[slot] = fresh;
+				return { fxSlots: slots, fxInstanceIds: ids, modMatrix };
 			});
 		},
 		setFxSlotEnabled: (slot, enabled) => {
@@ -708,7 +730,9 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				const slots = [...s.fxSlots];
 				const [moved] = slots.splice(fromSlot, 1);
 				slots.splice(toSlot, 0, moved);
-				return { fxSlots: slots as FxSlotTuple };
+				const ids: FxIds = [...s.fxInstanceIds];
+				ids.splice(toSlot, 0, ...ids.splice(fromSlot, 1));
+				return { fxSlots: slots as FxSlotTuple, fxInstanceIds: ids };
 			}),
 
 		setMacro1: (v) => setEditedState({ macro1: v }),
@@ -836,6 +860,7 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				pitchBendRange: s.pitchBendRange,
 				modMatrix: normalizeModMatrix(s.modMatrix),
 				fxSlots: sanitizeFxSlots(s.fxSlots),
+				fxInstanceIds: [...s.fxInstanceIds],
 				macro1: s.macro1,
 				macro2: s.macro2,
 				macro3: s.macro3,
@@ -844,7 +869,7 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 			} as SynthPresetV1["params"];
 
 			return {
-				schemaVersion: 1,
+				schemaVersion: 2,
 				params,
 			};
 		},
@@ -966,7 +991,7 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 			if (
 				typeof preset !== "object" ||
 				preset === null ||
-				preset.schemaVersion !== 1 ||
+				(preset.schemaVersion !== 1 && preset.schemaVersion !== 2) ||
 				typeof preset.params !== "object" ||
 				preset.params === null ||
 				typeof preset.params.line1 !== "object" ||
@@ -977,6 +1002,11 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				return;
 			}
 			const p = preset.params;
+			const fxInstanceIds = validFxIds(p.fxInstanceIds);
+			const fxSlots =
+				Array.isArray(p.fxSlots) && p.fxSlots.length === 6
+					? (sanitizeFxSlots(p.fxSlots as FxSlotTuple) as FxSlotTuple)
+					: DEFAULT_FX_SLOTS;
 			const safe = (v: unknown, fallback: number) =>
 				typeof v === "number" && !Number.isNaN(v) ? v : fallback;
 
@@ -1150,14 +1180,11 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 					requireEngineParamDefault("velocityCurve"),
 				),
 				octave: safe(p.octave, 0),
-				modMatrix:
-					p.modMatrix && typeof p.modMatrix === "object"
-						? normalizeModMatrix(p.modMatrix as ModMatrix)
-						: { routes: [] },
-				fxSlots:
-					Array.isArray(p.fxSlots) && p.fxSlots.length === 6
-						? (sanitizeFxSlots(p.fxSlots as FxSlotTuple) as FxSlotTuple)
-						: DEFAULT_FX_SLOTS,
+				fxSlots,
+				fxInstanceIds,
+				modMatrix: normalizeModMatrix(
+					migrateFxMatrix(p.modMatrix ?? {}, fxSlots, fxInstanceIds),
+				),
 				macro1: safe((p as Record<string, unknown>).macro1 as number, 0),
 				macro2: safe((p as Record<string, unknown>).macro2 as number, 0),
 				macro3: safe((p as Record<string, unknown>).macro3 as number, 0),

@@ -223,7 +223,7 @@ describe("useSynthStore", () => {
 		});
 		expect(preset.params.pitchBendRange).toBe(12);
 		expect(preset.params.velocityCurve).toBe(-0.3);
-		expect(preset.schemaVersion).toBe(1);
+		expect(preset.schemaVersion).toBe(2);
 
 		const presetState = gatherPresetState();
 		expect(presetState.params.portamento).toEqual(preset.params.portamento);

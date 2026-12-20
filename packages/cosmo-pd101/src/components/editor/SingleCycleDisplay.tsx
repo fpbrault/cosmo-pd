@@ -12,6 +12,7 @@ import type {
 	ModDestination,
 	WindowType,
 } from "@/lib/synth/bindings/synth";
+import { fxTarget } from "@/lib/synth/fxRouting";
 import { computeWaveform } from "@/lib/synth/waveformPreview";
 
 interface SingleCycleDisplayProps {
@@ -102,7 +103,13 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 	const { value: algo2B } = useSynthParam("algo2B");
 	const { value: algoBlendA } = useSynthParam("algoBlendA");
 	const { value: algoBlendB } = useSynthParam("algoBlendB");
-	const phaseModSlot = useSynthStore((s) => s.fxSlots[4]);
+	const phaseIndex = useSynthStore((s) =>
+		s.fxSlots.findIndex((slot) => slot.type === "phaseMod"),
+	);
+	const phaseModSlot = useSynthStore((s) => s.fxSlots[phaseIndex]);
+	const ratioTarget = useSynthStore((s) =>
+		fxTarget(s.fxInstanceIds?.[phaseIndex] ?? 0, "intPmRatio"),
+	);
 	const { value: windowType } = useSynthParam("windowType");
 	const phaseModParams =
 		phaseModSlot?.type === "phaseMod" ? phaseModSlot.params : null;
@@ -148,9 +155,9 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 				"line2AlgoControl6",
 				"line2AlgoControl7",
 				"line2AlgoControl8",
-				"intPmRatio",
+				ratioTarget,
 			] as ModDestination[],
-		[],
+		[ratioTarget],
 	);
 
 	const hasLivePreviewRoutes = useMemo(
@@ -221,7 +228,7 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 			algoBlendA: getLiveValue("line1AlgoBlend", algoBlendA as number),
 			algoBlendB: getLiveValue("line2AlgoBlend", algoBlendB as number),
 			intPmAmount: effectiveIntPmAmount,
-			intPmRatio: getLiveValue("intPmRatio", intPmRatio),
+			intPmRatio: getLiveValue(ratioTarget, intPmRatio),
 			extPmAmount: 0,
 			pmPre,
 			windowType: windowType as WindowType,
@@ -260,6 +267,7 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 		algoBlendB,
 		effectiveIntPmAmount,
 		intPmRatio,
+		ratioTarget,
 		pmPre,
 		windowType,
 		line1Level,

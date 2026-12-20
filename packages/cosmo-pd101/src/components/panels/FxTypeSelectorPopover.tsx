@@ -1,6 +1,8 @@
 import type { Placement } from "@floating-ui/react";
 import Popover from "@/components/primitives/Popover";
+import { useSynthStore } from "@/features/synth/synthStore";
 import type { FxSlotType } from "@/lib/synth/bindings/synth";
+import { singleton } from "@/lib/synth/fxRouting";
 import FxIcon from "./FxIcon";
 import { FX_CATEGORIES, getFxTypeLabel } from "./fxTypeCategories";
 
@@ -115,6 +117,7 @@ export default function FxTypeSelectorPopover({
 	onSelect,
 	onClose,
 }: FxTypeSelectorPopoverProps) {
+	const slots = useSynthStore((s) => s.fxSlots);
 	return (
 		<Popover
 			open={open}
@@ -154,7 +157,12 @@ export default function FxTypeSelectorPopover({
 									<FxCategorySection
 										key={cat.id}
 										label={cat.label}
-										effects={cat.effects}
+										effects={cat.effects.filter(
+											(type) =>
+												type === currentType ||
+												!singleton(type) ||
+												!slots?.some((s) => s.type === type),
+										)}
 										currentType={currentType}
 										onSelect={onSelect}
 									/>

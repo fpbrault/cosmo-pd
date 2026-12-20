@@ -5,12 +5,9 @@ import {
 	MOD_SOURCE_OPTIONS,
 } from "@/components/controls/modulation/modRouteMeta";
 import { useModMatrix } from "@/context/ModMatrixContext";
+import { useFxTargets } from "@/features/synth/useFxTargets";
 import type { ModRoute } from "@/lib/synth/bindings/synth";
 import { routeKey } from "@/lib/synth/modMatrixModel";
-import {
-	getModDestinationGroups,
-	getModDestinationLabel,
-} from "@/lib/synth/modTargets";
 
 // Matrix pages can contain repeated pairs and reorder routes after edits.
 function routeKeys(routes: ModRoute[]) {
@@ -22,7 +19,7 @@ function routeKeys(routes: ModRoute[]) {
 		return `${pair}:${occurrence}`;
 	});
 }
-const groups = getModDestinationGroups();
+
 const initial: ModRoute = {
 	source: "lfo1",
 	destination: "volume",
@@ -35,6 +32,7 @@ function percent(amount: ModRoute["amount"]) {
 }
 export default function ModRouteList() {
 	const { t } = useTranslation("synth");
+	const { groups, destinationLabel } = useFxTargets();
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const routes = modMatrix.routes ?? [];
 	const [selected, select] = useState("");
@@ -95,7 +93,7 @@ export default function ModRouteList() {
 							<span className={color}>{meta.label}</span>
 							<span aria-hidden="true">→</span>
 							<span className="wrap-anywhere">
-								{getModDestinationLabel(route.destination)}
+								{destinationLabel(route.destination)}
 							</span>
 							{amount}
 						</button>
@@ -127,7 +125,7 @@ export default function ModRouteList() {
 							<span aria-hidden="true">→</span>
 							<select
 								className={picker}
-								title={getModDestinationLabel(route.destination)}
+								title={destinationLabel(route.destination)}
 								aria-label={t("modMatrix.destinationHeading")}
 								value={route.destination}
 								onChange={(e) =>
@@ -136,6 +134,11 @@ export default function ModRouteList() {
 									})
 								}
 							>
+								{route.destination.startsWith("fx0.") && (
+									<option disabled value={route.destination}>
+										{destinationLabel(route.destination)}
+									</option>
+								)}
 								{groups.map((g) => (
 									<optgroup key={g.label} label={g.label}>
 										{g.destinations.map((o) => (

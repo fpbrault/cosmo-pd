@@ -222,7 +222,7 @@ function isSynthPresetV1(value: unknown): value is SynthPresetV1 {
 	}
 	const params = value.params;
 	return (
-		value.schemaVersion === 1 &&
+		(value.schemaVersion === 1 || value.schemaVersion === 2) &&
 		isRecord(params) &&
 		typeof params.volume === "number" &&
 		isRecord(params.line1) &&
@@ -268,7 +268,7 @@ export function parsePresetToml(input: string): ParsedPresetToml | null {
 	}
 
 	const params = normalizeParsedParams(document.params);
-	const data = { schemaVersion: 1, params };
+	const data = { schemaVersion: params?.fxInstanceIds ? 2 : 1, params };
 	if (!isSynthPresetV1(data)) {
 		return null;
 	}

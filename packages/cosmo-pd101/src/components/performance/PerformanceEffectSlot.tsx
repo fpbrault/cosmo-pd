@@ -1,6 +1,7 @@
 import ControlKnob from "@/components/controls/ControlKnob";
 import { FX_UI_META } from "@/components/panels/drawer-modules/fxSlotModuleConfig";
 import { useSynthStore } from "@/features/synth/synthStore";
+import { useFxInstanceId } from "@/features/synth/useFxTargets";
 import {
 	FX_DEFINITIONS_V1,
 	type FxControlV1,
@@ -8,6 +9,7 @@ import {
 	type FxSlotType,
 	type ModDestination,
 } from "@/lib/synth/bindings/synth";
+import { fxTarget } from "@/lib/synth/fxRouting";
 import { normalizeFxParamKey } from "@/lib/synth/fxSlotSanitizer";
 import FxTrace from "../panels/FxTrace";
 
@@ -28,6 +30,7 @@ export default function PerformanceEffectSlot({
 	slot: number;
 	config: Exclude<FxSlotConfig, { type: "empty" }>;
 }) {
+	const id = useFxInstanceId(slot);
 	const setFxSlotParams = useSynthStore((s) => s.setFxSlotParams);
 	const quickControl = getQuickControl(config.type);
 	if (!quickControl)
@@ -53,11 +56,9 @@ export default function PerformanceEffectSlot({
 			size={96}
 			color={FX_UI_META[config.type].color}
 			modDestination={
-				config.type === "phaseMod"
-					? undefined
-					: ((quickControl.modDestinationKey ?? undefined) as
-							| ModDestination
-							| undefined)
+				quickControl.modDestinationKey
+					? fxTarget(id, quickControl.modDestinationKey as ModDestination)
+					: undefined
 			}
 			valueVisibility="never"
 			valueFormatter={(value) =>

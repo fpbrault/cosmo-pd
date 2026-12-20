@@ -87,7 +87,10 @@ function isSynthPresetV1(value: unknown): value is SynthPresetV1 {
 		schemaVersion?: unknown;
 		params?: unknown;
 	};
-	return candidate.schemaVersion === 1 && !!candidate.params;
+	return (
+		(candidate.schemaVersion === 1 || candidate.schemaVersion === 2) &&
+		!!candidate.params
+	);
 }
 
 function parseImportedPreset(
