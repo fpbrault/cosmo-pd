@@ -86,12 +86,13 @@ describe("FxSlotFrame", () => {
 		).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Delay" })).toBeInTheDocument();
 
-		const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+		const confirm = vi.fn(() => false);
+		vi.stubGlobal("confirm", confirm);
 		try {
 			fireEvent.click(screen.getByRole("button", { name: "Chorus" }));
 			expect(confirm).not.toHaveBeenCalled();
 		} finally {
-			confirm.mockRestore();
+			vi.unstubAllGlobals();
 		}
 
 		expect(setFxSlotType).toHaveBeenCalledWith(0, "chorus");
