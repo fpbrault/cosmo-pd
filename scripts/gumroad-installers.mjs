@@ -9,10 +9,24 @@ function check(ok, message) {
 	if (!ok) throw new Error(message);
 }
 
+// Gumroad can leave the display name blank and show the storage filename.
+// Inspect only the path locally. Never fetch or log a signed URL.
+function filename(file) {
+	if (file.name?.trim()) return file.name.trim();
+	try {
+		const url = new URL(file.url);
+		if (url.protocol === "https:")
+			return decodeURIComponent(url.pathname.split("/").pop());
+	} catch {
+		// Missing or malformed URLs cannot identify an existing installer.
+	}
+	return "";
+}
+
 function installer(file) {
 	const match =
 		/^cosmo-pd101-plugin-(\d+\.\d+\.\d+)-(macos|windows)(?:\.(pkg|exe))?$/.exec(
-			file.name,
+			filename(file),
 		);
 	if (!match) return null;
 	const index = platforms.indexOf(match[2]);
@@ -114,7 +128,13 @@ export async function replaceInstallers(request, version, urls) {
 	}
 	// Existing downloads have signed URLs. Send ID-only entries to retain them.
 	const uploads = ids.map((id, index) =>
-		id ? null : { id: `cli-upload-${randomUUID()}`, url: urls[index] },
+		id
+			? null
+			: {
+					id: `cli-upload-${randomUUID()}`,
+					url: urls[index],
+					display_name: `cosmo-pd101-plugin-${version}-${platforms[index]}`,
+				},
 	);
 	if (uploads.some(Boolean)) {
 		const { file_id_mappings: mapping } = await request({
@@ -130,12 +150,32 @@ export async function replaceInstallers(request, version, urls) {
 				keep.push(ids[i]);
 			}
 	}
-	const attached = await read();
-	for (const [i, id] of ids.entries()) {
-		const info = installer(attached.files.find((f) => f.id === id) ?? {});
-		check(
-			info?.version === version && info.index === i,
-			"Unexpected installer metadata",
+	// Retry only reads if the product listing lags behind the attachment.
+	const replacementsPending = uploads.some(Boolean);
+	let attached;
+	for (let attempt = 0; attempt < 3; attempt++) {
+		attached = await read();
+		const mismatch = ids.findIndex((id, i) => {
+			const info = installer(
+				attached.files.find((file) => file.id === id) ?? {},
+			);
+			return info?.version !== version || info.index !== i;
+		});
+		if (mismatch === -1) break;
+		if (replacementsPending && attempt < 2) {
+			await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+			continue;
+		}
+		const file = attached.files.find((item) => item.id === ids[mismatch]);
+		const reason = !file
+			? "mapped ID absent"
+			: file.filetype?.toLowerCase() !== extensions[mismatch]
+				? "file type mismatch"
+				: !filename(file)
+					? "filename unavailable"
+					: "filename or version mismatch";
+		throw new Error(
+			`Unexpected installer metadata for ${platforms[mismatch]} ${version} (${reason})`,
 		);
 	}
 	const replacements = new Map(
