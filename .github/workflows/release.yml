@@ -54,21 +54,25 @@ jobs:
 
       - name: Resolve release version
         id: resolve
+        env:
+          EXACT: ${{ inputs.exact_version }}
         run: |
           node scripts/release-workflow.mjs resolve \
             --release-type "${{ inputs.release_type }}" \
-            --exact-version "${{ inputs.exact_version }}" \
+            --exact-version "$EXACT" \
             --prerelease "${{ inputs.prerelease }}" >> "$GITHUB_OUTPUT"
 
       - name: Resolve release target
         id: target
+        env:
+          TARGET: ${{ inputs.target_ref }}
         shell: bash
         run: |
           set -euo pipefail
 
           default_branch="${{ github.event.repository.default_branch }}"
           run_ref="${GITHUB_REF_NAME}"
-          target_ref="${{ inputs.target_ref }}"
+          target_ref="$TARGET"
 
           git fetch origin "${default_branch}" --tags
 
@@ -81,7 +85,7 @@ jobs:
             target_ref="origin/${default_branch}"
           fi
 
-          release_sha="$(git rev-parse "${target_ref}^{commit}")"
+          release_sha="$(git rev-parse --verify --end-of-options "${target_ref}^{commit}")"
           default_branch_sha="$(git rev-parse "origin/${default_branch}^{commit}")"
 
           if ! git merge-base --is-ancestor "${release_sha}" "${default_branch_sha}"; then
@@ -142,22 +146,56 @@ jobs:
           git add Cargo.toml Cargo.lock package.json packages/cosmo-pd101/package.json packages/cosmo-pd101-plugin/package.json packages/cosmo-pd101-plugin-auv3/package.json packages/cosmo-pd101-docs/package.json packages/cosmo-synth-engine/package.json
           git commit -m "chore(release): ${{ steps.resolve.outputs.tag }}"
 
-      - name: Push commit and tag
-        id: publish
-        shell: bash
+      - name: Authenticate release PR
+        if: steps.resolve.outputs.version_source == 'bumped'
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Merge release through required checks
+        if: steps.resolve.outputs.version_source == 'bumped'
+        id: merge
+        timeout-minutes: 50
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          BASE: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+          branch="release/$TAG"
+          head=$(git rev-parse HEAD)
+          existing=$(git ls-remote origin "refs/heads/$branch")
+          [[ -z "$existing" ]] || { echo "Release branch already exists"; exit 1; }
+          git push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
+          url=$(gh pr create --base "$BASE" --head "$branch" --title "chore(release): $TAG"             --body "Release $TAG after all required checks pass. Do not edit this branch.")
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+          gh pr merge "$url" --squash --auto --match-head-commit "$head"
+          while true; do
+            pr=$(gh pr view "$url" --json state,headRefOid,mergeCommit)
+            [[ $(jq -r .headRefOid <<<"$pr") == "$head" ]] || { echo "Release head changed"; exit 1; }
+            case $(jq -r .state <<<"$pr") in
+              MERGED) break ;;
+              OPEN) sleep 30 ;;
+              *) echo "Release PR closed without merging"; exit 1 ;;
+            esac
+          done
+          sha=$(jq -er .mergeCommit.oid <<<"$pr")
+          git fetch origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git merge-base --is-ancestor "$sha" "origin/$BASE"
+          git diff --quiet "$head" "$sha" || { echo "Merged tree differs from release"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-          default_branch="${{ github.event.repository.default_branch }}"
-          tag="${{ steps.resolve.outputs.tag }}"
-
-          if [[ "${{ steps.resolve.outputs.version_source }}" == "bumped" ]]; then
-            release_sha="$(git rev-parse HEAD)"
-            git push origin "HEAD:refs/heads/${default_branch}"
-          else
-            release_sha="${{ steps.target.outputs.release_sha }}"
-          fi
-
+      - name: Tag verified release commit
+        id: publish
+        env:
+          tag: ${{ steps.resolve.outputs.tag }}
+          release_sha: ${{ steps.merge.outputs.sha || steps.target.outputs.release_sha }}
+        run: |
+          set -euo pipefail
           git tag "${tag}" "${release_sha}"
           git push origin "refs/tags/${tag}"
 
