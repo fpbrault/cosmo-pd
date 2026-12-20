@@ -15,11 +15,7 @@ export type RuntimeVoiceEnvState = {
 };
 
 export type RuntimeModEnvPhase =
-	| "idle"
-	| "attack"
-	| "decay"
-	| "sustain"
-	| "release";
+	"idle" | "attack" | "decay" | "sustain" | "release";
 
 export type RuntimeModEnvState = {
 	value: number;

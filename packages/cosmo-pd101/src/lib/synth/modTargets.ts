@@ -2,12 +2,7 @@ import type { ModDestination } from "@/lib/synth/bindings/synth";
 import { FX_DEFINITIONS_V1 } from "@/lib/synth/bindings/synth";
 
 type ModTargetGroup =
-	| "Global"
-	| "Line 1"
-	| "Line 2"
-	| "Envelopes"
-	| "FX"
-	| "Modulation";
+	"Global" | "Line 1" | "Line 2" | "Envelopes" | "FX" | "Modulation";
 
 export type EnvKind = "dco" | "dcw" | "dca";
 

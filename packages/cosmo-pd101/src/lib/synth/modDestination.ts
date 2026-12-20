@@ -7,11 +7,7 @@ import {
 } from "@/lib/synth/modTargets";
 
 type LineScopedModTarget =
-	| "dcwBase"
-	| "dcaBase"
-	| "algoBlend"
-	| "detune"
-	| "octave";
+	"dcwBase" | "dcaBase" | "algoBlend" | "detune" | "octave";
 
 export type AlgoControlSlotTarget =
 	| "algoControl1"
@@ -24,10 +20,7 @@ export type AlgoControlSlotTarget =
 	| "algoControl8";
 
 export type ModTarget =
-	| ModDestination
-	| LineScopedModTarget
-	| AlgoControlSlotTarget
-	| ModTargetKey;
+	ModDestination | LineScopedModTarget | AlgoControlSlotTarget | ModTargetKey;
 
 export function algoControlTargetFromSlot(
 	slot: number,

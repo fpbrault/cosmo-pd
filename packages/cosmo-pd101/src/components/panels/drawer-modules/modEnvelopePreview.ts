@@ -54,11 +54,7 @@ export function formatEnvTime(seconds: number): string {
 
 export type ModEnvPreviewMode = "adsr" | "adr";
 export type ModEnvMarkerPhase =
-	| "idle"
-	| "attack"
-	| "decay"
-	| "sustain"
-	| "release";
+	"idle" | "attack" | "decay" | "sustain" | "release";
 
 export function buildAdsrGeometry(
 	attack: number,

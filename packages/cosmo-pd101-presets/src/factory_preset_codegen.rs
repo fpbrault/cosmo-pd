@@ -430,6 +430,9 @@ fn validate_tags(tags: &[String], file_name: &str) -> Result<(), String> {
 
 fn validate_authored_preset_data(data: &Value, file_name: &str) -> Result<(), String> {
     validate_all_numbers_are_finite(data, "data", file_name)?;
+    for key in ["macro1", "macro2", "macro3", "macro4"] {
+        validate_numeric_range(data, &["params", key], 0.0, 1.0, false, file_name)?;
+    }
     validate_step_envs(data, file_name)?;
     validate_numeric_range(data, &["params", "octave"], -2.0, 2.0, true, file_name)?;
     validate_line_octaves(data, file_name)?;
@@ -1221,6 +1224,37 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn factory_defaults_and_generated_assets_are_current() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let presets = order_presets_for_display(
+            load_presets_from_dir(&root.join("cosmo-pd101-presets/factory-presets")).unwrap(),
+        );
+        let indices = assign_sort_indices(&presets);
+        let entries: Vec<_> = presets
+            .iter()
+            .enumerate()
+            .map(|(i, p)| build_factory_entry(i, p, indices[i]))
+            .collect();
+        let json = format!("{}\n", to_pretty_json_string(&entries).unwrap());
+        for name in [
+            "cosmo-pd101/src/lib/synth/factory_presets.json",
+            "cosmo-pd101-plugin/src/factory_presets.json",
+        ] {
+            assert!(
+                fs::read_to_string(root.join(name)).unwrap() == json,
+                "stale {name}, run gen:factory-presets"
+            );
+        }
+        let mut invalid = serde_json::to_value(&entries[0].data).unwrap();
+        invalid["params"]["macro3"] = serde_json::json!(50);
+        assert!(
+            validate_authored_preset_data(&invalid, "invalid")
+                .unwrap_err()
+                .contains("macro3")
+        );
     }
 
     fn temp_dir(label: &str) -> PathBuf {

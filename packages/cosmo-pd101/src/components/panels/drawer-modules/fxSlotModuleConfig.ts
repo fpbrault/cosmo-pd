@@ -28,12 +28,7 @@ type BuiltinPresetEntry = {
 	params: Record<string, unknown>;
 };
 type SynthModuleType =
-	| FxSlotType
-	| "eq"
-	| "lfo1"
-	| "lfo2"
-	| "modEnv"
-	| "random";
+	FxSlotType | "eq" | "lfo1" | "lfo2" | "modEnv" | "random";
 export type KnobControlDef = {
 	kind: "knob";
 	param: string;
