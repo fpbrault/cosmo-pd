@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "cosmo-pd101-bridge-types"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "cosmo-synth-engine",
  "serde",
@@ -575,7 +575,7 @@ dependencies = [
 
 [[package]]
 name = "cosmo-pd101-plugin"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "arc-swap",
  "assert_no_alloc",
@@ -614,7 +614,7 @@ dependencies = [
 
 [[package]]
 name = "cosmo-pd101-presets"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "cosmo-synth-engine",
  "serde",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "cosmo-synth-engine"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "arrayvec",
  "assert_no_alloc",
@@ -943,9 +943,9 @@ dependencies = [
 
 [[package]]
 name = "dom_query"
-version = "0.30.0"
+version = "0.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b35b4f772a1a8b88e5545a67c2d3a62a93d4edccc5a68f2145fe52e39c96d275"
+checksum = "8e6286eca0cd183d236fad42b846e59e925d6cba6e948173d0b2335531346c94"
 dependencies = [
  "bit-set 0.11.1",
  "cssparser",
@@ -1851,9 +1851,9 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libloading"
