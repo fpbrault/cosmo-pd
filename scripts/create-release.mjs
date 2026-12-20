@@ -72,6 +72,7 @@ function main() {
 	}
 
 	run(process.execPath, [bumpScript, newVersion]);
+	run("bun", ["run", "build:engine"]);
 
 	run("git", ["add", "-A"]);
 	run("git", ["commit", "-m", `chore(release): v${newVersion}`]);

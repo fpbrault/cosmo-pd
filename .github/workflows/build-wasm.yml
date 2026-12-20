@@ -12,6 +12,8 @@ on:
       - "Cargo.lock"
       - "Cargo.toml"
       - ".github/workflows/build-wasm.yml"
+      - ".github/actions/build-engine/**"
+      - "scripts/sync-engine-wasm-assets.mjs"
 
 jobs:
   build-wasm:
@@ -21,21 +23,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Install wasm-pack
-        run: |
-          curl -L https://github.com/rustwasm/wasm-pack/releases/download/v0.13.1/wasm-pack-v0.13.1-x86_64-unknown-linux-musl.tar.gz | tar xz
-          mv wasm-pack-v0.13.1-x86_64-unknown-linux-musl/wasm-pack ~/.cargo/bin/
-
-      - name: Build WASM
-        working-directory: packages/cosmo-synth-engine
-        run: |
-           wasm-pack build . --release --target no-modules --out-dir ../../cosmo-pd101-plugin/webview/public/cosmo-synth-engine-wasm --features wasm
-           rm -f ../../cosmo-pd101-plugin/webview/public/cosmo-synth-engine-wasm/.gitignore
+      - uses: ./.github/actions/build-engine
 
       - name: Upload WASM artifact
         uses: actions/upload-artifact@v7
