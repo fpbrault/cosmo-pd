@@ -47,6 +47,11 @@ clippy.unused_async = "warn"
 lto = "fat"
 strip = "symbols"
 
+# Stripping the AUv2 binary with Xcode 27.2 can leave a misaligned Mach-O
+# string table that macOS refuses to load. Keep the plugin symbols intact.
+[profile.release.package.cosmo-pd101-plugin]
+strip = "none"
+
 # Debug builds keep full symbols so lldb/Instruments can attach and show
 # meaningful stack traces in the DAW process.
 [profile.dev]
