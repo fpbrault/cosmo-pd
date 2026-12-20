@@ -26,12 +26,6 @@ export default function FxSlotFrame({
 }: FxSelection & { slot: number; layout: FxLayout }) {
 	const { t } = useTranslation("synth");
 	const config = useSynthStore((s) => s.fxSlots[slot]);
-	const count = useSynthStore(
-		(state) =>
-			state.modMatrix?.routes?.filter((r) =>
-				r.destination.startsWith(`fx${state.fxInstanceIds?.[slot]}.`),
-			).length,
-	);
 	const setType = useSynthStore((s) => s.setFxSlotType);
 	const setEnabled = useSynthStore((s) => s.setFxSlotEnabled);
 	const [open, setOpen] = useState(false);
@@ -202,11 +196,6 @@ export default function FxSlotFrame({
 				onSelect={(type) => {
 					setOpen(false);
 					if (type === config.type) return;
-					if (
-						count &&
-						!window.confirm(t("fxSlot.removeRoutes", { label, count }))
-					)
-						return;
 					setType(slot, type);
 					if (type === "empty") {
 						if (current) onSelect(null);

@@ -1309,8 +1309,6 @@
 		"missing": "Missing effect · {{control}}",
 		"unassigned": "None",
 		"bypassed": "Bypassed",
-		"removeRoutes_one": "Remove {{label}} and its modulation assignment?",
-		"removeRoutes_other": "Remove {{label}} and its {{count}} modulation assignments?",
 		"addEffectAria": "Add effect to slot",
 		"addButton": "+",
 		"moveAria": "Move {{label}}",

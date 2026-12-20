@@ -29,6 +29,8 @@ vi.mock("@dnd-kit/utilities", () => ({
 vi.mock("@/features/synth/synthStore", () => ({
 	useSynthStore: vi.fn((selector) =>
 		selector({
+			fxInstanceIds: [7, 2, 3, 4, 5, 6],
+			modMatrix: { routes: [{ destination: "fx7.delayMix" }] },
 			fxSlots: [
 				{ type: "delay", params: { enabled: true } },
 				{ type: "empty", params: {} },
@@ -65,7 +67,7 @@ describe("FxSlotFrame", () => {
 		expect(onSelect).toHaveBeenCalledWith(0);
 		expect(picker).toHaveAttribute("aria-expanded", "false");
 	});
-	it("changes type directly without opening the editor", () => {
+	it("changes a modulated effect without confirmation", () => {
 		render(
 			<FxSlotFrame
 				slot={0}
@@ -84,7 +86,14 @@ describe("FxSlotFrame", () => {
 		).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Delay" })).toBeInTheDocument();
 
-		fireEvent.click(screen.getByRole("button", { name: "Chorus" }));
+		const confirm = vi.fn(() => false);
+		vi.stubGlobal("confirm", confirm);
+		try {
+			fireEvent.click(screen.getByRole("button", { name: "Chorus" }));
+			expect(confirm).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 
 		expect(setFxSlotType).toHaveBeenCalledWith(0, "chorus");
 	});
