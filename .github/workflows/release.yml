@@ -168,6 +168,8 @@ jobs:
           set -euo pipefail
           branch="release/$TAG"
           head=$(git rev-parse HEAD)
+          existing=$(git ls-remote origin "refs/heads/$branch")
+          [[ -z "$existing" ]] || { echo "Release branch already exists"; exit 1; }
           git push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
           url=$(gh pr create --base "$BASE" --head "$branch" --title "chore(release): $TAG"             --body "Release $TAG after all required checks pass. Do not edit this branch.")
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
