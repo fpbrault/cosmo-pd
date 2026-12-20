@@ -395,10 +395,15 @@ jobs:
 
   upload-to-gumroad:
     name: Upload to Gumroad
-    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
-    needs: [build-and-package, validate-plugins]
+    if: needs.release-metadata.outputs.is_prerelease == 'false'
+    needs: [build-and-package, validate-plugins, release-metadata]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+
       - name: Download plugin artifacts
         uses: actions/download-artifact@v8
         with:
@@ -409,6 +414,7 @@ jobs:
       - name: Upload plugin files to Gumroad
         shell: bash
         env:
+          RELEASE_VERSION: ${{ needs.release-metadata.outputs.version }}
           GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
           GUMROAD_PRODUCT_ID: ${{ secrets.GUMROAD_PRODUCT_ID }}
         run: |
@@ -550,154 +556,17 @@ jobs:
             fi
 
             rm -rf "$parts_dir"
-            printf '%s\n' "$file_url"
+            jq -er '.file_url | select(type == "string" and startswith("https://"))' <<<"$complete_response"
           }
 
-          # -------------------------------------------------------
-          # Step 1: Fetch current product and strip old file embeds from rich_content
-          # -------------------------------------------------------
-          echo "Fetching current product ..." >&2
-          product_response=$(curl -sS \
-            "${GUMROAD_API_ROOT}/products/${GUMROAD_PRODUCT_ID}?access_token=${GUMROAD_ACCESS_TOKEN}")
-          if [[ "$(jq -r '.success // "false"' <<<"$product_response")" != "true" ]]; then
-            echo "Failed to fetch product: $product_response" >&2
-            exit 1
-          fi
-
-          rich_content=$(jq -c '.product.rich_content // empty' <<<"$product_response")
-          has_file_embeds=false
-          if [[ -n "$rich_content" ]]; then
-            file_embed_count=$(jq '[.[].description.content[] | select(.type == "fileEmbedGroup")] | length' <<<"$rich_content")
-            if [[ "$file_embed_count" -gt 0 ]]; then
-              has_file_embeds=true
-              rich_content_stripped=$(jq -c '
-                map(
-                  .description.content |= map(select(.type != "fileEmbedGroup"))
-                )
-              ' <<<"$rich_content")
-              echo "Stripped $file_embed_count file embed group(s) from rich content" >&2
-            fi
-          fi
-
-          # -------------------------------------------------------
-          # Step 2: Upload new files
-          # -------------------------------------------------------
-          files=(plugin-assets/**/*.pkg plugin-assets/**/*.exe)
-          if [[ ${#files[@]} -eq 0 ]]; then
-            echo "No plugin assets found to upload" >&2
-            exit 1
-          fi
-
-          uploaded_urls=()
-          for f in "${files[@]}"; do
-            uploaded_urls+=("$(upload_file "$f")")
-          done
-
-          # -------------------------------------------------------
-          # Step 3: Attach new files (+ stripped rich_content atomically if needed)
-          # -------------------------------------------------------
-          attach_args=()
-          for url in "${uploaded_urls[@]}"; do
-            attach_args+=(-d "files[][url]=${url}")
-          done
-
-          if $has_file_embeds; then
-            echo "Attaching ${#uploaded_urls[@]} file(s) and stripping old rich content embeds ..." >&2
-            attach_response=$(curl --fail-with-body -sS \
-              -X PUT "${GUMROAD_API_ROOT}/products/${GUMROAD_PRODUCT_ID}" \
-              -d "access_token=${GUMROAD_ACCESS_TOKEN}" \
-              --data-urlencode "rich_content=${rich_content_stripped}" \
-              "${attach_args[@]}")
-          else
-            echo "Attaching ${#uploaded_urls[@]} file(s) to product ${GUMROAD_PRODUCT_ID} ..." >&2
-            attach_response=$(curl --fail-with-body -sS \
-              -X PUT "${GUMROAD_API_ROOT}/products/${GUMROAD_PRODUCT_ID}" \
-              -d "access_token=${GUMROAD_ACCESS_TOKEN}" \
-              "${attach_args[@]}")
-          fi
-
-          if [[ "$(jq -r '.success // "false"' <<<"$attach_response")" != "true" ]]; then
-            echo "Gumroad attach failed: $attach_response" >&2
-            exit 1
-          fi
-
-          attach_permalink=$(jq -r '
-            .product.permalink //
-            .product.product_permalink //
-            .permalink //
-            empty
-          ' <<<"$attach_response")
-          if [[ -n "$attach_permalink" ]]; then
-            echo "Attach succeeded for product ${attach_permalink}" >&2
-          else
-            echo "Attach succeeded for product ${GUMROAD_PRODUCT_ID}" >&2
-          fi
-
-          # -------------------------------------------------------
-          # Step 4: Restore file embeds in rich_content with new file IDs
-          # -------------------------------------------------------
-          if $has_file_embeds; then
-            new_files_json=$(jq -c '
-              .product.files //
-              .product.product_files //
-              .files //
-              []
-            ' <<<"$attach_response")
-            if [[ "$(jq length <<<"$new_files_json")" -eq 0 ]]; then
-              echo "Gumroad attach response did not include uploaded files for rich content restore: $attach_response" >&2
-              exit 1
-            fi
-
-            group_uid=$(uuidgen)
-            file_count=$(jq length <<<"$new_files_json")
-            embed_uids=()
-            for ((i=0; i<file_count; i++)); do
-              embed_uids+=("$(uuidgen)")
-            done
-            embed_uids_json=$(printf '%s\n' "${embed_uids[@]}" | jq -R -s -c 'split("\n") | map(select(. != ""))')
-
-            new_rich_content=$(jq -c \
-              --arg group_uid "$group_uid" \
-              --argjson embed_uids "$embed_uids_json" \
-              --argjson new_files "$new_files_json" \
-              '
-                map(
-                  .description.content |= (
-                    map(select(.type != "fileEmbedGroup")) +
-                    [{
-                      "type": "fileEmbedGroup",
-                      "attrs": {
-                        "uid": $group_uid,
-                        "name": "Installers"
-                      },
-                      "content": [
-                        $new_files | to_entries[] | {
-                          "type": "fileEmbed",
-                          "attrs": {
-                            "id": .value.id,
-                            "uid": ($embed_uids[.key] // .value.id),
-                            "collapsed": false
-                          }
-                        }
-                      ]
-                    }]
-                  )
-                )
-              ' <<<"$rich_content")
-
-            echo "Restoring file embeds in rich content ..." >&2
-            restore_response=$(curl --fail-with-body -sS \
-              -X PUT "${GUMROAD_API_ROOT}/products/${GUMROAD_PRODUCT_ID}" \
-              -d "access_token=${GUMROAD_ACCESS_TOKEN}" \
-              --data-urlencode "rich_content=${new_rich_content}")
-
-            if [[ "$(jq -r '.success // "false"' <<<"$restore_response")" != "true" ]]; then
-              echo "Gumroad rich content restore failed: $restore_response" >&2
-              exit 1
-            fi
-
-            echo "Rich content restored with new file embeds" >&2
-          fi
+          mac=(plugin-assets/**/*.pkg)
+          win=(plugin-assets/**/*.exe)
+          [[ ${#mac[@]} == 1 && ${#win[@]} == 1 ]] || { echo "Expected exactly two installers"; exit 1; }
+          [[ $(basename "${mac[0]}") == "cosmo-pd101-plugin-$RELEASE_VERSION-macos.pkg" ]]
+          [[ $(basename "${win[0]}") == "cosmo-pd101-plugin-$RELEASE_VERSION-windows.exe" ]]
+          mac_url=$(upload_file "${mac[0]}")
+          win_url=$(upload_file "${win[0]}")
+          printf '%s\n' "$mac_url" "$win_url" | node scripts/gumroad-installers.mjs
 
   create-release:
     name: Create GitHub release

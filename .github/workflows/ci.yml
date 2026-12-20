@@ -36,6 +36,9 @@ jobs:
         with:
           bun-version-file: .bun-version
 
+      - name: Test Gumroad installer replacement
+        run: node --test scripts/gumroad-installers.test.mjs
+
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
