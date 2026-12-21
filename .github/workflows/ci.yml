@@ -54,7 +54,8 @@ jobs:
 
   rust-tests:
     name: Rust Tests
-    runs-on: ubuntu-latest
+    # Keep test plugins compatible with the glibc shipped by KDE neon 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -98,11 +99,13 @@ jobs:
           xvfb-run -a cargo test --locked -p cosmo-pd101-plugin --lib x11_editor_renders_and_reopens -- --ignored
 
       - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
         run: |
           mkdir -p "target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux" target/linux-test/CLAP
           for format in vst3 clap; do
-            cargo build --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
-            binary=target/debug/libcosmo_pd101_plugin.so
+            cargo build --release --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
+            binary=target/release/libcosmo_pd101_plugin.so
             python3 scripts/check-plugin-factory.py "$format" "$binary"
             if [[ "$format" == vst3 ]]; then
               dest="target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux/Cosmo PD-101.so"
