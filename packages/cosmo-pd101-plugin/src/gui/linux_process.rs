@@ -20,12 +20,9 @@ pub(super) struct EditorProcess {
 
 fn executable() -> io::Result<std::path::PathBuf> {
     #[cfg(test)]
-    return Ok(std::env::current_exe()?
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .join("cosmo-linux-editor"));
+    return std::env::var_os("COSMO_TEST_EDITOR")
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "set COSMO_TEST_EDITOR"));
     #[cfg(not(test))]
     {
         let home = dirs::home_dir().ok_or(io::ErrorKind::NotFound)?;

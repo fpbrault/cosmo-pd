@@ -97,6 +97,9 @@ jobs:
           bun install --frozen-lockfile
           bun --filter @cosmo/cosmo-pd101-plugin build:web
           cargo build --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
+          export COSMO_TEST_EDITOR="$PWD/target/debug/cosmo-linux-editor"
+          test -x "$COSMO_TEST_EDITOR"
+          trap 'tail -30 /tmp/cosmo-plugin.log || true' ERR
           xvfb-run -a cargo test --locked -p cosmo-pd101-plugin --lib x11_editor_renders_and_reopens -- --ignored
 
       - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
