@@ -10,7 +10,7 @@
 
 #[cfg(target_os = "macos")]
 use dispatch2::run_on_main;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
@@ -25,7 +25,7 @@ use arc_swap::ArcSwap;
 use include_dir::{Dir, include_dir};
 use truce_core::PluginContext;
 use truce_core::editor::{Editor, RawWindowHandle};
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use wry::WebViewBuilder;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use wry::WebViewBuilderExtDarwin;
@@ -197,7 +197,7 @@ impl CzEditor {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
     fn has_live_webview(&self) -> bool {
         self.webview_state
             .lock()
@@ -318,15 +318,15 @@ impl CzEditor {
         append_log_debug("installed Cosmo AUv2 resize handle");
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", windows, target_os = "linux"))]
     fn try_create_webview(&mut self, ui_view: *mut std::ffi::c_void) -> bool {
         let Some(asset_source) = plugin_asset_source() else {
             append_log_warn(
-                "CzEditor::try_create_webview: web assets unavailable; skipping UIKit WebView creation",
+                "CzEditor::try_create_webview: web assets unavailable; skipping child WebView creation",
             );
             return false;
         };
-        append_log_debug(&format!("iOS web assets: {}", asset_source.describe()));
+        append_log_debug(&format!("child web assets: {}", asset_source.describe()));
 
         let shared_state = self.shared_state.clone();
         let params = self.params.clone();
@@ -337,13 +337,14 @@ impl CzEditor {
             .map(|size| *size)
             .unwrap_or((DEFAULT_WIDTH, DEFAULT_HEIGHT));
 
-        let webview = build_webview_from_ui_view(
+        let webview = build_webview_from_parent_view(
             ui_view,
             asset_source,
             shared_state,
             params,
             webview_state_for_ipc,
             initial_size,
+            "plugin",
         );
 
         if let Ok(mut container) = self.webview_state.lock() {
@@ -462,12 +463,12 @@ impl Editor for CzEditor {
             });
         }
 
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", windows, target_os = "linux"))]
         {
             apply_webview_size(&self.webview_state, width, height)
         }
 
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", windows, target_os = "linux")))]
         true
     }
 
@@ -488,7 +489,7 @@ impl Editor for CzEditor {
     fn open(&mut self, parent: RawWindowHandle, _context: PluginContext) {
         append_log(&format!("CzEditor::open parent={parent:?}"));
 
-        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios", windows, target_os = "linux")))]
         {
             let _ = &parent;
             append_log_debug("CzEditor::open: unsupported platform build; no-op");
@@ -513,16 +514,43 @@ impl Editor for CzEditor {
             let _ = self.try_create_webview(ns_view);
         }
 
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", windows, target_os = "linux"))]
         {
             let ui_view = match parent {
+                #[cfg(target_os = "ios")]
                 RawWindowHandle::UiKit(ptr) => ptr,
+                #[cfg(windows)]
+                RawWindowHandle::Win32(ptr) if !ptr.is_null() => ptr,
+                #[cfg(target_os = "linux")]
+                RawWindowHandle::X11(id) if id != 0 => id as *mut std::ffi::c_void,
                 _ => {
-                    append_log_warn("CzEditor::open: unsupported iOS window handle");
+                    append_log_warn("CzEditor::open: unsupported child window handle");
                     return;
                 }
             };
-            let _ = self.try_create_webview(ui_view);
+            #[cfg(target_os = "linux")]
+            if !init_x11_editor() {
+                return;
+            }
+            #[cfg(windows)]
+            match wry::webview_version() {
+                Ok(version) => append_log(&format!("WebView2 runtime {version}")),
+                Err(error) => {
+                    append_log_error(&format!("WebView2 unavailable: {error}"));
+                    report_editor_error(
+                        ui_view,
+                        "Install Microsoft Edge WebView2 Runtime (Evergreen) from https://developer.microsoft.com/microsoft-edge/webview2/ and restart the host.",
+                    );
+                    return;
+                }
+            }
+            if !self.try_create_webview(ui_view) {
+                #[cfg(windows)]
+                report_editor_error(
+                    ui_view,
+                    "The editor could not start. See %TEMP%\\cosmo-plugin.log for details.",
+                );
+            }
         }
     }
 
@@ -532,6 +560,16 @@ impl Editor for CzEditor {
     }
 
     fn idle(&mut self) {
+        #[cfg(target_os = "linux")]
+        if gtk::is_initialized_main_thread() && self.has_live_webview() {
+            // Bound work in hosts that call idle outside a GLib main loop.
+            for _ in 0..8 {
+                if !gtk::events_pending() {
+                    break;
+                }
+                gtk::main_iteration_do(false);
+            }
+        }
         self.shared_state.telemetry.drain_latest();
 
         #[cfg(target_os = "macos")]
@@ -1533,8 +1571,85 @@ fn is_standalone_mode() -> bool {
 
 // ─── WebView builder ─────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 struct NativeViewWrapper(pub *mut std::ffi::c_void);
+
+#[cfg(windows)]
+fn report_editor_error(parent: *mut std::ffi::c_void, message: &str) {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn MessageBoxW(
+            parent: *mut std::ffi::c_void,
+            text: *const u16,
+            title: *const u16,
+            flags: u32,
+        ) -> i32;
+    }
+    let title: Vec<_> = "Cosmo PD-101\0".encode_utf16().collect();
+    let text: Vec<_> = message.encode_utf16().chain([0]).collect();
+    // The host keeps the parent alive during open. Both buffers are NUL terminated.
+    unsafe {
+        MessageBoxW(parent, text.as_ptr(), title.as_ptr(), 0x10);
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod swell;
+
+#[cfg(target_os = "linux")]
+fn init_x11_editor() -> bool {
+    use gtk::prelude::*;
+    if gtk::is_initialized() && !gtk::is_initialized_main_thread() {
+        append_log_error("GTK editor requested off its UI thread");
+        return false;
+    }
+    match swell::prepare() {
+        swell::Host::UnsupportedSwell => {
+            append_log_error(
+                "SWELL cannot initialize GTK safely. Use REAPER 7.82 or newer, or host Cosmo separately.",
+            );
+            return false;
+        }
+        swell::Host::Swell => append_log("SWELL initialized GTK for the Linux editor"),
+        swell::Host::Other => {}
+    }
+    if let Err(error) = gtk::init() {
+        append_log_error(&format!("GTK initialization failed: {error}"));
+        return false;
+    }
+    // Wry expects the default GDK display to be X11 for an Xlib parent.
+    if !gtk::gdk::Display::default().is_some_and(|display| display.is::<gdkx11::X11Display>()) {
+        append_log_error("An X11 or XWayland host with GDK_BACKEND=x11 is required");
+        return false;
+    }
+    true
+}
+
+#[cfg(target_os = "linux")]
+impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
+    fn window_handle(
+        &self,
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        use raw_window_handle::{RawWindowHandle, WindowHandle, XlibWindowHandle};
+        let handle = XlibWindowHandle::new(self.0 as libc::c_ulong);
+        // The XID belongs to the host until the editor is detached.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Xlib(handle)) })
+    }
+}
+
+#[cfg(windows)]
+impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
+    fn window_handle(
+        &self,
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        use raw_window_handle::{HandleError, RawWindowHandle, Win32WindowHandle, WindowHandle};
+        let hwnd = std::num::NonZeroIsize::new(self.0 as isize).ok_or(HandleError::Unavailable)?;
+        // The host owns the HWND for the lifetime of the attached editor.
+        Ok(unsafe {
+            WindowHandle::borrow_raw(RawWindowHandle::Win32(Win32WindowHandle::new(hwnd)))
+        })
+    }
+}
 
 #[cfg(target_os = "macos")]
 impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
@@ -1593,14 +1708,15 @@ unsafe impl Send for NativeViewWrapper {}
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 unsafe impl Sync for NativeViewWrapper {}
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-fn create_webview_builder(
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
+fn create_webview_builder<'a>(
+    builder: WebViewBuilder<'a>,
     asset_source: WebAssetSource,
     shared_state: Arc<PluginSharedState>,
     params: Arc<CzPluginParams>,
     webview_state: Arc<Mutex<WebViewContainer>>,
     initial_size: (u32, u32),
-) -> WebViewBuilder<'static> {
+) -> WebViewBuilder<'a> {
     use wry::dpi;
 
     let webview_state_for_response = webview_state.clone();
@@ -1611,12 +1727,13 @@ fn create_webview_builder(
     append_log_debug(&format!("webview scheme: {scheme}"));
 
     let scope_for_protocol = shared_state.telemetry.scope_buffer.clone();
-    WebViewBuilder::new()
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    let builder = builder.with_data_store_identifier(webview_data_store_identifier(&scheme));
+    builder
         .with_bounds(wry::Rect {
             position: dpi::LogicalPosition::new(0, 0).into(),
             size: dpi::LogicalSize::new(initial_size.0, initial_size.1).into(),
         })
-        .with_data_store_identifier(webview_data_store_identifier(&scheme))
         .with_custom_protocol(scheme.clone(), move |_id, request| {
             let path = request.uri().path();
             if path == "/__scope__" {
@@ -1679,7 +1796,7 @@ fn create_webview_builder(
         .with_url(format!("{}://localhost/", scheme))
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 fn build_webview_from_parent_view(
     parent_view: *mut std::ffi::c_void,
     asset_source: WebAssetSource,
@@ -1689,7 +1806,20 @@ fn build_webview_from_parent_view(
     initial_size: (u32, u32),
     log_label: &str,
 ) -> Option<wry::WebView> {
+    // WebView2 defaults to writing beside the DAW executable, often in Program Files.
+    #[cfg(windows)]
+    let mut context = {
+        let root = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        wry::WebContext::new(Some(root.join("Purr Audio/Cosmo PD-101/WebView2")))
+    };
+    #[cfg(windows)]
+    let builder = WebViewBuilder::new_with_web_context(&mut context);
+    #[cfg(not(windows))]
+    let builder = WebViewBuilder::new();
     let builder = create_webview_builder(
+        builder,
         asset_source,
         shared_state,
         params,
@@ -1769,27 +1899,6 @@ unsafe fn build_webview_from_ns_view(
             (None, None)
         }
     }
-}
-
-#[cfg(target_os = "ios")]
-fn build_webview_from_ui_view(
-    ui_view: *mut std::ffi::c_void,
-    asset_source: WebAssetSource,
-    shared_state: Arc<PluginSharedState>,
-    params: Arc<CzPluginParams>,
-    webview_state: Arc<Mutex<WebViewContainer>>,
-    initial_size: (u32, u32),
-) -> Option<wry::WebView> {
-    append_log_debug("UIKit parent view received - embedding WebView as child");
-    build_webview_from_parent_view(
-        ui_view,
-        asset_source,
-        shared_state,
-        params,
-        webview_state,
-        initial_size,
-        "plugin",
-    )
 }
 
 // ─── Protocol file server ────────────────────────────────────────────────────
@@ -2074,4 +2183,49 @@ fn binary_path() -> Option<std::path::PathBuf> {
 #[allow(dead_code)]
 pub fn inspector_enabled() -> bool {
     cfg!(feature = "debug_gui")
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+#[ignore = "requires X11 and built webview assets"]
+fn x11_editor_renders_and_reopens() {
+    use gtk::prelude::*;
+    use std::time::{Duration, Instant};
+
+    assert!(init_x11_editor());
+    let host = gtk::Window::new(gtk::WindowType::Toplevel);
+    host.set_default_size(1024, 768);
+    host.show_all();
+    let window = host
+        .window()
+        .unwrap()
+        .downcast::<gdkx11::X11Window>()
+        .unwrap();
+    let params = Arc::new(CzPluginParams::new());
+    let _plugin = crate::CzPlugin::new(params.clone());
+    let mut editor = CzEditor::new(params.shared_state().unwrap(), params);
+    for _ in 0..2 {
+        assert!(editor.try_create_webview(window.xid() as *mut std::ffi::c_void));
+        assert!(editor.set_size(1024, 768));
+        let rendered = Arc::new(AtomicBool::new(false));
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !rendered.load(Ordering::Acquire) {
+            assert!(Instant::now() < deadline, "no visible synth controls");
+            editor.idle();
+            let ready = rendered.clone();
+            editor.webview_state.lock().unwrap().webview.as_ref().unwrap()
+                .evaluate_script_with_callback(
+                    "Array.from(document.querySelectorAll('button')).some(b => b.offsetWidth > 0) && typeof window.__czIpcResponse === 'function'",
+                    move |result| {
+                        if result == "true" {
+                            ready.store(true, Ordering::Release);
+                        }
+                    },
+                ).unwrap();
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        editor.close();
+        assert!(!editor.has_live_webview());
+    }
+    host.close();
 }

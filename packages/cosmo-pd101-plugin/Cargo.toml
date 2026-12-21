@@ -61,6 +61,10 @@ objc2-web-kit = { version = "0.3", features = ["block2", "objc2-app-kit", "WKWeb
 block2 = "0.6"
 dispatch2 = "0.3"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+gdkx11 = "0.19"
+
 [build-dependencies]
 serde_json = "1.0"
 
