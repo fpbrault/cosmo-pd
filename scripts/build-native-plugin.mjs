@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { platform } from "node:os";
+import { readdirSync, statSync } from "node:fs";
+import { homedir, platform } from "node:os";
+import { join } from "node:path";
+import { includeLinuxEditor } from "./linux-editor-package.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 const windows = platform() === "win32";
@@ -15,7 +18,47 @@ if (windows) {
 			`${process.env[key] ?? ""} -C target-feature=+crt-static`.trim();
 	}
 }
-execFileSync("cargo", ["truce", command, ...args], { stdio: "inherit" });
+const run = (...cmd) => execFileSync("cargo", cmd, { stdio: "inherit" });
+if (platform() === "linux") {
+	const target = JSON.parse(
+		execFileSync("cargo", ["metadata", "--no-deps", "--format-version", "1"], {
+			encoding: "utf8",
+		}),
+	).target_directory;
+	const helper = join(target, "release", "cosmo-linux-editor");
+	run(
+		"build",
+		"--release",
+		"-p",
+		"cosmo-pd101-plugin",
+		"--features",
+		"linux-editor",
+		"--bin",
+		"cosmo-linux-editor",
+	);
+	const start = Date.now();
+	run("truce", command, ...args);
+	if (command === "install") {
+		execFileSync("install", [
+			"-Dm755",
+			helper,
+			join(homedir(), ".local/lib/cosmo-pd101/cosmo-linux-editor"),
+		]);
+	}
+	if (command === "package") {
+		const dist = join(target, "dist");
+		const archives = readdirSync(dist).filter(
+			(name) =>
+				/^cosmo-pd101-plugin-.+-linux-.+\.tar\.gz$/.test(name) &&
+				statSync(join(dist, name)).mtimeMs >= start - 1000,
+		);
+		if (archives.length !== 1)
+			throw new Error("Expected one native Linux package");
+		includeLinuxEditor(join(dist, archives[0]), helper);
+	}
+} else {
+	run("truce", command, ...args);
+}
 if (windows && command === "package") {
 	execFileSync(
 		"powershell.exe",

@@ -1617,7 +1617,7 @@ fn report_editor_error(parent: *mut std::ffi::c_void, message: &str) {
 mod linux_child;
 #[cfg(target_os = "linux")]
 mod linux_process;
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(target_os = "linux")]
 mod wire;
 #[cfg(all(target_os = "linux", feature = "linux-editor"))]
 pub use linux_child::run_linux_editor;
@@ -1771,8 +1771,8 @@ fn create_webview_builder<'a>(
             let body = request.body();
             let params_repush_done = params_repush_done.clone();
 
-            if let Some(script) = ipc_response_script(&ipc_context,body.as_bytes()) {
-                if let Ok(container) = webview_state_for_response.lock()
+            if let Some(script) = ipc_response_script(&ipc_context, body.as_bytes())
+                && let Ok(container) = webview_state_for_response.lock()
                     && let Some(wv) = &container.webview
                 {
                     let _ = wv.evaluate_script(&script);
@@ -1790,7 +1790,6 @@ fn create_webview_builder<'a>(
                             let _ = wv.evaluate_script(&params_script);
                         }
                     }
-                }
             }
         })
         .with_devtools(inspector_enabled())
@@ -2205,7 +2204,7 @@ fn x11_editor_renders_and_reopens() {
     let params = Arc::new(CzPluginParams::new());
     let _plugin = crate::CzPlugin::new(params.clone());
     let mut editor = CzEditor::new(params.shared_state().unwrap(), params);
-    for _ in 0..2 {
+    for attempt in 0..2 {
         assert!(editor.launch_child(window.xid()));
         assert!(editor.set_size(1024, 768));
         let rendered = editor
@@ -2224,6 +2223,44 @@ fn x11_editor_renders_and_reopens() {
                 gtk::main_iteration_do(false);
             }
             std::thread::sleep(Duration::from_millis(30));
+        }
+        // Exercise the binary scope path and send a note back from the
+        // rendered page. A painted but disconnected editor cannot pass.
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"fetch('/__scope__').then(r => r.arrayBuffer()).then(data => {
+                if (data.byteLength >= 8) window.ipc.postMessage(JSON.stringify({
+                    id: 2000000000, method: 'noteOn', payload: { note: 63, velocity: 0.5 }
+                }));
+            })"#,
+            )
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(cosmo_synth_engine::processor::CosmoInputEvent::NoteOn {
+                note: 63, ..
+            }) = editor.shared_state.ui.ui_input_queue.pop()
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scope/keyboard IPC failed");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if attempt == 0 {
+            editor
+                .webview_state
+                .lock()
+                .unwrap()
+                .webview
+                .as_mut()
+                .unwrap()
+                .simulate_crash();
         }
         editor.close();
         assert!(!editor.has_live_webview());

@@ -29,7 +29,11 @@ fn executable() -> io::Result<std::path::PathBuf> {
     #[cfg(not(test))]
     {
         let home = dirs::home_dir().ok_or(io::ErrorKind::NotFound)?;
-        Ok(home.join(".local/lib/cosmo-pd101/cosmo-linux-editor"))
+        let local = home.join(".local/lib/cosmo-pd101/cosmo-linux-editor");
+        if local.is_file() {
+            return Ok(local);
+        }
+        Ok("/usr/lib/cosmo-pd101/cosmo-linux-editor".into())
     }
 }
 
@@ -124,6 +128,12 @@ impl EditorProcess {
                     })?,
             );
         Ok(process)
+    }
+
+    #[cfg(test)]
+    pub(super) fn simulate_crash(&mut self) {
+        self.child.kill().unwrap();
+        self.child.wait().unwrap();
     }
 
     pub(super) fn evaluate_script(&self, script: &str) -> io::Result<()> {
