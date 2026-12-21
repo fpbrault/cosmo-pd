@@ -3528,7 +3528,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 [[package]]
 name = "truce"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "truce-core",
  "truce-derive",
@@ -3541,7 +3541,7 @@ dependencies = [
 [[package]]
 name = "truce-au"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "cc",
  "crossbeam-queue",
@@ -3553,7 +3553,7 @@ dependencies = [
 [[package]]
 name = "truce-build"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3564,7 +3564,7 @@ dependencies = [
 [[package]]
 name = "truce-clap"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "clap-sys",
  "crossbeam-queue",
@@ -3577,7 +3577,7 @@ dependencies = [
 [[package]]
 name = "truce-core"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "crossbeam-queue",
  "crossbeam-utils",
@@ -3589,7 +3589,7 @@ dependencies = [
 [[package]]
 name = "truce-cpu"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "tiny-skia",
  "truce-core",
@@ -3600,7 +3600,7 @@ dependencies = [
 [[package]]
 name = "truce-derive"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3614,7 +3614,7 @@ dependencies = [
 [[package]]
 name = "truce-driver"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "truce-core",
  "truce-params",
@@ -3623,7 +3623,7 @@ dependencies = [
 [[package]]
 name = "truce-font"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "skrifa",
  "tiny-skia",
@@ -3632,7 +3632,7 @@ dependencies = [
 [[package]]
 name = "truce-gui"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "baseview-truce",
  "log",
@@ -3655,7 +3655,7 @@ dependencies = [
 [[package]]
 name = "truce-gui-types"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "objc2",
  "truce-core",
@@ -3664,7 +3664,7 @@ dependencies = [
 [[package]]
 name = "truce-gui-utils"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "objc",
  "raw-window-handle 0.5.2",
@@ -3674,7 +3674,7 @@ dependencies = [
 [[package]]
 name = "truce-loader"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "crc32fast",
  "libloading 0.9.1",
@@ -3689,7 +3689,7 @@ dependencies = [
 [[package]]
 name = "truce-params"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "bitflags 2.13.2",
 ]
@@ -3697,7 +3697,7 @@ dependencies = [
 [[package]]
 name = "truce-plugin"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "truce-core",
  "truce-gui-types",
@@ -3707,12 +3707,12 @@ dependencies = [
 [[package]]
 name = "truce-shim-types"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 
 [[package]]
 name = "truce-standalone"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "baseview-truce",
  "cpal",
@@ -3735,7 +3735,7 @@ dependencies = [
 [[package]]
 name = "truce-test"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "png",
  "toml",
@@ -3749,12 +3749,12 @@ dependencies = [
 [[package]]
 name = "truce-utils"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 
 [[package]]
 name = "truce-vst3"
 version = "6.3.0"
-source = "git+https://github.com/fpbrault/truce.git?branch=cosmo%2Ftruce-v6.3.0#86633b266b9f70166ed32a262259eb7b19d5f959"
+source = "git+https://github.com/fpbrault/truce.git?rev=091ac014acfc163b288171aae07a3472ccb0f866#091ac014acfc163b288171aae07a3472ccb0f866"
 dependencies = [
  "cc",
  "crossbeam-queue",

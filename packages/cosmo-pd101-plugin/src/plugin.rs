@@ -170,8 +170,6 @@ pub struct CzPluginDspState {
     pub(crate) shared_state: Arc<PluginSharedState>,
     #[cfg(test)]
     pub(crate) test_params: Option<Arc<CzPluginParams>>,
-    /// Prevents cold-start favorite selection from re-running on later resets.
-    startup_preset_resolved: bool,
 }
 
 impl CzPlugin {
@@ -231,14 +229,17 @@ impl CzPluginDspState {
             voice_limit as u8,
         ));
         params.set_shared_state(shared_state.clone());
-        publish_state_snapshot(shared_state.as_ref());
-        Self {
+        let mut state = Self {
             audio,
-            shared_state: shared_state.clone(),
+            shared_state,
             #[cfg(test)]
             test_params: None,
-            startup_preset_resolved: false,
-        }
+        };
+        // Hosts can query or change parameters before the first audio reset.
+        // Resolve the preset now so activation never overwrites those values.
+        state.apply_startup_preset(params);
+        publish_state_snapshot(state.shared_state.as_ref());
+        state
     }
 
     #[cfg(test)]
@@ -323,12 +324,7 @@ impl CzPluginDspState {
         }
     }
 
-    fn apply_startup_preset_if_needed(&mut self, plugin_params: &CzPluginParams) {
-        if self.startup_preset_resolved {
-            return;
-        }
-        self.startup_preset_resolved = true;
-
+    fn apply_startup_preset(&mut self, plugin_params: &CzPluginParams) {
         let startup_preset = self.shared_state.presets.startup_entry();
 
         let Some(entry) = startup_preset else {
@@ -355,7 +351,7 @@ impl CzPluginDspState {
             Some(entry.id),
             Some(entry.name),
             params,
-            true,
+            false,
         );
     }
 
@@ -398,15 +394,6 @@ impl PluginLogic for CzPlugin {
         let mut processor = CosmoProcessor::new(sr);
         let mut current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut current_params, params);
-        if !state.startup_preset_resolved {
-            state
-                .shared_state
-                .synth
-                .synth_params
-                .store(Arc::new(current_params));
-            state.apply_startup_preset_if_needed(params);
-            current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
-        }
         let rt_params = Arc::new(build_rt_synth_params(&current_params));
         processor.set_shared_params(Arc::clone(&rt_params));
         state
@@ -493,7 +480,6 @@ impl PluginLogic for CzPlugin {
     fn load_state(state: &mut Self::DspState, data: &[u8]) -> Result<(), StateLoadError> {
         let session = crate::session_state::deserialize_state(data)
             .map_err(|_| StateLoadError::Malformed("unknown state format"))?;
-        state.startup_preset_resolved = true;
 
         let synth_params = session.synth_params;
 
