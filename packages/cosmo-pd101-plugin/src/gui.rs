@@ -1594,11 +1594,24 @@ fn report_editor_error(parent: *mut std::ffi::c_void, message: &str) {
 }
 
 #[cfg(target_os = "linux")]
+mod swell;
+
+#[cfg(target_os = "linux")]
 fn init_x11_editor() -> bool {
     use gtk::prelude::*;
     if gtk::is_initialized() && !gtk::is_initialized_main_thread() {
         append_log_error("GTK editor requested off its UI thread");
         return false;
+    }
+    match swell::prepare() {
+        swell::Host::UnsupportedSwell => {
+            append_log_error(
+                "SWELL cannot initialize GTK safely. Use REAPER 7.82 or newer, or host Cosmo separately.",
+            );
+            return false;
+        }
+        swell::Host::Swell => append_log("SWELL initialized GTK for the Linux editor"),
+        swell::Host::Other => {}
     }
     if let Err(error) = gtk::init() {
         append_log_error(&format!("GTK initialization failed: {error}"));

@@ -99,10 +99,25 @@ jobs:
 
       - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
         run: |
+          mkdir -p "target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux" target/linux-test/CLAP
           for format in vst3 clap; do
             cargo build --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
-            python3 scripts/check-plugin-factory.py "$format" target/debug/libcosmo_pd101_plugin.so
+            binary=target/debug/libcosmo_pd101_plugin.so
+            python3 scripts/check-plugin-factory.py "$format" "$binary"
+            if [[ "$format" == vst3 ]]; then
+              dest="target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux/Cosmo PD-101.so"
+            else
+              dest="target/linux-test/CLAP/Cosmo PD-101.clap"
+            fi
+            strip --strip-debug -o "$dest" "$binary"
+            python3 scripts/check-plugin-factory.py "$format" "$dest"
           done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cosmo-linux-x64-test
+          path: target/linux-test
+          retention-days: 7
 
   unit-tests:
     name: Unit Tests
