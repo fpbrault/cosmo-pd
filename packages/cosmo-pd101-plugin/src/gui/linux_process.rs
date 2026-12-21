@@ -171,3 +171,55 @@ impl Drop for EditorProcess {
         let _ = self.child.wait();
     }
 }
+
+// Keep toolkit initialization and the dialog's event loop outside the DAW,
+// including when the editor itself isn't installed.
+fn launch_message(error: &io::Error) -> String {
+    let reason = match error.kind() {
+        io::ErrorKind::NotFound => "The cosmo-linux-editor program could not be found.",
+        io::ErrorKind::PermissionDenied => "Permission to run cosmo-linux-editor was denied.",
+        _ => "The cosmo-linux-editor program could not start.",
+    };
+    format!(
+        "{reason}\n\nClose your DAW and run install.sh from the complete Cosmo Linux package. If building from source, run bun run plugin:install in packages/cosmo-pd101-plugin.\n\nDetails: {error}"
+    )
+}
+
+pub(super) fn report_launch_error(error: &io::Error) -> Option<Child> {
+    let message = launch_message(error);
+    append_log_error(&format!("Cannot start Cosmo editor: {message}"));
+    let title = "Cosmo PD-101";
+    for (tool, args) in [
+        ("kdialog", vec!["--title", title, "--error", &message]),
+        (
+            "zenity",
+            vec![
+                "--error",
+                "--no-markup",
+                "--title",
+                title,
+                "--text",
+                &message,
+            ],
+        ),
+        ("xmessage", vec!["-center", "-title", title, &message]),
+        ("notify-send", vec![title, &message]),
+    ] {
+        if let Ok(child) = Command::new(tool).args(args).stdin(Stdio::null()).spawn() {
+            return Some(child);
+        }
+    }
+    eprintln!("{title}: {message}");
+    None
+}
+
+#[test]
+fn missing_helper_explains_both_install_paths() {
+    let message = launch_message(&io::ErrorKind::NotFound.into());
+    assert!(message.contains("cosmo-linux-editor"));
+    assert!(message.contains("install.sh"));
+    assert!(message.contains("bun run plugin:install"));
+    assert!(
+        !launch_message(&io::ErrorKind::PermissionDenied.into()).contains("could not be found")
+    );
+}

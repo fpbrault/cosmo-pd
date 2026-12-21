@@ -114,6 +114,8 @@ impl WebAssetSource {
 // ─── CzEditor ────────────────────────────────────────────────────────────────
 
 pub struct CzEditor {
+    #[cfg(target_os = "linux")]
+    error_dialog: Option<std::process::Child>,
     shared_state: Arc<PluginSharedState>,
     host_scale_factor: Arc<Mutex<f32>>,
     current_size: Arc<Mutex<(u32, u32)>>,
@@ -140,6 +142,11 @@ impl Drop for CzEditor {
 impl CzEditor {
     fn destroy_webview(&mut self) {
         append_log_debug("CzEditor::destroy_webview");
+        #[cfg(target_os = "linux")]
+        if let Some(mut dialog) = self.error_dialog.take() {
+            let _ = dialog.kill();
+            let _ = dialog.wait();
+        }
         if let Ok(mut container) = self.webview_state.lock() {
             container.webview = None;
         }
@@ -189,6 +196,8 @@ impl CzEditor {
             host_scale_factor: Arc::new(Mutex::new(1.0)),
             current_size: Arc::new(Mutex::new((DEFAULT_WIDTH, DEFAULT_HEIGHT))),
             webview_state: Arc::new(Mutex::new(WebViewContainer { webview: None })),
+            #[cfg(target_os = "linux")]
+            error_dialog: None,
             pending_parent_ns_view: None,
             params,
             last_midi_learn_version: u32::MAX,
@@ -338,7 +347,9 @@ impl CzEditor {
                     return true;
                 }
             }
-            Err(error) => append_log_error(&format!("Cannot start Cosmo editor: {error}")),
+            Err(error) => {
+                self.error_dialog = linux_process::report_launch_error(&error);
+            }
         }
         false
     }
