@@ -16,8 +16,8 @@ If the PR merged after timeout, verify the merged version and use an exact relea
 
 ## Gumroad
 
-Only stable releases publish installers. The upload token needs product read and edit access. Keep the existing GUMROAD_ACCESS_TOKEN and GUMROAD_PRODUCT_ID secrets. Use shared content for both platforms. Avoid editing the product during a release because Gumroad replaces entire collections.
+Only stable releases publish installers. The upload token needs product read and edit access. Keep the existing GUMROAD_ACCESS_TOKEN and GUMROAD_PRODUCT_ID secrets. Use shared content for all three platforms. Avoid editing the product during a release because Gumroad replaces entire collections.
 
-The job recognizes versioned Cosmo macOS PKGs and Windows EXEs. It retains unrelated files by ID, updates the existing embed nodes and verifies both links before deleting earlier installers. Missing links are added to the first page. A retry reuses files already attached for the version, so publish a new version for a changed binary.
+The job recognizes versioned Cosmo macOS PKGs, Windows EXEs and Linux x86_64 tar.gz archives. It retains unrelated files by ID, updates the existing embed nodes and verifies all three links before deleting earlier installers. Missing links are added to the first page. A retry reuses files already attached for the version, so publish a new version for a changed binary.
 
-Test against an unpublished product first. Use a separate test repository with the test product ID and test credentials, and verify both links from the product preview. Run the offline suite with `node --test scripts/gumroad-installers.test.mjs`.
+Test against an unpublished product first. Use a separate test repository with the test product ID and test credentials, and verify all three links from the product preview. Run the offline suite with `node --test scripts/gumroad-installers.test.mjs`.

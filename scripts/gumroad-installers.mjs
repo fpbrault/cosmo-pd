@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const platforms = ["macos", "windows"];
-const extensions = ["pkg", "exe"];
+const platforms = ["macos", "windows", "linux-x86_64"];
+const extensions = ["pkg", "exe", "tar.gz"];
 
 function check(ok, message) {
 	if (!ok) throw new Error(message);
@@ -23,17 +23,22 @@ function filename(file) {
 	return "";
 }
 
+function matchesType(file, index) {
+	const type = file.filetype?.toLowerCase();
+	return (
+		type === extensions[index] ||
+		(extensions[index] === "tar.gz" && type === "gz")
+	);
+}
+
 function installer(file) {
 	const match =
-		/^cosmo-pd101-plugin-(\d+\.\d+\.\d+)-(macos|windows)(?:\.(pkg|exe))?$/.exec(
+		/^cosmo-pd101-plugin-(\d+\.\d+\.\d+)-(macos|windows|linux-x86_64)(?:\.(pkg|exe|tar\.gz))?$/.exec(
 			filename(file),
 		);
 	if (!match) return null;
 	const index = platforms.indexOf(match[2]);
-	if (
-		(match[3] && match[3] !== extensions[index]) ||
-		file.filetype?.toLowerCase() !== extensions[index]
-	)
+	if ((match[3] && match[3] !== extensions[index]) || !matchesType(file, index))
 		return null;
 	return { index, version: match[1] };
 }
@@ -91,9 +96,9 @@ function verify(product, ids, expectedFiles) {
 export async function replaceInstallers(request, version, urls) {
 	check(
 		/^\d+\.\d+\.\d+$/.test(version) &&
-			urls.length === 2 &&
+			urls.length === platforms.length &&
 			urls.every((url) => url.startsWith("https://")),
-		"Expected two stable installer uploads",
+		"Expected three stable installer uploads",
 	);
 	async function read() {
 		const { product } = await request();
@@ -107,7 +112,7 @@ export async function replaceInstallers(request, version, urls) {
 		return product;
 	}
 	const before = await read();
-	const ids = [null, null];
+	const ids = platforms.map(() => null);
 	const obsolete = new Map();
 	const keep = [];
 	for (const file of before.files) {
@@ -169,7 +174,7 @@ export async function replaceInstallers(request, version, urls) {
 		const file = attached.files.find((item) => item.id === ids[mismatch]);
 		const reason = !file
 			? "mapped ID absent"
-			: file.filetype?.toLowerCase() !== extensions[mismatch]
+			: !matchesType(file, mismatch)
 				? "file type mismatch"
 				: !filename(file)
 					? "filename unavailable"
@@ -237,5 +242,5 @@ if (
 		process.env.RELEASE_VERSION,
 		readFileSync(0, "utf8").trim().split("\n"),
 	);
-	console.log("Verified macOS and Windows installer embeds");
+	console.log("Verified macOS, Windows and Linux installer embeds");
 }
