@@ -6,6 +6,11 @@ export type PresetLibrarySortState = {
 	direction: SortDirection;
 };
 
+export const DEFAULT_PRESET_SORT: PresetLibrarySortState = {
+	key: "star",
+	direction: "desc",
+};
+
 const compareNames = (left: PresetEntry, right: PresetEntry) =>
 	left.label.localeCompare(right.label, undefined, {
 		numeric: true,

@@ -9,7 +9,10 @@ import {
 	useState,
 } from "react";
 import type { PresetLibraryFilters } from "./presetLibraryFilters";
-import type { PresetLibrarySortState } from "./presetLibrarySort";
+import {
+	DEFAULT_PRESET_SORT,
+	type PresetLibrarySortState,
+} from "./presetLibrarySort";
 
 type PresetLibraryFiltersContextValue = PresetLibraryFilters & {
 	filterLabel: string;
@@ -34,10 +37,8 @@ export function PresetLibraryFiltersProvider({
 	const [authorFilter, setAuthorFilter] = useState<string | null>(null);
 	const [bankFilter, setBankFilter] = useState<string | null>(null);
 	const [tagFilters, setTagFilters] = useState<string[]>([]);
-	const [sortState, setSortState] = useState<PresetLibrarySortState>({
-		key: "star",
-		direction: "desc",
-	});
+	const [sortState, setSortState] =
+		useState<PresetLibrarySortState>(DEFAULT_PRESET_SORT);
 
 	const clearFilters = useCallback(() => {
 		setSearch("");
