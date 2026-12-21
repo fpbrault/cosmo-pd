@@ -160,7 +160,12 @@ function cmdRenameArtifacts(args) {
 	}
 
 	const candidates = readdirSync(distDir)
-		.filter((name) => name.endsWith(".pkg") || name.endsWith(".exe"))
+		.filter(
+			(name) =>
+				name.endsWith(".pkg") ||
+				name.endsWith(".exe") ||
+				name.endsWith("-linux-x86_64.tar.gz"),
+		)
 		.map((name) => path.join(distDir, name));
 
 	let renamedCount = 0;
@@ -180,7 +185,7 @@ function cmdRenameArtifacts(args) {
 
 	if (renamedCount === 0) {
 		throw new Error(
-			`No .pkg or .exe artifacts in ${distDir} contained version ${workspaceVersion}`,
+			`No installer artifacts in ${distDir} contained version ${workspaceVersion}`,
 		);
 	}
 }
