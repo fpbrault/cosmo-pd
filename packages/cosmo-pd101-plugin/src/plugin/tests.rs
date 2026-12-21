@@ -1076,7 +1076,6 @@ fn snapshot_into_publishes_prebuilt_session_state() {
         generation_after_publish
     );
 
-    plugin.startup_preset_resolved = true;
     let mut left = [0.0_f32; 64];
     let mut right = [0.0_f32; 64];
     let inputs: [&[f32]; 0] = [];
@@ -1260,6 +1259,33 @@ fn load_state_falls_back_to_old_format() {
             .active_preset_name_base,
         "Existing Name"
     );
+}
+
+#[test]
+fn first_reset_preserves_pre_activation_host_values() {
+    use truce_params::Params;
+
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let params = Arc::new(CzPluginParams::new());
+        let mut plugin = CzPlugin::new(Arc::clone(&params));
+        assert!(
+            plugin
+                .shared_state
+                .presets
+                .session
+                .load()
+                .loaded_preset_id
+                .is_some()
+        );
+
+        params.volume.set_value(0.375);
+        let before = params.collect_values();
+        plugin.reset(48_000.0, 64);
+
+        assert_eq!(params.collect_values(), before);
+        assert_eq!(plugin.shared_state.synth.synth_params.load().volume, 0.375);
+    });
 }
 
 #[test]
