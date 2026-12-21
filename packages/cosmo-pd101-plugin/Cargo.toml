@@ -14,7 +14,13 @@ name = "cosmo-pd101-standalone"
 path = "src/main.rs"
 required-features = ["standalone"]
 
+[[bin]]
+name = "cosmo-linux-editor"
+path = "src/linux_editor.rs"
+required-features = ["linux-editor"]
+
 [features]
+linux-editor = []
 default = ["clap", "vst3", "au"]
 clap = ["dep:truce-clap", "dep:clap-sys"]
 vst3 = ["dep:truce-vst3"]
