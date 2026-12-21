@@ -96,6 +96,10 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun --filter @cosmo/cosmo-pd101-plugin build:web
+          cargo build --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
+          export COSMO_TEST_EDITOR="$PWD/target/debug/cosmo-linux-editor"
+          test -x "$COSMO_TEST_EDITOR"
+          trap 'tail -30 /tmp/cosmo-plugin.log || true' ERR
           xvfb-run -a cargo test --locked -p cosmo-pd101-plugin --lib x11_editor_renders_and_reopens -- --ignored
 
       - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
@@ -103,6 +107,9 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "false"
         run: |
           mkdir -p "target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux" target/linux-test/CLAP
+          cargo build --release --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
+          cp target/release/cosmo-linux-editor target/linux-test/
+          cp scripts/install-linux-test.sh target/linux-test/install.sh
           for format in vst3 clap; do
             cargo build --release --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
             binary=target/release/libcosmo_pd101_plugin.so
@@ -114,6 +121,10 @@ jobs:
             fi
             strip --strip-debug -o "$dest" "$binary"
             python3 scripts/check-plugin-factory.py "$format" "$dest"
+            if readelf -d "$dest" | grep -E 'NEEDED.*lib(gtk|gdk-3|webkit2gtk)'; then
+              echo "The plugin must leave GTK and WebKit to the editor executable" >&2
+              exit 1
+            fi
           done
 
       - uses: actions/upload-artifact@v7
