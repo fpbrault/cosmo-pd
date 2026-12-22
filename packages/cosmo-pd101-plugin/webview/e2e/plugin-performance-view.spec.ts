@@ -113,7 +113,13 @@ test.describe("Simple workspace", () => {
 			envelopeEditor.getByText("Key Follow", { exact: true }),
 		).toBeVisible();
 		await expect(
-			envelopeEditor.getByText("Loop", { exact: true }),
+			envelopeEditor.getByRole("checkbox", { name: /Loop (on|off)/i }),
+		).toBeVisible();
+		await envelopeEditor
+			.getByRole("button", { name: "Copy envelope shape" })
+			.click();
+		await expect(
+			envelopeEditor.getByRole("button", { name: "Paste envelope shape" }),
 		).toBeVisible();
 		await page.getByText("Macros", { exact: true }).click();
 		await expect(envelopeEditor).toBeVisible();
