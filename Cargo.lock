@@ -3032,7 +3032,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 [[package]]
 name = "truce"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "truce-core",
  "truce-derive",
@@ -3045,7 +3045,7 @@ dependencies = [
 [[package]]
 name = "truce-au"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "cc",
  "crossbeam-queue",
@@ -3057,7 +3057,7 @@ dependencies = [
 [[package]]
 name = "truce-build"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3069,7 +3069,7 @@ dependencies = [
 [[package]]
 name = "truce-clap"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "clap-sys",
  "crossbeam-queue",
@@ -3081,7 +3081,7 @@ dependencies = [
 [[package]]
 name = "truce-core"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "crossbeam-queue",
  "crossbeam-utils",
@@ -3093,7 +3093,7 @@ dependencies = [
 [[package]]
 name = "truce-derive"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3107,7 +3107,7 @@ dependencies = [
 [[package]]
 name = "truce-driver"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "truce-core",
  "truce-params",
@@ -3116,7 +3116,7 @@ dependencies = [
 [[package]]
 name = "truce-gui-types"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "objc2",
  "truce-core",
@@ -3125,7 +3125,7 @@ dependencies = [
 [[package]]
 name = "truce-loader"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "crc32fast",
  "libloading 0.9.1",
@@ -3140,7 +3140,7 @@ dependencies = [
 [[package]]
 name = "truce-params"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "bitflags 2.13.2",
 ]
@@ -3148,7 +3148,7 @@ dependencies = [
 [[package]]
 name = "truce-plugin"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "truce-core",
  "truce-gui-types",
@@ -3158,12 +3158,12 @@ dependencies = [
 [[package]]
 name = "truce-shim-types"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 
 [[package]]
 name = "truce-standalone"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "baseview-truce",
  "cpal",
@@ -3184,7 +3184,7 @@ dependencies = [
 [[package]]
 name = "truce-test"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "png",
  "toml",
@@ -3199,12 +3199,12 @@ dependencies = [
 [[package]]
 name = "truce-utils"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 
 [[package]]
 name = "truce-vst3"
 version = "7.0.2"
-source = "git+https://github.com/fpbrault/truce.git?rev=dd9fac11a2cde8603222d167b7e54f1b8f6792f1#dd9fac11a2cde8603222d167b7e54f1b8f6792f1"
+source = "git+https://github.com/fpbrault/truce.git?rev=5b3227926f6ab1587048214bef04f447522fa5f6#5b3227926f6ab1587048214bef04f447522fa5f6"
 dependencies = [
  "cc",
  "crossbeam-queue",

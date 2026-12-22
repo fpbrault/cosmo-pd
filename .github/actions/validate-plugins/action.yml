@@ -40,11 +40,11 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cargo/bin/cargo-truce
-        key: cargo-truce-${{ runner.os }}-dd9fac11
+        key: cargo-truce-${{ runner.os }}-5b322792
 
     - name: Install cargo-truce
       if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
-      run: cargo install --locked --git https://github.com/fpbrault/truce.git --rev dd9fac11a2cde8603222d167b7e54f1b8f6792f1 cargo-truce
+      run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
       shell: bash
 
     - name: Install clap-validator

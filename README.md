@@ -34,7 +34,7 @@ bun install
 For native plugin builds, install the same Truce CLI revision as the workspace so local builds and CI use the same macOS bundle identifiers.
 
 ```bash
-cargo install --locked --git https://github.com/fpbrault/truce.git --rev dd9fac11a2cde8603222d167b7e54f1b8f6792f1 cargo-truce
+cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
 ```
 
 ## Commands
