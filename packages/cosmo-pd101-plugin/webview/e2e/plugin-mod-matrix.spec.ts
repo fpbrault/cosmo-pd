@@ -106,8 +106,8 @@ test.describe("Mod matrix plugin bridge", () => {
 		page,
 	}) => {
 		await expectAddRouteForDestination(page, {
-			controlName: /^dcw amt$/i,
-			dialogName: /modulation for dcw amt/i,
+			controlName: /^dcw$/i,
+			dialogName: /modulation for dcw/i,
 			expectedDestination: "line1DcwBase",
 		});
 	});

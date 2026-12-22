@@ -43,19 +43,17 @@ test.describe("UI to host outbound messages", () => {
 		expect(typeof paramSetMessage?.value).toBe("number");
 	});
 
-	test("dragging DCW Amt records a param:set message for l1_dcw_base", async ({
+	test("adjusting DCW records a param:set message for l1_dcw_base", async ({
 		page,
 	}) => {
-		const dcwAmtKnob = page
-			.getByRole("spinbutton", { name: /dcw amt/i })
-			.first();
-		await expect(dcwAmtKnob).toBeVisible();
+		const dcwKnob = page.getByRole("spinbutton", { name: /^dcw$/i }).first();
+		await expect(dcwKnob).toBeVisible();
 
-		await dcwAmtKnob.focus();
-		await dcwAmtKnob.press("ArrowUp");
+		await dcwKnob.focus();
+		await dcwKnob.press("ArrowUp");
 		const lcd = page.locator('header [role="status"]');
-		await expect(lcd).toContainText("DCW Amt");
-		await expect(lcd).toContainText("LINE 1");
+		await expect(lcd).toContainText("DCW");
+		await expect(lcd).toContainText(/line 1/i);
 
 		await waitForMessage(page, "param:set", "l1_dcw_base");
 	});
