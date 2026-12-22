@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	HoverInfoTrigger,
@@ -16,7 +16,7 @@ import AlgorithmMark from "./AlgorithmMark";
 type AlgoIconGridProps = {
 	value: PdAlgo | null;
 	onChange: (value: PdAlgo | null) => void;
-	size?: number;
+
 	disabled?: boolean;
 	color?: string;
 	variant?: "standard" | "compact";
@@ -30,7 +30,7 @@ type AlgoIconGridProps = {
 export default function AlgoIconGrid({
 	value,
 	onChange,
-	size = 80,
+
 	disabled = false,
 	color,
 	variant = "standard",
@@ -42,7 +42,7 @@ export default function AlgoIconGrid({
 }: AlgoIconGridProps) {
 	const { t } = useTranslation("synth");
 	const [popoverOpen, setPopoverOpen] = useState(false);
-	const rootRef = useRef<HTMLDivElement | null>(null);
+
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
 	const previousLabel = useAlgoUiText("previousAlgorithm");
 	const nextLabel = useAlgoUiText("nextAlgorithm");
@@ -77,16 +77,6 @@ export default function AlgoIconGrid({
 		onOpen?.();
 		setPopoverOpen((open) => !open);
 	};
-
-	useEffect(() => {
-		if (variant === "compact" || !popoverOpen) return;
-		const handlePointerDown = (event: PointerEvent) => {
-			if (rootRef.current?.contains(event.target as Node)) return;
-			setPopoverOpen(false);
-		};
-		document.addEventListener("pointerdown", handlePointerDown);
-		return () => document.removeEventListener("pointerdown", handlePointerDown);
-	}, [popoverOpen, variant]);
 
 	const tooltipText = currentAlgo
 		? behaviorPrefix
@@ -238,30 +228,9 @@ export default function AlgoIconGrid({
 
 	return (
 		<div
-			ref={rootRef}
-			className={`bg-base-100 relative w-30 ${disabled ? "pointer-events-none opacity-30" : ""}`}
+			className={`relative w-full ${disabled ? "pointer-events-none opacity-30" : ""}`}
 		>
-			<div className="border-cz-border bg-cz-surface grid grid-cols-[auto_auto] grid-rows-[1fr_1fr_auto] items-stretch border [grid-template-areas:'icon_up''icon_down''label_label'] @max-[780px]:grid-cols-[auto_1fr_auto] @max-[780px]:grid-rows-[auto] @max-[780px]:[grid-template-areas:'prev_label_next'] [@container_phase_(max-height:500px)]:grid-cols-[auto_1fr_auto] [@container_phase_(max-height:500px)]:grid-rows-[auto] [@container_phase_(max-height:500px)]:[grid-template-areas:'prev_label_next']">
-				<div className="flex items-center justify-center [grid-area:icon] @max-[780px]:hidden [@container_phase_(max-height:500px)]:hidden">
-					<HoverInfoTrigger message={tooltipText}>
-						{(hoverHandlers) => (
-							<button
-								type="button"
-								{...hoverHandlers}
-								onClick={togglePopover}
-								aria-label={algoButtonLabel}
-								className="text-cz-gold hover:bg-cz-inset flex items-center justify-center transition-colors focus:outline-none"
-								style={{ width: size, height: size - 8 }}
-							>
-								{currentAlgo ? (
-									<AlgorithmMark value={currentAlgo.value} />
-								) : (
-									<span className="font-mono text-2xl">—</span>
-								)}
-							</button>
-						)}
-					</HoverInfoTrigger>
-				</div>
+			<div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-stretch gap-1">
 				<button
 					type="button"
 					disabled={disabled}
@@ -270,11 +239,34 @@ export default function AlgoIconGrid({
 					title={previousTooltip}
 					data-hover-info={previousTooltip}
 					{...previousHoverHandlers}
-					className="border-cz-border hover:bg-cz-inset flex items-center justify-center border-b text-xs transition-colors [grid-area:up] focus:outline-none @max-[780px]:border-r @max-[780px]:px-1.5 @max-[780px]:[grid-area:prev] [@container_phase_(max-height:500px)]:border-r [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:prev]"
-					style={color ? { color } : undefined}
+					className="phase-step"
 				>
-					▲
+					◁
 				</button>
+				<HoverInfoTrigger message={tooltipText}>
+					{(hoverHandlers) => (
+						<button
+							type="button"
+							{...hoverHandlers}
+							disabled={disabled}
+							onClick={togglePopover}
+							aria-label={algoButtonLabel}
+							aria-expanded={popoverOpen}
+							aria-haspopup="dialog"
+							ref={triggerRef}
+							className="bg-cz-inset flex h-12 min-w-0 items-center justify-center gap-1 rounded-sm font-mono text-sm tracking-widest uppercase shadow-inner"
+						>
+							{currentAlgo && (
+								<span className="text-cz-gold size-12 shrink-0 @max-[750px]/phase:hidden">
+									<AlgorithmMark value={currentAlgo.value} />
+								</span>
+							)}
+							<span className="truncate" style={color ? { color } : undefined}>
+								{currentLabel}
+							</span>
+						</button>
+					)}
+				</HoverInfoTrigger>
 				<button
 					type="button"
 					disabled={disabled}
@@ -283,31 +275,20 @@ export default function AlgoIconGrid({
 					title={nextTooltip}
 					data-hover-info={nextTooltip}
 					{...nextHoverHandlers}
-					className="hover:bg-cz-inset flex items-center justify-center text-xs transition-colors [grid-area:down] focus:outline-none @max-[780px]:px-1.5 @max-[780px]:[grid-area:next] [@container_phase_(max-height:500px)]:px-1.5 [@container_phase_(max-height:500px)]:[grid-area:next]"
-					style={color ? { color } : undefined}
+					className="phase-step"
 				>
-					▼
+					▷
 				</button>
-				<HoverInfoTrigger message={tooltipText}>
-					{(hoverHandlers) => (
-						<button
-							type="button"
-							{...hoverHandlers}
-							onClick={togglePopover}
-							aria-label={algoButtonLabel}
-							className="bg-cz-inset hover:bg-cz-inset flex items-center justify-center px-1 py-1 font-mono text-xs tracking-widest uppercase transition-colors [grid-area:label] focus:outline-none"
-							style={color ? { color } : undefined}
-						>
-							{currentLabel}
-						</button>
-					)}
-				</HoverInfoTrigger>
 			</div>
-			<div
-				className={`border-cz-border bg-cz-surface absolute top-full left-1/2 z-20 mt-1 origin-top -translate-x-1/2 border p-1 transition-all duration-150 ease-out ${popoverOpen ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
+			<Popover
+				open={popoverOpen}
+				onClose={() => setPopoverOpen(false)}
+				triggerRef={triggerRef}
+				ariaLabel={popoverAriaLabel ?? algoButtonLabel}
+				placement="bottom"
 			>
 				{picker}
-			</div>
+			</Popover>
 		</div>
 	);
 }

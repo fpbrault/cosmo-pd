@@ -4,9 +4,11 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 } from "react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
+import { useBaseWaveLocks } from "@/components/editor/baseWaveLocks";
 import MiniKeyboardOverlay from "@/components/layout/MiniKeyboardOverlay";
 import SynthInfoBar from "@/components/layout/SynthInfoBar";
 import SynthSidebar from "@/components/layout/SynthSidebar";
@@ -88,7 +90,15 @@ const SynthRenderer = memo(function SynthRenderer({
 	const sendModWheel = miniKeyboard?.onModWheel ?? runtime.sendModWheel;
 	const sendPolyAftertouch =
 		miniKeyboard?.onPolyAftertouch ?? runtime.sendPolyAftertouch;
-	const { stepPreset, setNavigationEntryIds } = usePresetManager();
+	const { activePresetId, stepPreset, setNavigationEntryIds } =
+		usePresetManager();
+	const previousPresetId = useRef(activePresetId);
+	useLayoutEffect(() => {
+		if (previousPresetId.current !== activePresetId) {
+			previousPresetId.current = activePresetId;
+			useBaseWaveLocks.getState().clear();
+		}
+	}, [activePresetId]);
 
 	useAudioLevelMonitor(runtime.analyserNodeRef, onAudioLevelChange);
 

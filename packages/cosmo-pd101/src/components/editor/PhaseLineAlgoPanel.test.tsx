@@ -37,13 +37,16 @@ vi.mock("@/components/controls/SynthParamSlider", () => ({
 	default: ({
 		onChange,
 		modDestination,
+		showValueOnInteraction,
 	}: {
 		onChange: (value: number) => void;
 		modDestination?: string;
+		showValueOnInteraction?: boolean;
 	}) => (
 		<button
 			type="button"
 			aria-label="BlendSlider"
+			data-tooltip={String(showValueOnInteraction)}
 			data-mod-destination={modDestination}
 			onClick={() => onChange(0.3)}
 		>
@@ -140,10 +143,10 @@ describe("PhaseLineAlgoPanel", () => {
 		expect(screen.getByTestId("algo-b")).toBeDisabled();
 	});
 
-	it("enables algo B when blend is nonzero", () => {
+	it("shows the mix percentages without a floating tooltip", () => {
 		render(
 			<PhaseLineAlgoPanel
-				algo={createAlgo({ algoB: "saw" as PdAlgo, blend: 0.5 })}
+				algo={createAlgo({ algoB: "saw" as PdAlgo, blend: 0.345 })}
 				parameters={parameters}
 				lineIndex={1}
 				color="#fff"
@@ -151,5 +154,11 @@ describe("PhaseLineAlgoPanel", () => {
 		);
 
 		expect(screen.getByTestId("algo-b")).not.toBeDisabled();
+		expect(screen.getByText("A 65%")).toBeInTheDocument();
+		expect(screen.getByText("35% B")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "BlendSlider" })).toHaveAttribute(
+			"data-tooltip",
+			"false",
+		);
 	});
 });

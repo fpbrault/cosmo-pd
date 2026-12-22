@@ -26,6 +26,24 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Preset management", () => {
+	test("switching presets clears base wave locks", async ({ page }) => {
+		const lock = page.getByRole("button", {
+			name: "Lock Base Wave A on Line 1",
+		});
+		await lock.click();
+		await expect(lock).toHaveAttribute("aria-pressed", "true");
+		await page
+			.getByRole("button", { name: "Tri", exact: true })
+			.first()
+			.click();
+		await expect(lock).toHaveAttribute("aria-pressed", "true");
+
+		await page.getByRole("button", { name: /Choose preset/i }).click();
+		await page.getByRole("option", { name: /Factory Brass/ }).click();
+		await page.keyboard.press("Escape");
+		await expect(lock).toHaveAttribute("aria-pressed", "false");
+	});
+
 	test("loading a preset does not mark it dirty", async ({ page }) => {
 		const presetScreen = page.getByRole("button", {
 			name: /Choose preset\. Current preset:/i,

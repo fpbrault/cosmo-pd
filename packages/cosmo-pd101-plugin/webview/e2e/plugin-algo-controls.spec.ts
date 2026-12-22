@@ -206,7 +206,7 @@ test.describe("Algo controls plugin bridge", () => {
 		page,
 	}) => {
 		await page
-			.getByRole("button", { name: /wave\s*form/i })
+			.getByRole("button", { name: /^wave$/i })
 			.nth(1)
 			.click();
 		await setLineAlgoToBend(page, 2);

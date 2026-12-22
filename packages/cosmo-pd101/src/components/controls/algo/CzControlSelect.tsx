@@ -151,10 +151,6 @@ function CzControlSelectInner({
 	const options = control.options ?? [];
 	const activeOption = getActiveSelectOption(control);
 	const isPresetControl = control.id === "preset";
-	const isWaveformControl =
-		control.id === "waveform1" || control.id === "waveform2";
-	const useSingleLineLayout =
-		isPresetControl || control.id === "windowFunction";
 
 	if (variant === "compact") {
 		return (
@@ -242,22 +238,16 @@ function CzControlSelectInner({
 		);
 	}
 
-	const optionsClassName = useSingleLineLayout
-		? `flex w-full min-w-0 gap-0 ${isPresetControl ? "h-10" : "h-6"}`
-		: isWaveformControl
-			? "grid grid-cols-2 gap-0 @min-[900px]:grid-cols-4"
-			: "grid grid-cols-2 gap-0";
-
 	return (
-		<div className="space-y-1.5">
-			<div className="text-5xs text-cz-cream/85 flex items-end leading-tight tracking-[0.2em] uppercase">
+		<fieldset className="min-w-0">
+			<legend className="text-3xs text-cz-cream/85 mb-0.5 w-full text-left leading-tight font-semibold tracking-[0.15em] uppercase">
 				{label}
-			</div>
+			</legend>
 			<div
-				className={optionsClassName}
+				className="cz-wave-bank border-cz-light-blue grid auto-cols-fr grid-flow-col border-r-2"
 				data-testid={`cz-control-options-${control.id}`}
 			>
-				{options.map((option) => {
+				{options.map((option, index) => {
 					const optionLabel = getAlgoControlOptionLabel(
 						control.algo,
 						control.id,
@@ -286,46 +276,33 @@ function CzControlSelectInner({
 											return;
 										}
 
-										binding?.setNumber?.(
-											options.findIndex((o) => o.value === option.value),
-										);
+										binding?.setNumber?.(index);
 									}}
-									className={[
-										"relative flex items-center justify-center border-cz-light-blue border-t-0 border-r border-b border-l text-cz-gold transition-colors focus:outline-none",
-										activeOption?.value === option.value
-											? "border-cz-light-blue bg-cz-inset text-white shadow-sm"
-											: "border-cz-border bg-cz-surface hover:border-cz-light-blue hover:text-white",
-										useSingleLineLayout
-											? "min-w-0 flex-1 overflow-hidden px-0"
-											: "h-6 min-w-0 px-0",
-									].join(" ")}
+									aria-pressed={activeOption?.value === option.value}
+									className="border-cz-light-blue text-cz-gold bg-cz-surface aria-pressed:bg-cz-inset text-3xs flex min-w-0 touch-manipulation flex-col items-center justify-center border-b-2 border-l-2 leading-none font-semibold uppercase hover:text-white focus-visible:-outline-offset-2 aria-pressed:text-white"
 								>
-									{isPresetControl ? (
-										<span className="pointer-events-none absolute top-0.5 left-1/2 z-10 -translate-x-1/2 text-[0.45rem] leading-none text-current/85">
-											{options.findIndex((o) => o.value === option.value) + 1}
-										</span>
-									) : null}
-									<svg
-										viewBox="0 0 34 22"
-										className={
-											isPresetControl
-												? "mt-3.5 h-5 w-full max-w-9"
-												: "h-4 w-full max-w-9"
-										}
-										aria-hidden="true"
-									>
-										<WaveformOptionIcon
-											value={option.value}
-											isWindowFunction={control.id === "windowFunction"}
-										/>
-									</svg>
+									{isPresetControl ? <span>{index + 1}</span> : null}
+									{option.value === "off" ? (
+										optionLabel
+									) : (
+										<svg
+											viewBox="0 0 34 24"
+											className="min-h-0 w-full max-w-11 shrink [&>*]:stroke-[2.4] [&>path]:stroke-[2.1]"
+											aria-hidden="true"
+										>
+											<WaveformOptionIcon
+												value={option.value}
+												isWindowFunction={control.id === "windowFunction"}
+											/>
+										</svg>
+									)}
 								</Button>
 							)}
 						</HoverInfoTrigger>
 					);
 				})}
 			</div>
-		</div>
+		</fieldset>
 	);
 }
 

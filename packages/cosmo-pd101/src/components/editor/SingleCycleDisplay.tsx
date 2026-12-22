@@ -342,7 +342,7 @@ export const SynthSingleCycleDisplay = memo(function SynthSingleCycleDisplay({
 	}, [waveform, width, height, lineIndex, color, resizeTick]);
 
 	return (
-		<div className="bg-base-300/30 relative aspect-5/2 w-full overflow-hidden">
+		<div className="phase-scope relative min-h-0 w-full flex-1 overflow-hidden">
 			<canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 		</div>
 	);

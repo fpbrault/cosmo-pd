@@ -27,7 +27,8 @@ export function PhaseLineAlgoPanel({
 }: PhaseLineAlgoPanelProps) {
 	const { t } = useTranslation("synth");
 	const blendLabel = t("simpleMode.blend");
-	const { slotA, slotB } = usePhaseLineAlgorithms(algo);
+	const { slotA, slotB } = usePhaseLineAlgorithms(algo, lineIndex);
+	const mixB = Math.round(algo.blend * 100);
 
 	return (
 		<div
@@ -42,52 +43,51 @@ export function PhaseLineAlgoPanel({
 				color={color}
 			/>
 
-			<div className="flex min-h-0 flex-1 flex-col gap-4 [@container_phase_(max-height:620px)]:gap-2">
+			<div className="phase-center flex min-h-0 min-w-0 flex-col gap-1.5">
 				<Card
 					variant="subtle"
 					padding="none"
-					className="flex max-h-fit grow flex-col content-center overflow-hidden [@container_phase_(max-height:500px)]:hidden"
+					className="flex min-h-0 flex-1 flex-col overflow-hidden [@container_phase_(max-height:395px)]:hidden"
 				>
-					<div className="text-3xs text-cz-cream px-3 pt-2 pb-1 tracking-[0.24em] uppercase">
-						Single Cycle
+					<div className="phase-legend">
+						{t("editor.singleCycle")} ·{" "}
+						{t(lineIndex === 1 ? "editor.line1Short" : "editor.line2Short")}
 					</div>
 					<SynthSingleCycleDisplay lineIndex={lineIndex} color={color} />
 				</Card>
-				<PerLineParametersCard parameters={parameters} lineIndex={lineIndex} />
-
-				<div className="bg-cz-surface/50 mt-2 flex w-full grow flex-col items-center justify-center gap-1 overflow-hidden rounded-none px-4 py-2 [@container_phase_(max-height:620px)]:mt-0 [@container_phase_(max-height:620px)]:px-2 [@container_phase_(max-height:620px)]:py-1">
-					<div className="text-cz-cream/80 flex w-full max-w-60 items-center justify-between px-1 text-xs font-semibold tracking-[0.22em] uppercase">
-						<span>A</span>
+				<div className="bg-cz-surface/50 flex shrink-0 flex-col px-3 py-1.5">
+					<div className="text-cz-cream mb-1 flex justify-between font-mono text-xs font-semibold tracking-wider uppercase">
+						<span>
+							{t("editor.a")} {algo.algoB === null ? "—" : `${100 - mixB}%`}
+						</span>
 						<span>{blendLabel}</span>
-						<span>B</span>
+						<span>
+							{algo.algoB === null ? "—" : `${mixB}%`} {t("editor.b")}
+						</span>
 					</div>
-					<div className="flex w-full max-w-60">
-						<SynthParamSlider
-							paramKey={lineIndex === 2 ? "algoBlendB" : "algoBlendA"}
-							orientation="horizontal"
-							trackLength={240}
-							label={blendLabel}
-							labelPlacement="hidden"
-							modDestination={
-								lineIndex === 2 ? "line2AlgoBlend" : "line1AlgoBlend"
-							}
-							labelClassName="text-lg font-bold tracking-[0.3em] text-base-content/75"
-							value={algo.blend}
-							onChange={algo.setBlend}
-							disabled={algo.algoB === null}
-							color={color}
-							showTicks={false}
-							centerMarker
-							centerDetent
-							majorTickEvery={2}
-							trackThickness={40}
-							valueFormatter={formatAlgoBlendReadout}
-							className="w-full"
-						/>
-					</div>
+					<SynthParamSlider
+						paramKey={lineIndex === 2 ? "algoBlendB" : "algoBlendA"}
+						orientation="horizontal"
+						appearance="fader"
+						showValueOnInteraction={false}
+						label={blendLabel}
+						labelPlacement="hidden"
+						modDestination={
+							lineIndex === 2 ? "line2AlgoBlend" : "line1AlgoBlend"
+						}
+						value={algo.blend}
+						onChange={algo.setBlend}
+						disabled={algo.algoB === null}
+						color={color}
+						showTicks={false}
+						centerDetent
+						trackThickness={44}
+						valueFormatter={formatAlgoBlendReadout}
+						className="w-full"
+					/>
 				</div>
+				<PerLineParametersCard parameters={parameters} lineIndex={lineIndex} />
 			</div>
-
 			<PhaseLineAlgoSideSection
 				section="B"
 				algo={algo}

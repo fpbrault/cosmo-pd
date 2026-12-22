@@ -224,6 +224,7 @@ describe("algo controls (browser)", () => {
 		const onChange = vi.fn();
 		render(<AlgoIconGrid value="cz101" disabled={false} onChange={onChange} />);
 
+		fireEvent.click(screen.getByRole("button", { name: /click to change/i }));
 		fireEvent.click(screen.getByRole("button", { name: "Algo 2" }));
 		expect(onChange).toHaveBeenCalledWith({ id: 2 });
 	});

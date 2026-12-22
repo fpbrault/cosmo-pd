@@ -11,6 +11,7 @@ import type {
 } from "@/lib/synth/bindings/synth";
 import { ALGO_DEFINITIONS_V1 } from "@/lib/synth/bindings/synth";
 import type { PdAlgo } from "@/lib/synth/pdAlgorithms";
+import { useBaseWaveLocks } from "./baseWaveLocks";
 import type { AlgoSlotViewModel, PhaseLineAlgoModel } from "./phaseLineTypes";
 
 const ALGO_DEFINITIONS = ALGO_DEFINITIONS_V1 as AlgoDefinitionV1[];
@@ -48,6 +49,7 @@ export function assignAlgoControlSlots(
 
 export function usePhaseLineAlgorithms(
 	algo: PhaseLineAlgoModel,
+	lineIndex: 1 | 2,
 ): PhaseLineAlgorithms {
 	const algoBEnabled = algo.algoB !== null;
 
@@ -58,12 +60,15 @@ export function usePhaseLineAlgorithms(
 			const nextDefinition = ALGO_DEFINITIONS.find(
 				(entry) => entry.id === nextAlgo,
 			);
-			if (nextDefinition?.defaultBaseWaveform) {
+			if (
+				nextDefinition?.defaultBaseWaveform &&
+				!useBaseWaveLocks.getState().locked[`${lineIndex}A`]
+			) {
 				algo.setBaseWaveformA(nextDefinition.defaultBaseWaveform);
 			}
 			algo.setControlsA(buildDefaultAlgoControls(nextAlgo));
 		},
-		[algo],
+		[algo, lineIndex],
 	);
 
 	const handleAlgoChangeB = useCallback(
@@ -73,12 +78,15 @@ export function usePhaseLineAlgorithms(
 			const nextDefinition = ALGO_DEFINITIONS.find(
 				(entry) => entry.id === nextAlgo,
 			);
-			if (nextDefinition?.defaultBaseWaveform) {
+			if (
+				nextDefinition?.defaultBaseWaveform &&
+				!useBaseWaveLocks.getState().locked[`${lineIndex}B`]
+			) {
 				algo.setBaseWaveformB(nextDefinition.defaultBaseWaveform);
 			}
 			algo.setControlsB(buildDefaultAlgoControls(nextAlgo));
 		},
-		[algo],
+		[algo, lineIndex],
 	);
 
 	const activeAlgoDefinitionA = useMemo(

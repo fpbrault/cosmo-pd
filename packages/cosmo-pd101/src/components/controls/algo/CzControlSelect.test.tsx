@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import CzControlSelect from "./CzControlSelect";
@@ -35,7 +35,8 @@ vi.mock("@/lib/synth/i18nAlgo", () => ({
 }));
 
 describe("CzControlSelect", () => {
-	it("uses four-column options grid for stacked waveform controls", () => {
+	it("exposes the selected waveform and sends the tapped option index", () => {
+		const setNumber = vi.fn();
 		render(
 			<CzControlSelect
 				control={{
@@ -47,12 +48,17 @@ describe("CzControlSelect", () => {
 						{ value: "czSquare", label: "Square", set: [] },
 					],
 				}}
-				getActiveSelectOption={() => null}
+				binding={{ setNumber }}
+				getActiveSelectOption={(control) => control.options?.[0] ?? null}
 				applyOptionAssignments={() => {}}
 			/>,
 		);
 
-		const options = screen.getByTestId("cz-control-options-waveform1");
-		expect(options.className).toContain("@min-[900px]:grid-cols-4");
+		expect(screen.getByRole("group", { name: "Waveform" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { pressed: true })).toHaveAccessibleName(
+			"czSaw",
+		);
+		fireEvent.click(screen.getByRole("button", { pressed: false }));
+		expect(setNumber).toHaveBeenCalledWith(1);
 	});
 });

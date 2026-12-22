@@ -56,7 +56,7 @@ export default function PhaseLinesSection({
 	}> = [
 		{
 			line: 1,
-			label: t("editor.line1Short"),
+			label: t("editor.line1"),
 			color: "blue",
 			tabs: [
 				{
@@ -73,7 +73,7 @@ export default function PhaseLinesSection({
 		},
 		{
 			line: 2,
-			label: t("editor.line2Short"),
+			label: t("editor.line2"),
 			color: "red",
 			tabs: [
 				{
@@ -97,14 +97,14 @@ export default function PhaseLinesSection({
 			</div>
 			<div className="bg-cz-panel flex min-h-0 min-w-0 flex-1 overflow-hidden p-2 [@container_phase_(max-height:620px)]:p-1">
 				<div className="flex min-h-0 min-w-0 flex-1 items-stretch gap-2 [@container_phase_(max-height:620px)]:gap-1">
-					<div className="flex w-16 shrink-0 flex-col justify-evenly gap-5 self-stretch [@container_phase_(max-height:620px)]:w-14 [@container_phase_(max-height:620px)]:gap-2">
+					<div className="flex w-16 shrink-0 flex-col justify-evenly gap-5 self-stretch [@container_phase_(max-height:620px)]:w-16 [@container_phase_(max-height:620px)]:gap-2">
 						{leftTabGroups.map((group) => {
 							return (
 								<div
 									key={group.line}
 									className="bg-cz-inset/80 flex h-full flex-col justify-center gap-4 rounded-lg p-1.5 py-3 @min-[780px]:pb-10 [@container_phase_(max-height:620px)]:gap-2 [@container_phase_(max-height:620px)]:py-1 [@container_phase_(max-height:620px)]:pb-1"
 								>
-									<div className="text-cz-cream text-center text-[0.6rem] font-bold tracking-[0.12em]">
+									<div className="text-cz-cream text-center text-[0.6rem] font-bold tracking-[0.12em] uppercase">
 										{group.label}
 									</div>
 									{group.tabs.map((tab) => (

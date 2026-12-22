@@ -51,6 +51,7 @@ interface SynthParamSliderProps {
 	className?: string;
 	trackLength?: number;
 	trackThickness?: number;
+	appearance?: "standard" | "fader";
 	showTicks?: boolean;
 	majorTickEvery?: number;
 	showLabels?: boolean;
@@ -104,6 +105,7 @@ function SynthParamSliderInner({
 	className = "",
 	trackLength,
 	trackThickness,
+	appearance = "standard",
 	showTicks = true,
 	majorTickEvery = 3,
 	showLabels = false,
@@ -170,10 +172,13 @@ function SynthParamSliderInner({
 
 	const length = trackLength ?? (orientation === "vertical" ? 126 : 300);
 	const thickness = trackThickness ?? (orientation === "vertical" ? 22 : 18);
+	const fader = appearance === "fader" && orientation === "horizontal";
 	const capSize =
 		orientation === "vertical"
 			? { w: 20, h: thickness }
-			: { w: 18, h: thickness };
+			: fader
+				? { w: 52, h: 28 }
+				: { w: 18, h: thickness };
 	const range = state.controlMax - state.controlMin;
 	const safeRange = Math.max(range, 1e-6);
 	const normalized = clamp(
@@ -446,6 +451,9 @@ function SynthParamSliderInner({
 			<div
 				ref={rootRef}
 				role="slider"
+				aria-orientation={orientation}
+				aria-disabled={disabled}
+				data-fader={fader || undefined}
 				tabIndex={disabled ? -1 : 0}
 				aria-label={resolvedLabel}
 				aria-valuemin={state.controlMin}
@@ -481,7 +489,7 @@ function SynthParamSliderInner({
 
 				<div
 					aria-hidden="true"
-					className="absolute rounded-sm"
+					className={fader ? "hidden" : "absolute rounded-sm"}
 					style={(() => {
 						if (orientation === "vertical") {
 							if (isBipolarVisual) {
@@ -531,7 +539,11 @@ function SynthParamSliderInner({
 
 				<div
 					aria-hidden="true"
-					className="border-cz-border/70 bg-cz-gold absolute rounded-sm border shadow-md"
+					className={
+						fader
+							? "cz-fader-cap absolute"
+							: "border-cz-border/70 bg-cz-gold absolute rounded-sm border shadow-md"
+					}
 					style={
 						orientation === "vertical"
 							? {
@@ -545,7 +557,9 @@ function SynthParamSliderInner({
 									width: capSize.w,
 									height: capSize.h,
 									top: "50%",
-									left: `calc(${fillPercent}% - ${capSize.w / 2}px)`,
+									left: fader
+										? `calc((100% - ${capSize.w}px) * ${normalized})`
+										: `calc(${fillPercent}% - ${capSize.w / 2}px)`,
 									transform: "translateY(-50%)",
 								}
 					}
