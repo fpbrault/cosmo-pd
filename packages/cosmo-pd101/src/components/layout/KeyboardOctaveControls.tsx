@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
-import CzButton from "@/components/primitives/CzButton";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 
 interface StepperProps {
-	label: "Range" | "Octaves";
+	label: "range" | "octaves";
 	value: number;
 	min: number;
 	max: number;
@@ -12,39 +12,43 @@ interface StepperProps {
 }
 
 function Stepper({ label, value, min, max, onChange }: StepperProps) {
-	const range = label === "Range";
+	const { t } = useTranslation("synth");
+	const range = label === "range";
+	const name = t(range ? "editor.range" : "editor.octaves");
 	return (
-		<div className="flex flex-col items-center gap-2">
-			<span className="text-cz-cream-dim text-[0.625rem] leading-none font-semibold uppercase">
-				{range ? "Range" : "Count"}
+		<div className="flex flex-col items-center gap-0.5">
+			<span className="text-cz-cream-dim text-3xs font-semibold tracking-widest uppercase">
+				{range ? t("editor.shift") : name}
 			</span>
-			<CzButton
-				compact
-				ariaLabel={`Increase ${label}`}
-				disabled={value >= max}
-				onClick={() => onChange(value + 1)}
-			>
-				{range ? "▲" : "+"}
-			</CzButton>
-			<output
-				aria-label={label}
-				className="text-cz-gold w-8 rounded-sm bg-black/60 text-center font-mono leading-6 font-semibold shadow-inner"
-			>
-				{range && value > 0 ? `+${value}` : value}
-			</output>
-			<CzButton
-				compact
-				ariaLabel={`Decrease ${label}`}
-				disabled={value <= min}
-				onClick={() => onChange(value - 1)}
-			>
-				{range ? "▼" : "−"}
-			</CzButton>
+			<div className="bg-cz-inset grid grid-cols-3 items-center rounded">
+				<Button
+					className="octave-step"
+					aria-label={t("editor.decrease", { label: name })}
+					disabled={value <= min}
+					onClick={() => onChange(value - 1)}
+				>
+					{range ? "◀" : "−"}
+				</Button>
+				<output
+					aria-label={name}
+					className="text-cz-gold text-center font-mono text-lg font-semibold"
+				>
+					{range && value > 0 ? `+${value}` : value}
+				</output>
+				<Button
+					className="octave-step"
+					aria-label={t("editor.increase", { label: name })}
+					disabled={value >= max}
+					onClick={() => onChange(value + 1)}
+				>
+					{range ? "▶" : "+"}
+				</Button>
+			</div>
 		</div>
 	);
 }
-
 export default function KeyboardOctaveControls() {
+	const { t } = useTranslation("synth");
 	const [expanded, setExpanded] = useState(false);
 	const octaves = useSynthUiStore((s) => s.keyboardOctaves);
 	const range = useSynthUiStore((s) => s.keyboardRange);
@@ -54,9 +58,9 @@ export default function KeyboardOctaveControls() {
 		<div className="border-cz-border/70 flex shrink-0 border-r bg-white/[0.025]">
 			<Button
 				aria-expanded={expanded}
-				aria-label="Octave controls"
+				aria-label={t("editor.octaveControls")}
 				onClick={() => setExpanded(!expanded)}
-				className="border-cz-border/60 text-cz-cream-dim hover:text-cz-gold flex w-6 cursor-pointer flex-col items-center justify-center gap-2 border-r bg-white/5 focus-visible:-outline-offset-2"
+				className="border-cz-border/60 text-cz-cream-dim hover:text-cz-gold flex w-10 cursor-pointer flex-col items-center justify-center gap-2 border-r bg-white/5 focus-visible:-outline-offset-2"
 			>
 				<svg
 					aria-hidden="true"
@@ -70,25 +74,28 @@ export default function KeyboardOctaveControls() {
 					<path d={expanded ? "M8 2L4 6l4 4" : "M4 2l4 4-4 4"} />
 				</svg>
 				<span className="rotate-180 text-[0.625rem] font-semibold tracking-widest uppercase [writing-mode:vertical-rl]">
-					Octaves
+					{t("editor.octaves")}
 				</span>
 			</Button>
 			{expanded && (
-				<div className="flex items-center gap-2 px-1.5">
+				<div className="flex flex-col justify-evenly overflow-y-auto px-2">
 					<Stepper
-						label="Range"
+						label="range"
 						value={range}
 						min={-2}
 						max={2}
 						onChange={setRange}
 					/>
 					<Stepper
-						label="Octaves"
+						label="octaves"
 						value={octaves}
 						min={1}
 						max={5}
 						onChange={setOctaves}
 					/>
+					<span className="text-cz-cream text-center font-mono text-xs tracking-wider">
+						C{2 + range} – B{1 + range + octaves}
+					</span>
 				</div>
 			)}
 		</div>

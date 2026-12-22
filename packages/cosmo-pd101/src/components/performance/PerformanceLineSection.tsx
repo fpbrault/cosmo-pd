@@ -33,7 +33,7 @@ export default memo(function PerformanceLineSection({
 	embedded?: boolean;
 }) {
 	const { t } = useTranslation("synth");
-	const algorithms = usePhaseLineAlgorithms(line.algo);
+	const algorithms = usePhaseLineAlgorithms(line.algo, line.meta.lineIndex);
 	const lineIndex = line.meta.lineIndex;
 	const lineColor = line.meta.color;
 	const blendParam = lineIndex === 1 ? "algoBlendA" : "algoBlendB";

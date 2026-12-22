@@ -19,6 +19,8 @@ describe("AlgoIconGrid", () => {
 		const onChange = vi.fn();
 		render(<AlgoIconGrid value="cz101" onChange={onChange} />);
 
+		expect(screen.queryByTestId("algorithm-picker-grid")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /click to change/i }));
 		const second = screen.getByRole("button", { name: "Algo 2" });
 		expect(second).toHaveClass("size-16");
 		expect(second).toHaveAttribute("data-hover-info", "Algorithm 2: behavior");
@@ -30,7 +32,7 @@ describe("AlgoIconGrid", () => {
 		const onChange = vi.fn();
 		render(<AlgoIconGrid value="cz101" onChange={onChange} disabled />);
 
-		const first = screen.getByRole("button", { name: "Algo 1" });
+		const first = screen.getByRole("button", { name: /click to change/i });
 		expect(first).toBeDisabled();
 		fireEvent.click(first);
 		expect(onChange).not.toHaveBeenCalled();

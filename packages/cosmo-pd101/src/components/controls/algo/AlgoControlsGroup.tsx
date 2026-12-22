@@ -142,7 +142,7 @@ function AlgoControlsGroupInner({
 			{controls.length > 0 ? (
 				isCzAlgo ? (
 					<div
-						className="space-y-3 [@container_phase_(max-height:620px)]:space-y-1"
+						className="[container-type:size] grid min-h-0 flex-1 [scrollbar-width:thin] auto-rows-max content-evenly gap-1 overflow-y-auto"
 						data-testid="algo-controls-cz-layout"
 					>
 						{czStructuredControls?.preset ? (
@@ -152,19 +152,15 @@ function AlgoControlsGroupInner({
 						(czStructuredControls.waveform1 ||
 							czStructuredControls.waveform2) ? (
 							<div
-								className="grid grid-cols-1 items-start gap-6 [@container_phase_(max-height:600px)]:grid-cols-2 [@container_phase_(max-height:620px)]:gap-2"
+								className="contents"
 								data-testid="algo-controls-cz-waveforms"
 							>
 								{czStructuredControls.waveform1 ? (
 									<div>{renderControl(czStructuredControls.waveform1)}</div>
-								) : (
-									<div />
-								)}
+								) : null}
 								{czStructuredControls.waveform2 ? (
 									<div>{renderControl(czStructuredControls.waveform2)}</div>
-								) : (
-									<div />
-								)}
+								) : null}
 							</div>
 						) : null}
 						{czStructuredControls?.windowFunction ? (
@@ -173,7 +169,7 @@ function AlgoControlsGroupInner({
 						{czStructuredControls &&
 						czStructuredControls.remainingControls.length > 0 ? (
 							<div
-								className="grid grid-cols-2 justify-center gap-2"
+								className="phase-knobs grid min-h-0 flex-1 grid-cols-2 place-items-center gap-2"
 								data-testid="algo-controls-cz-remaining"
 							>
 								{czStructuredControls.remainingControls.map((control) =>
@@ -184,7 +180,7 @@ function AlgoControlsGroupInner({
 					</div>
 				) : (
 					<div
-						className="grid grid-cols-2 justify-center gap-2"
+						className="phase-knobs grid min-h-0 flex-1 grid-cols-2 place-items-center gap-2"
 						data-testid="algo-controls-default-grid"
 					>
 						{controls.map((control) => renderControl(control))}

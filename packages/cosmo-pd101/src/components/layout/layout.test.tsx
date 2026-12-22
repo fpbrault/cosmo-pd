@@ -68,6 +68,12 @@ describe("Layout Components Smoke Tests", () => {
 			fireEvent.click(tab);
 			expect(screen.getByLabelText("Range")).toHaveTextContent("0");
 			expect(screen.getByLabelText("Octaves")).toHaveTextContent("2");
+			expect(screen.getByText("C2 – B3")).toBeInTheDocument();
+			fireEvent.click(screen.getByRole("button", { name: "Increase Range" }));
+			fireEvent.click(screen.getByRole("button", { name: "Decrease Octaves" }));
+			expect(screen.getByText("C3 – B3")).toBeInTheDocument();
+			fireEvent.click(screen.getByRole("button", { name: "Decrease Range" }));
+			fireEvent.click(screen.getByRole("button", { name: "Increase Octaves" }));
 		});
 	});
 

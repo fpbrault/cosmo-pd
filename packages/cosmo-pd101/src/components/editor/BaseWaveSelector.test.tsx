@@ -12,12 +12,17 @@ describe("BaseWaveSelector", () => {
 		render(
 			<BaseWaveSelector
 				title="Wave"
+				waveSlot="1A"
 				value="sine"
 				onChange={onChange}
 				disabled={false}
 			/>,
 		);
+		const lock = screen.getByRole("button", { name: /Lock Wave/i });
+		fireEvent.click(lock);
+		expect(lock).toHaveAttribute("aria-pressed", "true");
 		fireEvent.click(screen.getByRole("button", { name: /saw/i }));
+		fireEvent.click(lock);
 		expect(onChange).toHaveBeenCalledWith("saw");
 	});
 });

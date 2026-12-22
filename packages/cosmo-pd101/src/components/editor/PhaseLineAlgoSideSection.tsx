@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { LineIndex } from "@/components/controls/algo/algoControlTypes";
 import { useLcd } from "@/components/lcd/LcdFeedback";
 import AlgoSectionCard from "./AlgoSectionCard";
@@ -20,6 +21,7 @@ export function PhaseLineAlgoSideSection({
 	color,
 }: PhaseLineAlgoSideSectionProps) {
 	const lcd = useLcd();
+	const { t } = useTranslation("synth");
 	const baseWaveValue =
 		section === "A" ? algo.baseWaveformA : algo.baseWaveformB;
 	const onBaseWaveChange =
@@ -31,12 +33,13 @@ export function PhaseLineAlgoSideSection({
 				className="bg-cz-inset text-3xs mb-1 px-1.5 py-0.5 font-semibold tracking-[0.24em] uppercase"
 				style={{ color }}
 			>
-				Algo {section}
+				{t(`editor.algo${section}`)}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-2 [@container_phase_(max-height:620px)]:gap-1">
 				<AlgoSectionCard slot={slot} lineIndex={lineIndex} color={color} />
 				<BaseWaveSelector
-					title={`Base Wave ${section}`}
+					title={t(`editor.baseWave${section}`)}
+					waveSlot={`${lineIndex}${section}`}
 					value={baseWaveValue}
 					onChange={(next) => {
 						lcd?.show({
