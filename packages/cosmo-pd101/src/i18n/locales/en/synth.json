@@ -1024,7 +1024,7 @@
 		"waveForm": "WAVE",
 		"lock": "Lock",
 		"baseWaveLock": "Lock {{wave}} on {{line}}",
-		"baseWaveLockHelp": "Keep this base wave when switching algorithms. Loading a preset still restores its saved wave.",
+		"baseWaveLockHelp": "Keep this base wave when switching algorithms. Switching to a different preset clears all base wave locks.",
 		"level": "Level",
 		"octaveControls": "Octave controls",
 		"range": "Range",
