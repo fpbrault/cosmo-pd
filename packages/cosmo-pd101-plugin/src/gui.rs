@@ -10,7 +10,7 @@
 
 #[cfg(target_os = "macos")]
 use dispatch2::run_on_main;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
@@ -25,7 +25,7 @@ use arc_swap::ArcSwap;
 use include_dir::{Dir, include_dir};
 use truce_core::PluginContext;
 use truce_core::editor::{Editor, RawWindowHandle};
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use wry::WebViewBuilder;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use wry::WebViewBuilderExtDarwin;
@@ -85,10 +85,15 @@ fn webview_data_store_identifier(seed: &str) -> [u8; 16] {
 // ─── WebViewContainer ────────────────────────────────────────────────────────
 
 struct WebViewContainer {
+    #[cfg(not(target_os = "linux"))]
     webview: Option<wry::WebView>,
+    #[cfg(target_os = "linux")]
+    webview: Option<linux_process::EditorProcess>,
 }
 
+#[cfg(not(target_os = "linux"))]
 unsafe impl Send for WebViewContainer {}
+#[cfg(not(target_os = "linux"))]
 unsafe impl Sync for WebViewContainer {}
 
 #[derive(Clone, Debug)]
@@ -109,6 +114,8 @@ impl WebAssetSource {
 // ─── CzEditor ────────────────────────────────────────────────────────────────
 
 pub struct CzEditor {
+    #[cfg(target_os = "linux")]
+    error_dialog: Option<std::process::Child>,
     shared_state: Arc<PluginSharedState>,
     host_scale_factor: Arc<Mutex<f32>>,
     current_size: Arc<Mutex<(u32, u32)>>,
@@ -135,6 +142,11 @@ impl Drop for CzEditor {
 impl CzEditor {
     fn destroy_webview(&mut self) {
         append_log_debug("CzEditor::destroy_webview");
+        #[cfg(target_os = "linux")]
+        if let Some(mut dialog) = self.error_dialog.take() {
+            let _ = dialog.kill();
+            let _ = dialog.wait();
+        }
         if let Ok(mut container) = self.webview_state.lock() {
             container.webview = None;
         }
@@ -184,6 +196,8 @@ impl CzEditor {
             host_scale_factor: Arc::new(Mutex::new(1.0)),
             current_size: Arc::new(Mutex::new((DEFAULT_WIDTH, DEFAULT_HEIGHT))),
             webview_state: Arc::new(Mutex::new(WebViewContainer { webview: None })),
+            #[cfg(target_os = "linux")]
+            error_dialog: None,
             pending_parent_ns_view: None,
             params,
             last_midi_learn_version: u32::MAX,
@@ -197,7 +211,7 @@ impl CzEditor {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
     fn has_live_webview(&self) -> bool {
         self.webview_state
             .lock()
@@ -318,15 +332,37 @@ impl CzEditor {
         append_log_debug("installed Cosmo AUv2 resize handle");
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(target_os = "linux")]
+    fn launch_child(&mut self, parent: u64) -> bool {
+        self.destroy_webview();
+        match linux_process::EditorProcess::open(
+            parent,
+            self.size(),
+            self.shared_state.clone(),
+            self.params.clone(),
+        ) {
+            Ok(child) => {
+                if let Ok(mut container) = self.webview_state.lock() {
+                    container.webview = Some(child);
+                    return true;
+                }
+            }
+            Err(error) => {
+                self.error_dialog = linux_process::report_launch_error(&error);
+            }
+        }
+        false
+    }
+
+    #[cfg(any(target_os = "ios", windows))]
     fn try_create_webview(&mut self, ui_view: *mut std::ffi::c_void) -> bool {
         let Some(asset_source) = plugin_asset_source() else {
             append_log_warn(
-                "CzEditor::try_create_webview: web assets unavailable; skipping UIKit WebView creation",
+                "CzEditor::try_create_webview: web assets unavailable; skipping child WebView creation",
             );
             return false;
         };
-        append_log_debug(&format!("iOS web assets: {}", asset_source.describe()));
+        append_log_debug(&format!("child web assets: {}", asset_source.describe()));
 
         let shared_state = self.shared_state.clone();
         let params = self.params.clone();
@@ -337,13 +373,14 @@ impl CzEditor {
             .map(|size| *size)
             .unwrap_or((DEFAULT_WIDTH, DEFAULT_HEIGHT));
 
-        let webview = build_webview_from_ui_view(
+        let webview = build_webview_from_parent_view(
             ui_view,
             asset_source,
             shared_state,
             params,
             webview_state_for_ipc,
             initial_size,
+            "plugin",
         );
 
         if let Ok(mut container) = self.webview_state.lock() {
@@ -462,12 +499,12 @@ impl Editor for CzEditor {
             });
         }
 
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", windows, target_os = "linux"))]
         {
             apply_webview_size(&self.webview_state, width, height)
         }
 
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", windows, target_os = "linux")))]
         true
     }
 
@@ -488,7 +525,7 @@ impl Editor for CzEditor {
     fn open(&mut self, parent: RawWindowHandle, _context: PluginContext) {
         append_log(&format!("CzEditor::open parent={parent:?}"));
 
-        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios", windows, target_os = "linux")))]
         {
             let _ = &parent;
             append_log_debug("CzEditor::open: unsupported platform build; no-op");
@@ -513,16 +550,45 @@ impl Editor for CzEditor {
             let _ = self.try_create_webview(ns_view);
         }
 
-        #[cfg(target_os = "ios")]
+        #[cfg(target_os = "linux")]
+        match parent {
+            RawWindowHandle::X11(id) if id != 0 => {
+                self.launch_child(id);
+            }
+            _ => append_log_error("Linux editor requires a valid X11 parent"),
+        }
+
+        #[cfg(any(target_os = "ios", windows))]
         {
             let ui_view = match parent {
+                #[cfg(target_os = "ios")]
                 RawWindowHandle::UiKit(ptr) => ptr,
+                #[cfg(windows)]
+                RawWindowHandle::Win32(ptr) if !ptr.is_null() => ptr,
                 _ => {
-                    append_log_warn("CzEditor::open: unsupported iOS window handle");
+                    append_log_warn("CzEditor::open: unsupported child window handle");
                     return;
                 }
             };
-            let _ = self.try_create_webview(ui_view);
+            #[cfg(windows)]
+            match wry::webview_version() {
+                Ok(version) => append_log(&format!("WebView2 runtime {version}")),
+                Err(error) => {
+                    append_log_error(&format!("WebView2 unavailable: {error}"));
+                    report_editor_error(
+                        ui_view,
+                        "Install Microsoft Edge WebView2 Runtime (Evergreen) from https://developer.microsoft.com/microsoft-edge/webview2/ and restart the host.",
+                    );
+                    return;
+                }
+            }
+            if !self.try_create_webview(ui_view) {
+                #[cfg(windows)]
+                report_editor_error(
+                    ui_view,
+                    "The editor could not start. See %TEMP%\\cosmo-plugin.log for details.",
+                );
+            }
         }
     }
 
@@ -723,6 +789,9 @@ fn apply_webview_size(
         }
     }
 
+    #[cfg(target_os = "linux")]
+    let resize_result = wv.resize(width, height);
+    #[cfg(not(target_os = "linux"))]
     let resize_result = wv.set_bounds(wry::Rect {
         position: wry::dpi::LogicalPosition::new(0, 0).into(),
         size: wry::dpi::LogicalSize::new(width, height).into(),
@@ -1533,8 +1602,62 @@ fn is_standalone_mode() -> bool {
 
 // ─── WebView builder ─────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 struct NativeViewWrapper(pub *mut std::ffi::c_void);
+
+#[cfg(windows)]
+fn report_editor_error(parent: *mut std::ffi::c_void, message: &str) {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn MessageBoxW(
+            parent: *mut std::ffi::c_void,
+            text: *const u16,
+            title: *const u16,
+            flags: u32,
+        ) -> i32;
+    }
+    let title: Vec<_> = "Cosmo PD-101\0".encode_utf16().collect();
+    let text: Vec<_> = message.encode_utf16().chain([0]).collect();
+    // The host keeps the parent alive during open. Both buffers are NUL terminated.
+    unsafe {
+        MessageBoxW(parent, text.as_ptr(), title.as_ptr(), 0x10);
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "linux-editor"))]
+mod linux_child;
+#[cfg(target_os = "linux")]
+mod linux_process;
+#[cfg(target_os = "linux")]
+mod wire;
+#[cfg(all(target_os = "linux", feature = "linux-editor"))]
+pub use linux_child::run_linux_editor;
+
+#[cfg(target_os = "linux")]
+impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
+    fn window_handle(
+        &self,
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        use raw_window_handle::{RawWindowHandle, WindowHandle, XlibWindowHandle};
+        let handle = XlibWindowHandle::new(self.0 as libc::c_ulong);
+        // The XID belongs to the host until the editor is detached.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Xlib(handle)) })
+    }
+}
+
+#[cfg(windows)]
+impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
+    fn window_handle(
+        &self,
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        use raw_window_handle::{HandleError, RawWindowHandle, Win32WindowHandle, WindowHandle};
+        let hwnd = std::num::NonZeroIsize::new(self.0 as isize).ok_or(HandleError::Unavailable)?;
+        // The host owns the HWND for the lifetime of the attached editor.
+        Ok(unsafe {
+            WindowHandle::borrow_raw(RawWindowHandle::Win32(Win32WindowHandle::new(hwnd)))
+        })
+    }
+}
 
 #[cfg(target_os = "macos")]
 impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
@@ -1593,14 +1716,44 @@ unsafe impl Send for NativeViewWrapper {}
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 unsafe impl Sync for NativeViewWrapper {}
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-fn create_webview_builder(
+fn ipc_response_script(ipc_context: &IpcContext, body: &[u8]) -> Option<String> {
+    let msg = serde_json::from_slice::<serde_json::Value>(body).ok()?;
+    let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
+    let method_name = msg
+        .get("method")
+        .and_then(|m| m.as_str())
+        .unwrap_or("")
+        .to_string();
+
+    let result = serde_json::from_value::<PluginIpcEnvelope>(msg)
+        .map_err(|error| format!("invalid IPC envelope: {error}"))
+        .and_then(|envelope| ipc_context.invoke_envelope(&envelope))
+        .and_then(|response| response.into_result().map_err(|error| error.to_string()));
+
+    if let Err(error) = &result {
+        append_log_warn(&format!("ipc error method={method_name}: {error}"));
+    }
+
+    let response = match result {
+        Ok(val) => serde_json::json!({ "id": id, "result": val }),
+        Err(e) => serde_json::json!({ "id": id, "error": e }),
+    };
+
+    Some(format!(
+        "window.__czIpcResponse && window.__czIpcResponse({})",
+        response
+    ))
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios", windows))]
+fn create_webview_builder<'a>(
+    builder: WebViewBuilder<'a>,
     asset_source: WebAssetSource,
     shared_state: Arc<PluginSharedState>,
     params: Arc<CzPluginParams>,
     webview_state: Arc<Mutex<WebViewContainer>>,
     initial_size: (u32, u32),
-) -> WebViewBuilder<'static> {
+) -> WebViewBuilder<'a> {
     use wry::dpi;
 
     let webview_state_for_response = webview_state.clone();
@@ -1611,12 +1764,13 @@ fn create_webview_builder(
     append_log_debug(&format!("webview scheme: {scheme}"));
 
     let scope_for_protocol = shared_state.telemetry.scope_buffer.clone();
-    WebViewBuilder::new()
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    let builder = builder.with_data_store_identifier(webview_data_store_identifier(&scheme));
+    builder
         .with_bounds(wry::Rect {
             position: dpi::LogicalPosition::new(0, 0).into(),
             size: dpi::LogicalSize::new(initial_size.0, initial_size.1).into(),
         })
-        .with_data_store_identifier(webview_data_store_identifier(&scheme))
         .with_custom_protocol(scheme.clone(), move |_id, request| {
             let path = request.uri().path();
             if path == "/__scope__" {
@@ -1628,33 +1782,8 @@ fn create_webview_builder(
             let body = request.body();
             let params_repush_done = params_repush_done.clone();
 
-            if let Ok(msg) = serde_json::from_str::<serde_json::Value>(body) {
-                let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
-                let method_name = msg
-                    .get("method")
-                    .and_then(|m| m.as_str())
-                    .unwrap_or("")
-                    .to_string();
-
-                let result = serde_json::from_value::<PluginIpcEnvelope>(msg)
-                    .map_err(|error| format!("invalid IPC envelope: {error}"))
-                    .and_then(|envelope| ipc_context.invoke_envelope(&envelope))
-                    .and_then(|response| response.into_result().map_err(|error| error.to_string()));
-
-                if let Err(error) = &result {
-                    append_log_warn(&format!("ipc error method={method_name}: {error}"));
-                }
-
-                let response = match result {
-                    Ok(val) => serde_json::json!({ "id": id, "result": val }),
-                    Err(e) => serde_json::json!({ "id": id, "error": e }),
-                };
-
-                let script = format!(
-                    "window.__czIpcResponse && window.__czIpcResponse({})",
-                    response
-                );
-                if let Ok(container) = webview_state_for_response.lock()
+            if let Some(script) = ipc_response_script(&ipc_context, body.as_bytes())
+                && let Ok(container) = webview_state_for_response.lock()
                     && let Some(wv) = &container.webview
                 {
                     let _ = wv.evaluate_script(&script);
@@ -1672,14 +1801,13 @@ fn create_webview_builder(
                             let _ = wv.evaluate_script(&params_script);
                         }
                     }
-                }
             }
         })
         .with_devtools(inspector_enabled())
         .with_url(format!("{}://localhost/", scheme))
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows))]
 fn build_webview_from_parent_view(
     parent_view: *mut std::ffi::c_void,
     asset_source: WebAssetSource,
@@ -1689,7 +1817,20 @@ fn build_webview_from_parent_view(
     initial_size: (u32, u32),
     log_label: &str,
 ) -> Option<wry::WebView> {
+    // WebView2 defaults to writing beside the DAW executable, often in Program Files.
+    #[cfg(windows)]
+    let mut context = {
+        let root = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        wry::WebContext::new(Some(root.join("Purr Audio/Cosmo PD-101/WebView2")))
+    };
+    #[cfg(windows)]
+    let builder = WebViewBuilder::new_with_web_context(&mut context);
+    #[cfg(not(windows))]
+    let builder = WebViewBuilder::new();
     let builder = create_webview_builder(
+        builder,
         asset_source,
         shared_state,
         params,
@@ -1769,27 +1910,6 @@ unsafe fn build_webview_from_ns_view(
             (None, None)
         }
     }
-}
-
-#[cfg(target_os = "ios")]
-fn build_webview_from_ui_view(
-    ui_view: *mut std::ffi::c_void,
-    asset_source: WebAssetSource,
-    shared_state: Arc<PluginSharedState>,
-    params: Arc<CzPluginParams>,
-    webview_state: Arc<Mutex<WebViewContainer>>,
-    initial_size: (u32, u32),
-) -> Option<wry::WebView> {
-    append_log_debug("UIKit parent view received - embedding WebView as child");
-    build_webview_from_parent_view(
-        ui_view,
-        asset_source,
-        shared_state,
-        params,
-        webview_state,
-        initial_size,
-        "plugin",
-    )
 }
 
 // ─── Protocol file server ────────────────────────────────────────────────────
@@ -2074,4 +2194,87 @@ fn binary_path() -> Option<std::path::PathBuf> {
 #[allow(dead_code)]
 pub fn inspector_enabled() -> bool {
     cfg!(feature = "debug_gui")
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+#[ignore = "requires X11 and built webview assets"]
+fn x11_editor_renders_and_reopens() {
+    use gtk::prelude::*;
+    use std::time::{Duration, Instant};
+
+    gtk::init().unwrap();
+    let host = gtk::Window::new(gtk::WindowType::Toplevel);
+    host.set_default_size(1024, 768);
+    host.show_all();
+    let window = host
+        .window()
+        .unwrap()
+        .downcast::<gdkx11::X11Window>()
+        .unwrap();
+    let params = Arc::new(CzPluginParams::new());
+    let _plugin = crate::CzPlugin::new(params.clone());
+    let mut editor = CzEditor::new(params.shared_state().unwrap(), params);
+    for attempt in 0..2 {
+        assert!(editor.launch_child(window.xid()));
+        assert!(editor.set_size(1024, 768));
+        let rendered = editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .ready
+            .clone();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !rendered.load(Ordering::Acquire) {
+            assert!(Instant::now() < deadline, "no visible synth controls");
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        // Exercise the binary scope path and send a note back from the
+        // rendered page. A painted but disconnected editor cannot pass.
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"fetch('/__scope__').then(r => r.arrayBuffer()).then(data => {
+                if (data.byteLength >= 8) window.ipc.postMessage(JSON.stringify({
+                    id: 2000000000, method: 'noteOn', payload: { note: 63, velocity: 0.5 }
+                }));
+            })"#,
+            )
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(cosmo_synth_engine::processor::CosmoInputEvent::NoteOn {
+                note: 63, ..
+            }) = editor.shared_state.ui.ui_input_queue.pop()
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scope/keyboard IPC failed");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if attempt == 0 {
+            editor
+                .webview_state
+                .lock()
+                .unwrap()
+                .webview
+                .as_mut()
+                .unwrap()
+                .simulate_crash();
+        }
+        editor.close();
+        assert!(!editor.has_live_webview());
+    }
+    host.close();
 }

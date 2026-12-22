@@ -80,7 +80,7 @@ runs:
       shell: bash
 
     - name: Install plugin
-      run: cargo truce install --user -p ${{ inputs.pluginCrate }}
+      run: bun scripts/build-native-plugin.mjs install --user -p ${{ inputs.pluginCrate }}
       shell: bash
 
     - name: Refresh AU component cache (macOS)
@@ -93,7 +93,12 @@ runs:
       run: cargo truce validate --pluginval --auval -p ${{ inputs.pluginCrate }}
       shell: bash
 
-    - name: Validate plugins (Windows)
+    - name: Validate VST3 (Windows)
       if: runner.os == 'Windows'
       run: cargo truce validate --pluginval -p ${{ inputs.pluginCrate }}
+      shell: bash
+
+    - name: Validate CLAP (Windows)
+      if: runner.os == 'Windows'
+      run: cargo truce validate --clap -p ${{ inputs.pluginCrate }}
       shell: bash

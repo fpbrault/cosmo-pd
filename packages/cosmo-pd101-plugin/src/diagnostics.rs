@@ -16,6 +16,7 @@ use std::fs;
 
 use crate::global_settings::PluginLogLevel;
 
+#[cfg(not(windows))]
 const PLUGIN_LOG_PATH: &str = "/tmp/cosmo-plugin.log";
 
 #[cfg(not(test))]
@@ -137,7 +138,7 @@ fn append_log_at_level(level: PluginLogLevel, message: &str) {
     if let Ok(mut file) = OpenOptions::new()
         .create(true)
         .append(true)
-        .open(PLUGIN_LOG_PATH)
+        .open(plugin_log_path())
     {
         let _ = writeln!(
             file,
@@ -151,6 +152,17 @@ fn append_log_at_level(level: PluginLogLevel, message: &str) {
 }
 
 pub fn plugin_log_path() -> &'static str {
+    #[cfg(windows)]
+    {
+        static PATH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            std::env::temp_dir()
+                .join("cosmo-plugin.log")
+                .to_string_lossy()
+                .into_owned()
+        })
+    }
+    #[cfg(not(windows))]
     PLUGIN_LOG_PATH
 }
 

@@ -105,6 +105,39 @@ describe("useSynthPresetManager", () => {
 		expect(repository.listEntries).toHaveBeenCalled();
 	});
 
+	it("steps in Quick Select order before the selector opens", async () => {
+		const factory = (label: string, sortIndex: number): PresetEntry => ({
+			...entries[0],
+			id: label,
+			label,
+			starred: true,
+			preset: {
+				source: "cosmo-factory",
+				author: "Purr Audio",
+				description: "",
+				id: label,
+				name: label,
+				starred: true,
+				sortIndex,
+			},
+		});
+		const first = factory("Blissful Brass", 0);
+		const second = factory("Anomalous Transmission", 1);
+		vi.mocked(repository.listEntries).mockResolvedValue({
+			entries: [second, first, entries[1]],
+			status: { state: "ready" },
+		});
+		const { result } = renderHook(() => useSynthPresetManager({ repository }));
+		await vi.waitFor(() =>
+			expect(result.current.allPresetEntries).toHaveLength(3),
+		);
+		await act(() => result.current.activatePreset({ entryId: first.id }));
+		await act(() => result.current.stepPreset(1));
+		expect(result.current.activePresetId).toBe(second.id);
+		await act(() => result.current.stepPreset(-1));
+		expect(result.current.activePresetId).toBe(first.id);
+	});
+
 	it("loads entries through the repository", async () => {
 		const { result } = renderHook(() => useSynthPresetManager({ repository }));
 

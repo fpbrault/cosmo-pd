@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	DEFAULT_PRESET_SORT,
+	sortPresetLibraryEntries,
+} from "@/components/preset/presetLibrarySort";
 import { useSynthStore } from "@/features/synth/synthStore";
 import {
 	type PresetImportFile,
@@ -217,7 +221,10 @@ export function useSynthPresetManager({
 					? current
 					: normalizedCurrent;
 			}
-			const defaultEntryIds = nextEntries.map((entry) => entry.id);
+			const defaultEntryIds = sortPresetLibraryEntries(
+				nextEntries,
+				DEFAULT_PRESET_SORT,
+			).map((entry) => entry.id);
 			return areEntryIdListsEqual(current, defaultEntryIds)
 				? current
 				: defaultEntryIds;

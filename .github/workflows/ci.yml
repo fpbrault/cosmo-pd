@@ -54,7 +54,8 @@ jobs:
 
   rust-tests:
     name: Rust Tests
-    runs-on: ubuntu-latest
+    # Keep test plugins compatible with the glibc shipped by KDE neon 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -76,6 +77,7 @@ jobs:
             libglib2.0-dev \
             libgtk-3-dev \
             libsoup-3.0-dev \
+            xvfb xauth \
             libwebkit2gtk-4.1-dev
 
       - name: Rust cache
@@ -86,6 +88,50 @@ jobs:
 
       - name: Run cosmo-pd101-plugin tests (single-threaded)
         run: cargo test --locked -p cosmo-pd101-plugin -- --test-threads=1
+
+      - uses: oven-sh/setup-bun@v2
+      - name: Exercise the embedded Linux editor under X11
+        env:
+          GDK_BACKEND: x11
+        run: |
+          bun install --frozen-lockfile
+          bun --filter @cosmo/cosmo-pd101-plugin build:web
+          cargo build --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
+          export COSMO_TEST_EDITOR="$PWD/target/debug/cosmo-linux-editor"
+          test -x "$COSMO_TEST_EDITOR"
+          trap 'tail -30 /tmp/cosmo-plugin.log || true' ERR
+          xvfb-run -a cargo test --locked -p cosmo-pd101-plugin --lib x11_editor_renders_and_reopens -- --ignored
+
+      - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+        run: |
+          mkdir -p "target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux" target/linux-test/CLAP
+          cargo build --release --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
+          cp target/release/cosmo-linux-editor target/linux-test/
+          cp scripts/install-linux-test.sh target/linux-test/install.sh
+          for format in vst3 clap; do
+            cargo build --release --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
+            binary=target/release/libcosmo_pd101_plugin.so
+            python3 scripts/check-plugin-factory.py "$format" "$binary"
+            if [[ "$format" == vst3 ]]; then
+              dest="target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux/Cosmo PD-101.so"
+            else
+              dest="target/linux-test/CLAP/Cosmo PD-101.clap"
+            fi
+            strip --strip-debug -o "$dest" "$binary"
+            python3 scripts/check-plugin-factory.py "$format" "$dest"
+            if readelf -d "$dest" | grep -E 'NEEDED.*lib(gtk|gdk-3|webkit2gtk)'; then
+              echo "The plugin must leave GTK and WebKit to the editor executable" >&2
+              exit 1
+            fi
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cosmo-linux-x64-test
+          path: target/linux-test
+          retention-days: 7
 
   unit-tests:
     name: Unit Tests
@@ -567,6 +613,9 @@ jobs:
           - os: macos-latest
             platform: macos
             build_cmd: $env:ARCH='universal'; bun run build:plugin:release
+          - os: ubuntu-24.04
+            platform: linux
+            build_cmd: bun --filter @cosmo/cosmo-pd101-plugin build:web
           - os: windows-latest
             platform: windows
             build_cmd: bun run build:plugin:release
@@ -574,10 +623,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Install Linux packaging dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+
       - name: Run plugin build action
         uses: ./.github/actions/build-plugins
         with:
           buildCmd: ${{ matrix.build_cmd }}
+
+      - name: Verify Linux installer and plugin factories
+        if: matrix.platform == 'linux'
+        run: |
+          node --test scripts/gumroad-installers.test.mjs
+          bun scripts/build-native-plugin.mjs package
+          bash scripts/check-linux-package.sh
+
+      - name: Verify Windows installer and plugin factories
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          choco install innosetup --no-progress -y
+          bun scripts/build-native-plugin.mjs package
+          for format in vst3 clap; do
+            python scripts/check-plugin-factory.py "$format" "target/x86_64-pc-windows-msvc/release/cosmo_pd101_plugin_${format}.dll"
+          done
 
   validate-plugins:
     name: Validate plugins (${{ matrix.platform }})

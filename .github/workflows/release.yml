@@ -257,6 +257,8 @@ jobs:
         include:
           - os: macos-latest
             platform: macos
+          - os: ubuntu-24.04
+            platform: linux
           - os: windows-latest
             platform: windows
     runs-on: ${{ matrix.os }}
@@ -303,6 +305,12 @@ jobs:
       - name: Build webview
         run: bun run build:web
         working-directory: packages/cosmo-pd101-plugin
+
+      - name: Install Linux packaging dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 
       - name: Install Inno Setup (Windows)
         if: matrix.platform == 'windows'
@@ -352,7 +360,19 @@ jobs:
             --password "${{ secrets.APPLE_APP_PASSWORD }}"
 
       - name: Package plugins (truce)
-        run: cargo truce package
+        run: bun scripts/build-native-plugin.mjs package
+
+      - name: Test Linux installer and installed factories
+        if: matrix.platform == 'linux'
+        run: bash scripts/check-linux-package.sh
+
+      - name: Scan Windows x64 VST3 and CLAP factories
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          for format in vst3 clap; do
+            python scripts/check-plugin-factory.py "$format" "target/x86_64-pc-windows-msvc/release/cosmo_pd101_plugin_${format}.dll"
+          done
 
       - name: Rename exact-release artifacts
         if: needs.release-metadata.outputs.version_source == 'exact'
@@ -369,6 +389,7 @@ jobs:
           path: |
             target/dist/*.pkg
             target/dist/*.exe
+            target/dist/*.tar.gz
           if-no-files-found: error
 
   validate-plugins:
@@ -561,12 +582,15 @@ jobs:
 
           mac=(plugin-assets/**/*.pkg)
           win=(plugin-assets/**/*.exe)
-          [[ ${#mac[@]} == 1 && ${#win[@]} == 1 ]] || { echo "Expected exactly two installers"; exit 1; }
+          linux=(plugin-assets/**/*.tar.gz)
+          [[ ${#mac[@]} == 1 && ${#win[@]} == 1 && ${#linux[@]} == 1 ]] || { echo "Expected exactly three installers"; exit 1; }
           [[ $(basename "${mac[0]}") == "cosmo-pd101-plugin-$RELEASE_VERSION-macos.pkg" ]]
           [[ $(basename "${win[0]}") == "cosmo-pd101-plugin-$RELEASE_VERSION-windows.exe" ]]
+          [[ $(basename "${linux[0]}") == "cosmo-pd101-plugin-$RELEASE_VERSION-linux-x86_64.tar.gz" ]]
           mac_url=$(upload_file "${mac[0]}")
           win_url=$(upload_file "${win[0]}")
-          printf '%s\n' "$mac_url" "$win_url" | node scripts/gumroad-installers.mjs
+          linux_url=$(upload_file "${linux[0]}")
+          printf '%s\n' "$mac_url" "$win_url" "$linux_url" | node scripts/gumroad-installers.mjs
 
   create-release:
     name: Create GitHub release
