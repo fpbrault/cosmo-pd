@@ -597,7 +597,7 @@ impl Editor for CzEditor {
         self.destroy_webview();
     }
 
-    fn idle(&mut self) {
+    fn idle(&mut self, _dt: std::time::Duration) {
         self.shared_state.telemetry.drain_latest();
 
         #[cfg(target_os = "macos")]
