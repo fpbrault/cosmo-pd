@@ -27,6 +27,9 @@ function createMockCanvasContext() {
 		fillRect: vi.fn((...args: number[]) =>
 			commands.push({ name: "fillRect", args }),
 		),
+		createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+		fillText: vi.fn(),
+		rect: vi.fn(),
 		setLineDash: vi.fn(),
 		setTransform: vi.fn(),
 		fillStyle: "",
@@ -88,11 +91,17 @@ describe("StepEnvelopeEditor", () => {
 		expect(screen.queryByText(/Release:/i)).not.toBeInTheDocument();
 		// SUS cannot be set beyond END
 		expect(
-			within(screen.getByRole("group", { name: "Step 8" })).getByRole(
+			within(screen.getByRole("group", { name: "Step 8" })).queryByRole(
 				"button",
 				{ name: "SUS" },
 			),
-		).toBeDisabled();
+		).toBeNull();
+		expect(screen.getAllByRole("button", { name: "Rate" })).toHaveLength(4);
+		expect(screen.getAllByRole("button", { name: "Lvl" })).toHaveLength(3);
+		expect(screen.getAllByRole("button", { name: "END" })).toHaveLength(8);
+		expect(
+			screen.getByTitle("Final level is fixed at zero"),
+		).toBeInTheDocument();
 	});
 
 	it("sets sustain from the SUS button on an active step", () => {
@@ -209,7 +218,11 @@ describe("StepEnvelopeEditor", () => {
 
 		expect(envelopeIndex).toBeGreaterThanOrEqual(0);
 		expect(envelopeLineSegments).toHaveLength(4);
-		expect(envelopeLineSegments.at(-1)?.args[1]).toBe(194.72727272727275);
+		expect(envelopeLineSegments.at(-1)?.args[1]).toBeCloseTo(
+			16 + (1 - 20 / 99) * 218,
+		);
+		expect(context.fillText).toHaveBeenCalledWith("4", 1188, 234);
+		expect(context.createLinearGradient).toHaveBeenCalled();
 		expect(
 			envelopeLineSegments.every((command) =>
 				command.args.every(Number.isFinite),
