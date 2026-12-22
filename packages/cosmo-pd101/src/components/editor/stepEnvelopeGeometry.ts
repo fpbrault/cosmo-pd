@@ -188,10 +188,10 @@ export function drawEnvPreview(
 		ctx.lineTo(points[i].x, points[i].y);
 	}
 	if (!preview) {
-		const fill = ctx.createLinearGradient(0, 0, 0, h);
+		const fill = ctx.createLinearGradient(0, paddingY, 0, h * 1.2);
 		fill.addColorStop(0, color);
 		fill.addColorStop(1, "transparent");
-		ctx.globalAlpha = 0.24;
+		ctx.globalAlpha = 0.52;
 		ctx.fillStyle = fill;
 		ctx.fill();
 		ctx.globalAlpha = 1;
