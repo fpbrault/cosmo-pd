@@ -61,7 +61,7 @@ if (platform() === "linux") {
 }
 if (windows && command === "package") {
 	execFileSync(
-		"powershell.exe",
+		"pwsh.exe",
 		["-NoProfile", "-File", `${import.meta.dir}/package-webview2.ps1`],
 		{ stdio: "inherit" },
 	);
