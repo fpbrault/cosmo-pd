@@ -268,7 +268,11 @@ impl CosmoProcessor {
         self.remove_mono_stack_note(note);
 
         for idx in 0..MAX_VOICES {
-            if idx == keep_voice_idx {
+            // Polyphonic tails already have their own note-off. Restarting release
+            // changes the envelope origin mid-step and cuts the tail to 128 samples.
+            if idx == keep_voice_idx
+                || (self.params.poly_mode != PolyMode::Mono && self.voices[idx].is_releasing)
+            {
                 continue;
             }
             if self.voices[idx].note == Some(note) && !self.voices[idx].is_silent {
