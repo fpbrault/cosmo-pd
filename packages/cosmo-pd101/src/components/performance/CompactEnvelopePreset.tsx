@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from "react";
-import { MdClose, MdSettings } from "react-icons/md";
+import { useTranslation } from "react-i18next";
+import { MdClose, MdKeyboardArrowDown } from "react-icons/md";
 import { EnvelopeKeyFollowControl } from "@/components/editor/EnvelopeKeyFollowControl";
-import { EnvelopePresetControls } from "@/components/editor/EnvelopePresetControls";
 import type { PhaseLineEnvelopeModel } from "@/components/editor/phaseLineTypes";
 import StepEnvelopeEditor from "@/components/editor/StepEnvelopeEditor";
 import Popover from "@/components/primitives/Popover";
@@ -58,6 +58,7 @@ export default memo(function CompactEnvelopePreset({
 	onPresetOpen,
 	large = false,
 }: CompactEnvelopePresetProps) {
+	const { t } = useTranslation("synth");
 	const [presetOpen, setPresetOpen] = useState(false);
 	const presetTriggerRef = useRef<HTMLButtonElement>(null);
 	const editorTriggerRef = useRef<HTMLButtonElement>(null);
@@ -66,58 +67,72 @@ export default memo(function CompactEnvelopePreset({
 		useEnvelopePresetController({ envelope, onApply });
 	const selectedLabel =
 		presetOptions.find((option) => option.id === selectedPreset)?.label ??
-		"Custom";
+		t("simpleMode.envelope.custom");
+	const labels = { title, line: lineIndex };
+	const editLabel = t("simpleMode.envelope.edit", labels);
 
 	return (
 		<div
-			className={`bg-cz-inset/65 relative flex min-w-0 flex-1 flex-col rounded border ${large ? "max-w-[18rem] p-2" : "p-1"} ${border}`}
+			className={`bg-cz-inset/80 flex max-w-[18rem] min-w-0 flex-1 flex-col gap-1 rounded-md border p-1 ${editorOpen ? border : "border-cz-body"}`}
 			data-testid={`simple-envelope-${envKind}`}
 		>
-			<span
-				className={`mb-0.5 text-center font-mono text-[0.55rem] font-bold tracking-[0.16em] ${text}`}
-			>
-				{title}
-			</span>
-			<button
-				ref={presetTriggerRef}
-				type="button"
-				aria-label={`${title} envelope preset: ${selectedLabel}`}
-				aria-haspopup="listbox"
-				aria-expanded={presetOpen}
-				onClick={() =>
-					setPresetOpen((current) => {
-						if (!current) onPresetOpen();
-						return !current;
-					})
-				}
-				className="focus:ring-cz-light-blue relative min-w-0 rounded-sm focus:ring-1 focus:outline-none"
-			>
-				<EnvelopeCanvas envelope={envelope} color={color} large={large} />
-			</button>
 			<button
 				ref={editorTriggerRef}
 				type="button"
-				aria-label={`Edit Line ${lineIndex} ${title} envelope`}
+				aria-label={editLabel}
 				aria-haspopup="dialog"
 				aria-expanded={editorOpen}
-				onClick={(event) => {
-					event.stopPropagation();
+				onClick={() => {
 					setPresetOpen(false);
 					onEditorToggle();
 				}}
-				className="bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:ring-cz-light-blue absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm focus:ring-1 focus:outline-none"
+				className={`group flex min-h-0 flex-1 cursor-pointer flex-col gap-1 rounded-sm border border-transparent bg-black/50 p-1 hover:border-current focus-visible:outline-current ${text}`}
 			>
-				<MdSettings className="size-3" aria-hidden="true" />
+				<span className="flex w-full items-center justify-between gap-1 font-mono text-[0.63rem] font-bold tracking-wider uppercase">
+					<span className="truncate">
+						{title} / {t(`tooltips.phaseLine.${envKind}`)}
+					</span>
+					<span className="text-cz-cream shrink-0 text-[0.55rem]">
+						{envelope.loop && (
+							<span aria-label={t("simpleMode.envelope.loop")} role="img">
+								↻{" "}
+							</span>
+						)}
+						{!editorOpen &&
+							t("tooltips.phaseLine.steps", { count: envelope.stepCount })}
+					</span>
+				</span>
+				<EnvelopeCanvas envelope={envelope} color={color} large={large} />
+			</button>
+			<button
+				ref={presetTriggerRef}
+				type="button"
+				aria-label={t("simpleMode.envelope.presetLabel", {
+					title,
+					preset: selectedLabel,
+				})}
+				aria-haspopup="listbox"
+				aria-expanded={presetOpen}
+				onClick={() => {
+					if (!presetOpen) onPresetOpen();
+					setPresetOpen(!presetOpen);
+				}}
+				className="btn btn-xs border-cz-body from-cz-surface to-cz-panel text-cz-cream h-8 w-full shrink-0 justify-between rounded-sm bg-gradient-to-b px-2 font-mono text-[0.62rem] font-bold tracking-wider uppercase hover:brightness-125"
+			>
+				{t("simpleMode.envelope.presets")}{" "}
+				<MdKeyboardArrowDown aria-hidden size={17} />
 			</button>
 			<Popover
 				open={presetOpen}
 				onClose={() => setPresetOpen(false)}
 				triggerRef={presetTriggerRef}
 				role="listbox"
-				ariaLabel={`${title} envelope presets`}
+				ariaLabel={t("simpleMode.envelope.presetList", { title })}
 				placement="top"
 			>
-				<div className="grid max-h-72 w-72 grid-cols-1 overflow-y-auto p-1">
+				<div
+					className={`grid max-h-[45vh] max-w-[calc(100vw-2rem)] grid-cols-3 gap-1 overflow-y-auto p-1.5 ${presetOptions.length > 9 ? "w-[40rem] sm:grid-cols-4" : "w-[30rem]"}`}
+				>
 					{presetOptions.map((option) => (
 						<button
 							key={option.id}
@@ -128,16 +143,17 @@ export default memo(function CompactEnvelopePreset({
 								handlePresetChange(option.id);
 								setPresetOpen(false);
 							}}
-							className="btn btn-ghost aria-selected:border-cz-light-blue aria-selected:bg-cz-inset h-auto min-h-0 justify-start gap-2 rounded-sm border border-transparent px-2 py-1 font-mono text-[0.65rem] uppercase"
+							title={option.label}
+							className="bg-cz-inset/75 hover:border-cz-cream/60 aria-selected:border-cz-light-blue aria-selected:bg-cz-light-blue/15 flex min-w-0 cursor-pointer flex-col gap-1 rounded border border-transparent p-1 font-mono text-[0.61rem] font-bold uppercase"
 						>
-							<span className="w-24 shrink-0" aria-hidden="true">
+							<span className="block w-full" aria-hidden="true">
 								<EnvelopeCanvas
 									envelope={option.envelope}
 									color={color}
 									large={false}
 								/>
 							</span>
-							<span className="truncate">{option.label}</span>
+							<span className="w-full truncate">{option.label}</span>
 						</button>
 					))}
 				</div>
@@ -149,41 +165,35 @@ export default memo(function CompactEnvelopePreset({
 				role="dialog"
 				modal={false}
 				closeOnOutsidePress={false}
-				ariaLabel={`Edit Line ${lineIndex} ${title} envelope`}
+				ariaLabel={editLabel}
 				placement="top"
 			>
-				<div className="h-[23rem] w-[min(54rem,calc(100vw-2rem))] p-3">
+				<div className="h-[22rem] w-[min(54rem,calc(100vw-2rem))] bg-[#373739] p-2.5 [@media(705px<height<=800px)]:[zoom:0.78] [@media(800px<height<=895px)]:[zoom:0.88] [@media(max-height:705px)]:[zoom:0.68]">
 					<StepEnvelopeEditor
-						title={`Line ${lineIndex} ${title}`}
+						simple
+						title={t("simpleMode.envelope.title", labels)}
 						env={envelope}
 						onChange={onApply}
 						color={color}
 						levelKnobColor={lineColor}
 						lineIndex={lineIndex}
 						envKind={envKind}
-						headerActions={
-							<EnvelopePresetControls
+						headerRightActions={
+							<EnvelopeKeyFollowControl
 								envKind={envKind}
 								lineIndex={lineIndex}
 								envelopes={envelopes}
 							/>
 						}
-						headerRightActions={
-							<>
-								<EnvelopeKeyFollowControl
-									envKind={envKind}
-									lineIndex={lineIndex}
-									envelopes={envelopes}
-								/>
-								<button
-									type="button"
-									aria-label={`Close Line ${lineIndex} ${title} envelope editor`}
-									onClick={onEditorToggle}
-									className="btn btn-ghost btn-xs text-cz-cream/65 hover:text-cz-cream size-6 min-h-0 rounded-sm p-0"
-								>
-									<MdClose className="size-4" />
-								</button>
-							</>
+						headerEnd={
+							<button
+								type="button"
+								aria-label={t("simpleMode.envelope.close", labels)}
+								onClick={onEditorToggle}
+								className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-8 rounded-sm p-0 hover:brightness-125"
+							>
+								<MdClose size={17} />
+							</button>
 						}
 					/>
 				</div>

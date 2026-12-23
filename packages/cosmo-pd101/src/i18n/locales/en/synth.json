@@ -1306,6 +1306,20 @@
 		"label": "Line Select"
 	},
 	"simpleMode": {
+		"envelope": {
+			"edit": "Edit Line {{line}} {{title}} envelope",
+			"close": "Close Line {{line}} {{title}} envelope editor",
+			"title": "Line {{line}} {{title}}",
+			"presets": "Presets",
+			"presetLabel": "{{title}} envelope preset: {{preset}}",
+			"presetList": "{{title}} envelope presets",
+			"custom": "Custom",
+			"add": "Add step",
+			"remove": "Remove last step",
+			"sustain": "Sustain",
+			"level": "Level",
+			"loop": "Loop"
+		},
 		"lineSelect": "Line Select",
 		"modulation": "Modulation",
 		"voice": "Voice",

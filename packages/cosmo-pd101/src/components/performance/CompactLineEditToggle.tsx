@@ -38,7 +38,7 @@ export default memo(function CompactLineEditToggle({
 			<span className="text-cz-cream/65 font-mono text-[0.44rem] tracking-[0.14em] uppercase">
 				Line
 			</span>
-			<div className="flex gap-1">
+			<div className="flex flex-col gap-1.5">
 				{([1, 2] as const).map((value) => (
 					<button
 						key={value}
@@ -47,7 +47,7 @@ export default memo(function CompactLineEditToggle({
 						aria-pressed={line === value}
 						disabled={value === 1 ? !line1Editable : !line2Editable}
 						onClick={() => setLine(value)}
-						className={`${SIMPLE_EDIT_TOGGLE_CLASS} ${line === value ? (value === 1 ? "border-[#7f9de4] bg-[#7f9de4] text-white" : "border-[#c45c5c] bg-[#c45c5c] text-white") : value === 1 ? "bg-cz-inset text-[#7f9de4]" : "bg-cz-inset text-[#c45c5c]"} disabled:opacity-30`}
+						className={`${SIMPLE_EDIT_TOGGLE_CLASS} h-10! w-14! ${line === value ? (value === 1 ? "border-[#7f9de4] bg-[#7f9de4] text-white" : "border-[#c45c5c] bg-[#c45c5c] text-white") : value === 1 ? "bg-cz-inset text-[#7f9de4]" : "bg-cz-inset text-[#c45c5c]"} disabled:opacity-30`}
 					>
 						{value}
 					</button>
