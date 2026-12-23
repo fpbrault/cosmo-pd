@@ -96,9 +96,7 @@ test.describe("Simple workspace", () => {
 		await expect(page.getByTestId("simple-envelope-dco")).toBeVisible();
 		await expect(page.getByTestId("simple-envelope-dcw")).toBeVisible();
 		await expect(page.getByTestId("simple-envelope-dca")).toBeVisible();
-		await page
-			.getByRole("button", { name: "Edit Line 1 DCW envelope" })
-			.click();
+		await page.getByTestId("simple-envelope-dcw").locator("canvas").click();
 		const envelopeEditor = page.getByRole("dialog", {
 			name: "Edit Line 1 DCW envelope",
 		});
@@ -107,20 +105,28 @@ test.describe("Simple workspace", () => {
 			envelopeEditor.getByText("Line 1 DCW", { exact: true }),
 		).toBeVisible();
 		await expect(
-			envelopeEditor.getByRole("button", { name: /envelope presets/i }),
-		).toBeVisible();
+			envelopeEditor.getByRole("button", { name: /presets|copy|paste|^end$/i }),
+		).toHaveCount(0);
 		await expect(
 			envelopeEditor.getByText("Key Follow", { exact: true }),
 		).toBeVisible();
 		await expect(
-			envelopeEditor.getByRole("checkbox", { name: /Loop (on|off)/i }),
-		).toBeVisible();
-		await envelopeEditor
-			.getByRole("button", { name: "Copy envelope shape" })
-			.click();
-		await expect(
-			envelopeEditor.getByRole("button", { name: "Paste envelope shape" }),
-		).toBeVisible();
+			envelopeEditor.getByRole("checkbox", { name: "Loop" }),
+		).toBeAttached();
+		const addStep = envelopeEditor.getByRole("button", { name: "Add step" });
+		const removeStep = envelopeEditor.getByRole("button", {
+			name: "Remove last step",
+		});
+		const groups = envelopeEditor.getByRole("group");
+		const initial = await groups.count();
+		const height = (await envelopeEditor.locator("canvas").boundingBox())
+			?.height;
+		if (initial < 8) await addStep.click();
+		else await removeStep.click();
+		await expect(groups).toHaveCount(initial < 8 ? initial + 1 : 7);
+		expect((await envelopeEditor.locator("canvas").boundingBox())?.height).toBe(
+			height,
+		);
 		await page.getByText("Macros", { exact: true }).click();
 		await expect(envelopeEditor).toBeVisible();
 		await page

@@ -104,6 +104,45 @@ describe("StepEnvelopeEditor", () => {
 		).toBeInTheDocument();
 	});
 
+	it("shows only active Simple steps and keeps the final level locked when resizing", () => {
+		const onChange = vi.fn();
+		const view = (env: StepEnvData) => (
+			<StepEnvelopeEditor
+				simple
+				envKind="dcw"
+				title="Line 1 DCW"
+				env={env}
+				onChange={onChange}
+			/>
+		);
+		const { rerender } = render(
+			view(createEnv({ stepCount: 1, sustainStep: 0 })),
+		);
+		const remove = screen.getByRole("button", { name: "Remove last step" });
+		const add = screen.getByRole("button", { name: "Add step" });
+		expect(remove).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "END" })).toBeNull();
+		for (let count = 2; count <= 8; count++) {
+			fireEvent.click(add);
+			const next = onChange.mock.lastCall?.[0];
+			expect(next.stepCount).toBe(count);
+			expect(next.steps[count - 2].level).toBe(70);
+			expect(next.steps[count - 1].level).toBe(0);
+			rerender(view(next));
+			expect(screen.getAllByRole("group")).toHaveLength(count);
+			expect(screen.getAllByRole("button", { name: "Sustain" })).toHaveLength(
+				count,
+			);
+		}
+		expect(add).toBeDisabled();
+		fireEvent.click(screen.getAllByRole("button", { name: "Sustain" })[7]);
+		rerender(view(onChange.mock.lastCall?.[0]));
+		fireEvent.click(remove);
+		expect(onChange.mock.lastCall?.[0]).toMatchObject({
+			stepCount: 7,
+			sustainStep: 6,
+		});
+	});
 	it("sets sustain from the SUS button on an active step", () => {
 		const onChange = vi.fn();
 

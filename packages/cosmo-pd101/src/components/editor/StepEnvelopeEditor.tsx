@@ -26,6 +26,8 @@ interface StepEnvelopeEditorProps {
 	lineIndex?: 1 | 2;
 	envKind?: EnvKind;
 	voiceMarkers?: StepEnvelopeVoiceMarker[];
+	simple?: boolean;
+	headerEnd?: ReactNode;
 	headerActions?: ReactNode;
 	headerRightActions?: ReactNode;
 }
@@ -41,6 +43,8 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	lineIndex = 1,
 	envKind = "dco",
 	voiceMarkers = [],
+	simple = false,
+	headerEnd,
 	headerActions,
 	headerRightActions,
 }: StepEnvelopeEditorProps) {
@@ -170,34 +174,78 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 
 	const setEndStepForIndex = useCallback(
 		(index: number) => {
+			if (simple) setSelection(index);
+			let nextSteps = normalizedEnv.steps;
+			if (simple && index === normalizedEnv.stepCount) {
+				// The old endpoint becomes editable. Continue the preceding level
+				// or start a one-step envelope with a visible attack.
+				const level = nextSteps[index - 2]?.level ?? 70;
+				nextSteps = nextSteps.map((step, i) =>
+					i === index - 1 ? { ...step, level } : step,
+				);
+			}
 			commitEnvelope({
 				...normalizedEnv,
+				steps: nextSteps,
 				stepCount: index + 1,
 			});
 		},
-		[commitEnvelope, normalizedEnv],
+		[commitEnvelope, normalizedEnv, simple],
 	);
 
 	return (
 		<div className="@container flex h-full min-h-0 flex-col space-y-2">
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
 				<div className="flex min-w-0 items-center gap-2">
-					<span className="text-2xs text-base-content/90 font-semibold tracking-[0.24em] whitespace-nowrap uppercase">
+					<span
+						data-kind={simple ? envKind : undefined}
+						className="text-2xs text-base-content/90 font-semibold tracking-[0.24em] whitespace-nowrap uppercase data-[kind=dca]:text-[#ff944a] data-[kind=dco]:text-[#b4d548] data-[kind=dcw]:text-[#76b4ff]"
+					>
 						{title}
 					</span>
 					{headerActions}
 				</div>
-				<div className="hidden gap-4 font-mono text-xs font-bold @min-[820px]:flex">
-					<span className="text-amber-300">
-						{t("tooltips.phaseLine.sustainLabel")}{" "}
-						{String(sustainStep + 1).padStart(2, "0")}
-					</span>
-					<span className="text-cz-gold">
-						{t("tooltips.phaseLine.endLabel")}{" "}
-						{String(activeStepCount).padStart(2, "0")}
-					</span>
-				</div>
-				<div className="flex shrink-0 items-center gap-2">
+				{!simple && (
+					<div className="hidden gap-4 font-mono text-xs font-bold @min-[820px]:flex">
+						<span className="text-amber-300">
+							{t("tooltips.phaseLine.sustainLabel")}{" "}
+							{String(sustainStep + 1).padStart(2, "0")}
+						</span>
+						<span className="text-cz-gold">
+							{t("tooltips.phaseLine.endLabel")}{" "}
+							{String(activeStepCount).padStart(2, "0")}
+						</span>
+					</div>
+				)}
+				<div className="flex flex-wrap items-center gap-2">
+					{simple && (
+						<div className="flex items-center gap-1">
+							<button
+								type="button"
+								className="btn btn-xs size-8 rounded-sm text-base"
+								aria-label={t("simpleMode.envelope.remove")}
+								disabled={activeStepCount <= 1}
+								onClick={() => setEndStepForIndex(activeStepCount - 2)}
+							>
+								−
+							</button>
+							<span
+								className="w-16 text-center font-mono text-[0.63rem] font-bold uppercase"
+								aria-live="polite"
+							>
+								{t("tooltips.phaseLine.steps", { count: activeStepCount })}
+							</span>
+							<button
+								type="button"
+								className="btn btn-xs size-8 rounded-sm text-base"
+								aria-label={t("simpleMode.envelope.add")}
+								disabled={activeStepCount >= steps.length}
+								onClick={() => setEndStepForIndex(activeStepCount)}
+							>
+								+
+							</button>
+						</div>
+					)}
 					{headerRightActions}
 					<label className="bg-cz-inset text-cz-cream border-cz-border has-checked:text-cz-gold flex h-7 cursor-pointer items-center gap-1 rounded border px-2 text-[0.6rem] font-bold uppercase focus-within:ring-1">
 						<input
@@ -212,12 +260,15 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 							className="sr-only"
 						/>
 						<span aria-hidden>↻</span>
-						{t(
-							normalizedEnv.loop
-								? "tooltips.phaseLine.loopOn"
-								: "tooltips.phaseLine.loopOff",
-						)}
+						{simple
+							? t("simpleMode.envelope.loop")
+							: t(
+									normalizedEnv.loop
+										? "tooltips.phaseLine.loopOn"
+										: "tooltips.phaseLine.loopOff",
+								)}
 					</label>
+					{headerEnd}
 				</div>
 			</div>
 
@@ -235,25 +286,34 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				/>
 			</div>
 
-			<div className="grid shrink-0 grid-cols-[repeat(8,minmax(6rem,1fr))] gap-1.5 overflow-x-auto @min-[820px]:grid-cols-8">
-				{steps.map((step, index) => (
-					<StepEnvelopeStepCard
-						key={STEP_KEYS[index]}
-						step={step}
-						stepIndex={index}
-						highlighted={highlighted === index}
-						onSelect={() => setSelection(index)}
-						activeStepCount={activeStepCount}
-						sustainStep={sustainStep}
-						levelKnobColor={levelKnobColor}
-						lineIndex={lineIndex}
-						envKind={envKind}
-						onLevelChange={(value) => updateStep(index, "level", value)}
-						onRateChange={(value) => updateStep(index, "rate", value)}
-						onSetSustain={() => setSustainStepForIndex(index)}
-						onSetEnd={() => setEndStepForIndex(index)}
-					/>
-				))}
+			<div
+				className={
+					simple
+						? "flex shrink-0 gap-1.5 overflow-x-auto"
+						: "grid shrink-0 grid-cols-[repeat(8,minmax(6rem,1fr))] gap-1.5 overflow-x-auto @min-[820px]:grid-cols-8"
+				}
+			>
+				{(simple ? steps.slice(0, activeStepCount) : steps).map(
+					(step, index) => (
+						<StepEnvelopeStepCard
+							key={STEP_KEYS[index]}
+							simple={simple}
+							step={step}
+							stepIndex={index}
+							highlighted={highlighted === index}
+							onSelect={() => setSelection(index)}
+							activeStepCount={activeStepCount}
+							sustainStep={sustainStep}
+							levelKnobColor={levelKnobColor}
+							lineIndex={lineIndex}
+							envKind={envKind}
+							onLevelChange={(value) => updateStep(index, "level", value)}
+							onRateChange={(value) => updateStep(index, "rate", value)}
+							onSetSustain={() => setSustainStepForIndex(index)}
+							onSetEnd={() => setEndStepForIndex(index)}
+						/>
+					),
+				)}
 			</div>
 		</div>
 	);

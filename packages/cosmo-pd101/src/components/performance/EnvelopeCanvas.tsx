@@ -20,9 +20,17 @@ export default memo(function EnvelopeCanvas({
 	const normalized = useMemo(() => normalizeEnvelope(envelope), [envelope]);
 	const draw = useCallback(() => {
 		if (canvasRef.current) {
-			drawEnvPreview(canvasRef.current, normalized, color, null, [], true);
+			drawEnvPreview(
+				canvasRef.current,
+				normalized,
+				color,
+				null,
+				[],
+				true,
+				large,
+			);
 		}
-	}, [color, normalized]);
+	}, [color, normalized, large]);
 
 	useEffect(() => {
 		draw();
@@ -38,7 +46,7 @@ export default memo(function EnvelopeCanvas({
 			ref={canvasRef}
 			width={large ? 240 : 160}
 			height={large ? 96 : 48}
-			className={`${large ? "h-24" : "h-10"} w-full rounded-sm bg-black/25 ${className}`}
+			className={`${large ? "h-full min-h-0 flex-1" : "h-10"} w-full rounded-sm bg-black/25 ${className}`}
 		/>
 	);
 });

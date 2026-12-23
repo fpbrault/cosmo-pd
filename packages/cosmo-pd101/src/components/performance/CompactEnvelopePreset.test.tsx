@@ -103,7 +103,7 @@ function renderCard({ editorOpen = false } = {}) {
 }
 
 describe("CompactEnvelopePreset", () => {
-	it("opens a visual preset list from the graph and requests editor dismissal", () => {
+	it("opens a visual preset list from the separate preset button and requests editor dismissal", () => {
 		const { onPresetOpen } = renderCard({ editorOpen: true });
 
 		fireEvent.click(
@@ -127,12 +127,15 @@ describe("CompactEnvelopePreset", () => {
 		expect(screen.queryByRole("listbox")).toBeNull();
 	});
 
-	it("uses the cog exclusively for editor activation", () => {
+	it("opens the editor directly from the mini envelope", () => {
 		const { onEditorToggle } = renderCard();
 
-		fireEvent.click(
-			screen.getByRole("button", { name: "Edit Line 1 DCO envelope" }),
-		);
+		const graph = screen.getByRole("button", {
+			name: "Edit Line 1 DCO envelope",
+		});
+		expect(graph).toHaveTextContent("DCO / Pitch");
+		expect(graph).toHaveTextContent("2 steps");
+		fireEvent.click(within(graph).getByTestId("envelope-preview"));
 
 		expect(onEditorToggle).toHaveBeenCalledOnce();
 		expect(screen.queryByRole("listbox")).toBeNull();

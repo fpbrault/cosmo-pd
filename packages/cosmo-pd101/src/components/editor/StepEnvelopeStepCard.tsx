@@ -9,6 +9,7 @@ import { resolveTargetFromMetadata } from "@/lib/synth/modTargets";
 type StepEnvelopeStepCardProps = {
 	step: StepEnvData["steps"][number];
 	stepIndex: number;
+	simple?: boolean;
 	highlighted?: boolean;
 	onSelect?: () => void;
 	activeStepCount: number;
@@ -25,6 +26,7 @@ type StepEnvelopeStepCardProps = {
 export default function StepEnvelopeStepCard({
 	step,
 	stepIndex,
+	simple = false,
 	highlighted,
 	onSelect,
 	activeStepCount,
@@ -54,12 +56,13 @@ export default function StepEnvelopeStepCard({
 			onPointerDownCapture={onSelect}
 			onFocusCapture={onSelect}
 			data-kind={envKind}
-			className={`flex min-w-0 flex-col items-stretch gap-1 rounded-md border px-1 py-1.5 text-center data-[kind=dca]:text-[#ff944a] data-[kind=dco]:text-[#b4d548] data-[kind=dcw]:text-[#76b4ff] ${highlighted && isActiveStep ? "border-current bg-current/10" : "border-base-300/60 bg-base-300/20"}`}
+			data-simple={simple}
+			className={`flex min-w-0 flex-col items-stretch gap-1 rounded-md border px-1 py-1.5 text-center data-[kind=dca]:text-[#ff944a] data-[kind=dco]:text-[#b4d548] data-[kind=dcw]:text-[#76b4ff] data-[simple=true]:min-w-24 data-[simple=true]:flex-1 data-[simple=true]:gap-0.5 data-[simple=true]:py-1 ${highlighted && isActiveStep ? "border-current bg-current/10" : "border-base-300/60 bg-base-300/20"}`}
 		>
 			<span
 				className={`font-mono text-xs font-bold ${highlighted && isActiveStep ? "" : "text-base-content/70"}`}
 			>
-				{String(stepIndex + 1).padStart(2, "0")}
+				{simple ? stepIndex + 1 : String(stepIndex + 1).padStart(2, "0")}
 			</span>
 			{isActiveStep ? (
 				<>
@@ -70,7 +73,11 @@ export default function StepEnvelopeStepCard({
 						>
 							<FiLock aria-hidden size={18} />
 							<span className="text-[0.58rem] font-semibold uppercase">
-								{t("tooltips.phaseLine.fixed")}
+								{t(
+									simple
+										? "simpleMode.envelope.level"
+										: "tooltips.phaseLine.fixed",
+								)}
 								<b className="block text-base">00</b>
 							</span>
 						</div>
@@ -84,7 +91,11 @@ export default function StepEnvelopeStepCard({
 							labelClassName="text-left tracking-wider! [&>span:last-child]:text-base [&>span:last-child]:text-inherit! text-inherit!"
 							min={0}
 							max={99}
-							label={t("tooltips.phaseLine.levelLabel")}
+							label={t(
+								simple
+									? "simpleMode.envelope.level"
+									: "tooltips.phaseLine.levelLabel",
+							)}
 							tooltip={t("tooltips.phaseLine.envelopeLevel", {
 								step: stepIndex + 1,
 							})}
@@ -127,7 +138,11 @@ export default function StepEnvelopeStepCard({
 					–
 				</span>
 			)}
-			<div className="mt-auto flex gap-1">
+			<div
+				className={
+					simple ? "mx-auto mt-auto flex w-full max-w-36" : "mt-auto flex gap-1"
+				}
+			>
 				{isActiveStep && (
 					<button
 						type="button"
@@ -142,24 +157,30 @@ export default function StepEnvelopeStepCard({
 								: "border-base-300/60 bg-base-100/40 text-base-content/70"
 						}`}
 					>
-						{t("tooltips.phaseLine.sustainLabel")}
+						{t(
+							simple
+								? "simpleMode.envelope.sustain"
+								: "tooltips.phaseLine.sustainLabel",
+						)}
 					</button>
 				)}
-				<button
-					type="button"
-					onClick={onSetEnd}
-					aria-pressed={isEndStep}
-					title={endTooltip}
-					data-hover-info={endTooltip}
-					{...endHoverHandlers}
-					className={`hover:border-cz-cream h-9 min-w-0 flex-1 cursor-pointer rounded border text-[0.6rem] font-bold tracking-wider uppercase transition-colors ${
-						isEndStep
-							? "border-cz-gold/60 bg-cz-gold/15 text-cz-gold"
-							: "border-base-300/60 bg-base-100/40 text-base-content/70"
-					}`}
-				>
-					{t("tooltips.phaseLine.endLabel")}
-				</button>
+				{!simple && (
+					<button
+						type="button"
+						onClick={onSetEnd}
+						aria-pressed={isEndStep}
+						title={endTooltip}
+						data-hover-info={endTooltip}
+						{...endHoverHandlers}
+						className={`hover:border-cz-cream h-9 min-w-0 flex-1 cursor-pointer rounded border text-[0.6rem] font-bold tracking-wider uppercase transition-colors ${
+							isEndStep
+								? "border-cz-gold/60 bg-cz-gold/15 text-cz-gold"
+								: "border-base-300/60 bg-base-100/40 text-base-content/70"
+						}`}
+					>
+						{t("tooltips.phaseLine.endLabel")}
+					</button>
+				)}
 			</div>
 		</fieldset>
 	);

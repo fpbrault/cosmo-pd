@@ -147,6 +147,7 @@ export function drawEnvPreview(
 	highlightStep: number | null,
 	voiceMarkers: StepEnvelopeVoiceMarker[] = [],
 	preview = false,
+	filled = !preview,
 ) {
 	const dpr = window.devicePixelRatio || 1;
 	const w = canvas.clientWidth;
@@ -187,7 +188,7 @@ export function drawEnvPreview(
 	for (let i = 0; i < points.length; i++) {
 		ctx.lineTo(points[i].x, points[i].y);
 	}
-	if (!preview) {
+	if (filled) {
 		const fill = ctx.createLinearGradient(0, paddingY, 0, h * 1.2);
 		fill.addColorStop(0, color);
 		fill.addColorStop(1, "transparent");

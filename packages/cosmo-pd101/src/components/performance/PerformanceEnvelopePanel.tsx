@@ -26,13 +26,13 @@ export default memo(function PerformanceEnvelopePanel() {
 			className="flex min-h-0 flex-1 items-center gap-3 p-2"
 			data-testid="simple-envelope-panel"
 		>
-			<div className="border-cz-border flex w-[5rem] shrink-0 justify-center border-r pr-2">
+			<div className="border-cz-border flex w-[4.25rem] shrink-0 justify-center border-r pr-2">
 				<CompactLineEditToggle
 					line1Editable={line1.meta.isAudible}
 					line2Editable={line2.meta.isAudible}
 				/>
 			</div>
-			<div className="flex min-w-0 flex-1 items-center justify-center gap-3">
+			<div className="flex min-w-0 flex-1 items-stretch justify-center gap-2 self-stretch">
 				{PERFORMANCE_ENVELOPE_KINDS.map((envKind) => {
 					const entry = line.envelopes.envs[envKind];
 					const editorOpen =
@@ -46,7 +46,7 @@ export default memo(function PerformanceEnvelopePanel() {
 							color={entry.envColor}
 							onApply={entry.setEnv}
 							lineIndex={selectedLine}
-							lineColor={line.meta.color}
+							lineColor={entry.envColor}
 							envelopes={line.envelopes}
 							editorOpen={editorOpen}
 							onEditorToggle={() =>
