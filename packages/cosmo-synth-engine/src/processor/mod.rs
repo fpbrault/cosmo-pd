@@ -5,6 +5,8 @@ extern crate alloc;
 mod input;
 mod notes;
 mod process;
+#[cfg(all(test, feature = "std"))]
+mod retrigger;
 pub mod state;
 pub mod utils;
 
