@@ -1,15 +1,24 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { create } from "zustand";
 import Button from "@/components/controls/Button";
 import Popover from "@/components/primitives/Popover";
 import PresetPopover from "@/components/primitives/PresetPopover";
 import type { EnvTab } from "@/features/synth/synthUiStore";
+import type { StepEnvData } from "@/lib/synth/bindings/synth";
 import { normalizeEnvelope } from "@/lib/synth/envelopeData";
 import type {
 	PhaseLineEnvelopeModel,
 	PhaseLineEnvelopeTarget,
 } from "./phaseLineTypes";
 import { useEnvelopePresetController } from "./useEnvelopePresetController";
+
+// Keep a shape snapshot across line changes without serializing it into patches or UI preferences.
+const useEnvelopeClipboard = create<{ shape: StepEnvData | null }>(() => ({
+	shape: null,
+}));
+const actionClass =
+	"btn btn-xs border-cz-border/65 text-cz-cream-light h-7 min-h-0 shrink-0 rounded-sm border px-2 font-mono text-[0.6rem] font-bold tracking-wider uppercase hover:brightness-125";
 
 type EnvelopeCopyPopoverProps = {
 	currentTargetId: string;
@@ -32,12 +41,12 @@ function EnvelopeCopyPopover({
 				ref={triggerRef}
 				type="button"
 				onClick={() => setOpen((value) => !value)}
-				aria-label={t("envelopePreset.copyAria")}
+				aria-label={t("envelopePreset.copyTargetsAria")}
 				aria-haspopup="menu"
 				aria-expanded={open}
-				className="btn btn-xs border-cz-border/65 text-cz-cream-light h-5 min-h-0 shrink-0 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
+				className={actionClass}
 			>
-				{t("envelopePreset.copy")}
+				<span aria-hidden="true">▾</span>
 			</Button>
 			<Popover
 				open={open}
@@ -97,6 +106,7 @@ export function EnvelopePresetControls({
 	envelopes,
 }: EnvelopePresetControlsProps) {
 	const { t } = useTranslation("synth");
+	const shape = useEnvelopeClipboard((s) => s.shape);
 	const activeEnvelope = envelopes.envs[envKind];
 	const currentTargetId = `line${lineIndex}-${envKind}`;
 	const { env, setEnv } = activeEnvelope;
@@ -113,16 +123,11 @@ export function EnvelopePresetControls({
 	});
 
 	const handleCopy = (target: PhaseLineEnvelopeTarget) => {
-		target.setEnv(
-			normalizeEnvelope({
-				...env,
-				steps: env.steps.map((step) => ({ ...step })),
-			}),
-		);
+		target.setEnv(normalizeEnvelope(env));
 	};
 
 	return (
-		<div className="flex shrink-0 items-end gap-1">
+		<div className="flex shrink-0 items-center gap-1">
 			<PresetPopover
 				title={t("envelopePreset.title")}
 				saveDialogTitle={t("envelopePreset.saveDialogTitle")}
@@ -134,11 +139,33 @@ export function EnvelopePresetControls({
 				onSavePreset={handleSavePreset}
 				onDeletePreset={handleDeletePreset}
 			/>
-			<EnvelopeCopyPopover
-				currentTargetId={currentTargetId}
-				targets={envelopes.targets}
-				onCopy={handleCopy}
-			/>
+			<div className="flex">
+				<Button
+					type="button"
+					className={actionClass}
+					aria-label={t("envelopePreset.copyAria")}
+					onClick={() =>
+						useEnvelopeClipboard.setState({ shape: normalizeEnvelope(env) })
+					}
+				>
+					{t("envelopePreset.copy")}
+				</Button>
+				<EnvelopeCopyPopover
+					currentTargetId={currentTargetId}
+					targets={envelopes.targets}
+					onCopy={handleCopy}
+				/>
+			</div>
+			{shape && (
+				<Button
+					type="button"
+					className={actionClass}
+					aria-label={t("envelopePreset.pasteAria")}
+					onClick={() => setEnv(normalizeEnvelope(shape))}
+				>
+					{t("envelopePreset.paste")}
+				</Button>
+			)}
 		</div>
 	);
 }

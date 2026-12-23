@@ -152,7 +152,7 @@ export default memo(function CompactEnvelopePreset({
 				ariaLabel={`Edit Line ${lineIndex} ${title} envelope`}
 				placement="top"
 			>
-				<div className="h-[23rem] w-[min(38rem,calc(100vw-2rem))] p-3">
+				<div className="h-[23rem] w-[min(54rem,calc(100vw-2rem))] p-3">
 					<StepEnvelopeEditor
 						title={`Line ${lineIndex} ${title}`}
 						env={envelope}

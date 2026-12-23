@@ -58,10 +58,11 @@ export function PhaseLineEnvelopePanel({
 			className="flex h-full min-h-0 min-w-0 flex-1 flex-col px-2 pt-3"
 			padding="none"
 		>
-			<div className="mb-3 grid w-full grid-cols-3 gap-2">
+			<div className="mb-2 grid w-full grid-cols-3 gap-2">
 				{ENV_TABS.map((tab) => (
 					<StepEnvelopePreview
 						key={tab}
+						kind={tab}
 						title={tab.toUpperCase()}
 						env={envelopes.envs[tab].env}
 						color={envelopes.envs[tab].envColor}

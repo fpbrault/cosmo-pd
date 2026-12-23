@@ -14,7 +14,7 @@ export type EnvPoint = {
 	y: number;
 };
 
-export const CHART_PADDING_Y = 8;
+export const CHART_PADDING_Y = 16;
 export const CHART_PADDING_X = 12;
 
 export function clamp(value: number, min: number, max: number) {
@@ -73,7 +73,8 @@ export function buildEnvelopePoints(
 	if (activeSteps.length === 0) return [];
 
 	const drawWidth = width - CHART_PADDING_X * 2;
-	const drawHeight = height - CHART_PADDING_Y * 2;
+	const paddingY = Math.min(CHART_PADDING_Y, height / 5);
+	const drawHeight = height - paddingY * 2;
 
 	let totalTime = 0;
 	for (const step of activeSteps)
@@ -93,7 +94,7 @@ export function buildEnvelopePoints(
 		points.push({
 			index: i,
 			x,
-			y: CHART_PADDING_Y + (1 - effectiveLevel / 99) * drawHeight,
+			y: paddingY + (1 - effectiveLevel / 99) * drawHeight,
 		});
 	}
 
@@ -161,7 +162,7 @@ export function drawEnvPreview(
 		canvas.height = targetH;
 	}
 	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-	const drawHeight = h - CHART_PADDING_Y * 2;
+	const paddingY = Math.min(CHART_PADDING_Y, h / 5);
 	ctx.clearRect(0, 0, w, h);
 
 	ctx.fillStyle = "rgba(0,0,0,0.3)";
@@ -182,9 +183,18 @@ export function drawEnvPreview(
 	ctx.strokeStyle = color;
 	ctx.lineWidth = preview ? 1.5 : 2;
 	ctx.beginPath();
-	ctx.moveTo(CHART_PADDING_X, CHART_PADDING_Y + drawHeight);
+	ctx.moveTo(CHART_PADDING_X, h - paddingY);
 	for (let i = 0; i < points.length; i++) {
 		ctx.lineTo(points[i].x, points[i].y);
+	}
+	if (!preview) {
+		const fill = ctx.createLinearGradient(0, paddingY, 0, h * 1.2);
+		fill.addColorStop(0, color);
+		fill.addColorStop(1, "transparent");
+		ctx.globalAlpha = 0.52;
+		ctx.fillStyle = fill;
+		ctx.fill();
+		ctx.globalAlpha = 1;
 	}
 	ctx.stroke();
 
@@ -195,8 +205,8 @@ export function drawEnvPreview(
 		ctx.lineWidth = preview ? 0.8 : 1;
 		ctx.setLineDash([3, 3]);
 		ctx.beginPath();
-		ctx.moveTo(sp.x, CHART_PADDING_Y);
-		ctx.lineTo(sp.x, h - CHART_PADDING_Y);
+		ctx.moveTo(sp.x, paddingY);
+		ctx.lineTo(sp.x, h - paddingY);
 		ctx.stroke();
 		ctx.setLineDash([]);
 	}
@@ -210,28 +220,33 @@ export function drawEnvPreview(
 		ctx.lineWidth = marker.releasing ? 1 : 1.5;
 		ctx.globalAlpha = marker.releasing ? 0.65 : 0.9;
 		ctx.beginPath();
-		ctx.moveTo(x, CHART_PADDING_Y);
-		ctx.lineTo(x, h - CHART_PADDING_Y);
+		ctx.moveTo(x, paddingY);
+		ctx.lineTo(x, h - paddingY);
 		ctx.stroke();
 		ctx.globalAlpha = 1;
 	}
 
 	if (preview) return;
 
-	for (let i = 0; i < points.length; i++) {
-		const p = points[i];
-		const isHighlighted = highlightStep === p.index;
-		if (isHighlighted) {
-			ctx.strokeStyle = "rgba(255,255,255,0.8)";
-			ctx.lineWidth = 2;
-			ctx.beginPath();
-			ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+	ctx.font = "bold 12px monospace";
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	// Paint the selected point last so it remains legible on tightly spaced segments.
+	for (const p of points.sort(
+		(a, b) =>
+			Number(a.index === highlightStep) - Number(b.index === highlightStep),
+	)) {
+		ctx.beginPath();
+		if (p.index === points.length - 1) ctx.rect(p.x - 10, p.y - 10, 20, 20);
+		else ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+		if (p.index === highlightStep) {
+			ctx.strokeStyle = "#fff";
+			ctx.lineWidth = 4;
 			ctx.stroke();
 		}
-
-		ctx.fillStyle = p.index === susStep ? "#fbbf24" : color;
-		ctx.beginPath();
-		ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+		ctx.fillStyle = p.index === susStep ? "#ffc253" : color;
 		ctx.fill();
+		ctx.fillStyle = "#171719";
+		ctx.fillText(String(p.index + 1), p.x, p.y);
 	}
 }

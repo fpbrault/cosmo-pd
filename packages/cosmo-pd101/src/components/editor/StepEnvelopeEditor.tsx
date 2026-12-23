@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { useLcd } from "@/components/lcd/LcdFeedback";
 import type { StepEnvData } from "@/lib/synth/bindings/synth";
 import type { EnvKind } from "@/lib/synth/modTargets";
@@ -43,6 +44,8 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	headerActions,
 	headerRightActions,
 }: StepEnvelopeEditorProps) {
+	const { t } = useTranslation("synth");
+	const [selection, setSelection] = useState(0);
 	const lcd = useLcd();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const commitEnvelope = useCallback(
@@ -100,12 +103,17 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 		canvasRef,
 		voiceMarkers,
 		onCommitEnvelope: commitEnvelope,
+		onSelect: setSelection,
 	});
 
 	const [resizeTick, setResizeTick] = useState(0);
 	const steps = normalizedEnv.steps;
 	const activeStepCount = normalizedEnv.stepCount;
 	const sustainStep = normalizedEnv.sustainStep;
+	const highlighted =
+		dragState?.stepIndex ??
+		hoverStep ??
+		Math.min(selection, activeStepCount - 1);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -130,11 +138,11 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				canvasRef.current,
 				normalizedEnv,
 				color,
-				dragState?.stepIndex ?? hoverStep,
+				highlighted,
 				voiceMarkers,
 			);
 		}
-	}, [normalizedEnv, color, hoverStep, dragState, voiceMarkers, resizeTick]);
+	}, [normalizedEnv, color, highlighted, voiceMarkers, resizeTick]);
 
 	const updateStep = useCallback(
 		(index: number, field: "level" | "rate", value: number) => {
@@ -171,17 +179,27 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	);
 
 	return (
-		<div className="flex h-full min-h-0 flex-col space-y-3">
-			<div className="flex min-w-0 items-center justify-between gap-2">
+		<div className="@container flex h-full min-h-0 flex-col space-y-2">
+			<div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
 				<div className="flex min-w-0 items-center gap-2">
-					<span className="text-2xs text-base-content/70 font-semibold tracking-[0.24em] uppercase">
+					<span className="text-2xs text-base-content/90 font-semibold tracking-[0.24em] whitespace-nowrap uppercase">
 						{title}
 					</span>
 					{headerActions}
 				</div>
+				<div className="hidden gap-4 font-mono text-xs font-bold @min-[820px]:flex">
+					<span className="text-amber-300">
+						{t("tooltips.phaseLine.sustainLabel")}{" "}
+						{String(sustainStep + 1).padStart(2, "0")}
+					</span>
+					<span className="text-cz-gold">
+						{t("tooltips.phaseLine.endLabel")}{" "}
+						{String(activeStepCount).padStart(2, "0")}
+					</span>
+				</div>
 				<div className="flex shrink-0 items-center gap-2">
 					{headerRightActions}
-					<label className="flex items-center gap-1 text-xs">
+					<label className="bg-cz-inset text-cz-cream border-cz-border has-checked:text-cz-gold flex h-7 cursor-pointer items-center gap-1 rounded border px-2 text-[0.6rem] font-bold uppercase focus-within:ring-1">
 						<input
 							type="checkbox"
 							checked={normalizedEnv.loop}
@@ -191,9 +209,14 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 									loop: event.target.checked,
 								})
 							}
-							className="checkbox checkbox-xs"
+							className="sr-only"
 						/>
-						Loop
+						<span aria-hidden>↻</span>
+						{t(
+							normalizedEnv.loop
+								? "tooltips.phaseLine.loopOn"
+								: "tooltips.phaseLine.loopOff",
+						)}
 					</label>
 				</div>
 			</div>
@@ -212,12 +235,14 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				/>
 			</div>
 
-			<div className="grid grid-cols-8 gap-2">
+			<div className="grid shrink-0 grid-cols-[repeat(8,minmax(6rem,1fr))] gap-1.5 overflow-x-auto @min-[820px]:grid-cols-8">
 				{steps.map((step, index) => (
 					<StepEnvelopeStepCard
 						key={STEP_KEYS[index]}
 						step={step}
 						stepIndex={index}
+						highlighted={highlighted === index}
+						onSelect={() => setSelection(index)}
 						activeStepCount={activeStepCount}
 						sustainStep={sustainStep}
 						levelKnobColor={levelKnobColor}

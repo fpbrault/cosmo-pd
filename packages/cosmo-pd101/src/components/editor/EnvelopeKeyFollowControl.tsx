@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { LineIndex } from "@/components/controls/algo/algoControlTypes";
 import SynthParamSlider from "@/components/controls/SynthParamSlider";
 import type { EnvTab } from "@/features/synth/synthUiStore";
@@ -14,43 +15,28 @@ export function EnvelopeKeyFollowControl({
 	lineIndex,
 	envelopes,
 }: EnvelopeKeyFollowControlProps) {
-	if (envKind === "dcw") {
-		return (
+	const { t } = useTranslation("synth");
+	if (envKind === "dco") return null;
+	const dcw = envKind === "dcw";
+	const value = dcw ? envelopes.dcwKeyFollow : envelopes.dcaKeyFollow;
+	const setValue = dcw ? envelopes.setDcwKeyFollow : envelopes.setDcaKeyFollow;
+	return (
+		<>
 			<SynthParamSlider
-				paramKey={lineIndex === 1 ? "line1DcwKeyFollow" : "line2DcwKeyFollow"}
-				label="Key Follow"
-				value={envelopes.dcwKeyFollow}
+				paramKey={`line${lineIndex}${dcw ? "Dcw" : "Dca"}KeyFollow`}
+				label={t("tooltips.phaseLine.keyFollow")}
+				value={value}
 				min={0}
 				showTicks={false}
 				centerDetent={false}
 				max={9}
-				className="w-52"
+				className="w-40 @min-[800px]:w-52"
 				step={1}
 				labelPlacement="inline"
-				onChange={(value) => envelopes.setDcwKeyFollow(Math.round(value))}
+				onChange={(v) => setValue(Math.round(v))}
 				orientation="horizontal"
 			/>
-		);
-	}
-
-	if (envKind === "dca") {
-		return (
-			<SynthParamSlider
-				paramKey={lineIndex === 1 ? "line1DcaKeyFollow" : "line2DcaKeyFollow"}
-				label="Key Follow"
-				value={envelopes.dcaKeyFollow}
-				min={0}
-				showTicks={false}
-				centerDetent={false}
-				max={9}
-				className="w-52"
-				step={1}
-				labelPlacement="inline"
-				onChange={(value) => envelopes.setDcaKeyFollow(Math.round(value))}
-				orientation="horizontal"
-			/>
-		);
-	}
-
-	return null;
+			<span className="font-mono text-xs">{Math.round(value)}</span>
+		</>
+	);
 }

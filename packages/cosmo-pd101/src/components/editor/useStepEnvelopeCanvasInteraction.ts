@@ -17,6 +17,7 @@ type UseStepEnvelopeCanvasInteractionOptions = {
 	env: StepEnvData;
 	canvasRef: React.RefObject<HTMLCanvasElement | null>;
 	voiceMarkers: StepEnvelopeVoiceMarker[];
+	onSelect: (index: number) => void;
 	onCommitEnvelope: (nextEnv: StepEnvData) => void;
 };
 
@@ -24,6 +25,7 @@ export function useStepEnvelopeCanvasInteraction({
 	env,
 	canvasRef,
 	onCommitEnvelope,
+	onSelect,
 }: UseStepEnvelopeCanvasInteractionOptions) {
 	const [hoverStep, setHoverStep] = useState<number | null>(null);
 	const [dragState, setDragState] = useState<{
@@ -162,6 +164,7 @@ export function useStepEnvelopeCanvasInteraction({
 			if (!step) return;
 
 			canvas.setPointerCapture(e.pointerId);
+			onSelect(closest.stepIndex);
 			setHoverStep(closest.stepIndex);
 
 			const newDragState = {
@@ -191,7 +194,7 @@ export function useStepEnvelopeCanvasInteraction({
 				window.removeEventListener("pointercancel", onWindowPointerEnd);
 			};
 		},
-		[canvasRef, endDrag, getClosestStepAtPointer, steps],
+		[canvasRef, endDrag, getClosestStepAtPointer, steps, onSelect],
 	);
 
 	const handleCanvasPointerMove = useCallback(
