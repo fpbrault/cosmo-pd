@@ -480,6 +480,12 @@ impl CosmoProcessor {
     ) {
         input::process_block(self, output, events, transport);
     }
+
+    /// Extra oscillator frames scheduled outside the normal voice slots for
+    /// the next block. Sample-value fades do not render a second oscillator.
+    pub fn steal_tail_frames(&self, _frames: usize) -> usize {
+        0
+    }
 }
 
 #[cfg(test)]
