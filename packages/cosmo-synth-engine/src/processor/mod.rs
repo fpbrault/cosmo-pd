@@ -46,10 +46,21 @@ struct PendingMonoRetrigger {
     previous_sample: f32,
 }
 
+// Outgoing audio only. These slots never participate in note allocation,
+// sustain, UI voice counts or voice selection for global modulation.
+const MAX_STEAL_TAILS: usize = 4;
+
+struct StealTail {
+    voice: Voice,
+    remaining: u32,
+    length: u32,
+}
+
 /// The main synthesizer processor, managing voices, FX, modulation sources,
 /// and the sample-by-sample audio process loop.
 pub struct CosmoProcessor {
     pub voices: [Voice; MAX_VOICES],
+    steal_tails: ArrayVec<StealTail, MAX_STEAL_TAILS>,
     pub fx: FxChain,
     pub active_notes: ArrayVec<NoteEntry, MAX_VOICES>,
     pub mono_stack: ArrayVec<MonoStackEntry, MAX_VOICES>,
@@ -93,6 +104,7 @@ impl CosmoProcessor {
         let compiled_params = CompiledSynthParams::from_params(params.as_ref());
         let mut proc = Self {
             voices: array::from_fn(|_| Voice::new()),
+            steal_tails: ArrayVec::new(),
             fx: FxChain::new(sample_rate),
             active_notes: ArrayVec::new(),
             mono_stack: ArrayVec::new(),
@@ -299,6 +311,7 @@ impl CosmoProcessor {
     /// Hard reset runtime voice/FX state while keeping current parameters.
     pub fn reset_audio_state(&mut self) {
         self.voices = array::from_fn(|_| Voice::new());
+        self.steal_tails.clear();
         self.fx = FxChain::new(self.sample_rate);
         self.update_fx();
         self.active_notes.clear();
@@ -544,18 +557,6 @@ mod tests {
             step_count: 2,
             loop_: false,
         };
-    }
-
-    fn render_until_voice_sample_exceeds(proc: &mut CosmoProcessor, threshold: f32) -> f32 {
-        let mut block = [0.0_f32; 1];
-        for _ in 0..2048 {
-            proc.process(&mut block);
-            let sample = proc.voices[0].last_output_sample;
-            if sample.abs() > threshold {
-                return sample;
-            }
-        }
-        panic!("expected voice output to exceed {threshold}");
     }
 
     fn process_until_pending_mono_retrigger_clears(proc: &mut CosmoProcessor) {
@@ -954,53 +955,75 @@ mod tests {
     }
 
     #[test]
-    fn poly_voice_steal_keeps_first_reused_sample_continuous() {
-        let mut proc = CosmoProcessor::new(48_000.0);
-        configure_bright_poly_steal_patch(&mut proc);
-
-        proc.note_on(60, utils::midi_note_to_freq(60), 1.0);
-        let previous_sample = render_until_voice_sample_exceeds(&mut proc, 0.05);
-
-        proc.note_on(67, utils::midi_note_to_freq(67), 1.0);
-
-        let mut block = [0.0_f32; 1];
-        proc.process(&mut block);
-        let first_stolen_sample = proc.voices[0].last_output_sample;
-        let delta = (first_stolen_sample - previous_sample).abs();
-
-        assert!(
-            delta <= 0.002,
-            "poly voice steal should not jump on the first reused sample (previous={previous_sample}, first={first_stolen_sample}, delta={delta})"
-        );
-        assert_eq!(proc.voices[0].note, Some(67));
+    fn poly_voice_steal_follows_the_outgoing_waveform_into_a_quiet_attack() {
+        for (rate, length) in [(44100., 176), (48000., 192), (96000., 384)] {
+            let mut proc = CosmoProcessor::new(rate);
+            let mut control = CosmoProcessor::new(rate);
+            for synth in [&mut proc, &mut control] {
+                configure_bright_poly_steal_patch(synth);
+                synth.params_mut().fx_slots = [const { FxSlotConfig::Empty }; 6];
+                synth.note_on(60, midi_note_to_freq(60), 1.);
+                synth.process(&mut [0.; 2048]);
+            }
+            proc.note_on(67, midi_note_to_freq(67), 0.01);
+            assert_eq!(proc.find_voice_for_note(67), Some(0));
+            assert_eq!(proc.steal_tails.len(), 1);
+            assert_eq!(proc.steal_tails[0].remaining, length);
+            let mut peak = 0.0_f32;
+            for frame in 0..=length {
+                let mut actual = [0.];
+                let mut old = [0.];
+                proc.process(&mut actual);
+                control.process(&mut old);
+                peak = peak.max(old[0].abs());
+                // The public output now combines two voices. Verify each sample
+                // against an uninterrupted oscillator through both endpoints.
+                let t = frame as f32 / length as f32;
+                let gain = 1.0 - t * t * (3.0 - 2.0 * t);
+                let incoming = proc.voices[0].last_output_sample * proc.compiled_params.norm;
+                let expected = old[0] * gain + incoming;
+                assert!(
+                    (actual[0] - expected).abs() < 1e-5,
+                    "{rate} Hz frame {frame}"
+                );
+                if frame == 0 {
+                    assert_eq!(actual, old);
+                }
+            }
+            assert!(peak > 0.01);
+            assert!(proc.steal_tails.is_empty());
+            assert_eq!(proc.voices[0].voice_steal_fade, 0);
+        }
     }
 
     #[test]
-    fn poly_voice_steal_into_quiet_new_note_fades_from_previous_output() {
-        let mut proc = CosmoProcessor::new(48_000.0);
-        configure_bright_poly_steal_patch(&mut proc);
-
-        proc.note_on(60, utils::midi_note_to_freq(60), 1.0);
-        let previous_sample = render_until_voice_sample_exceeds(&mut proc, 0.05);
-
-        proc.params_mut().line1.dca_base = 0.0;
-        proc.note_on(72, utils::midi_note_to_freq(72), 1.0);
-
-        let mut block = [0.0_f32; 1];
-        let mut max_delta = 0.0_f32;
-        let mut previous = previous_sample;
-        for _ in 0..16 {
-            proc.process(&mut block);
-            let sample = proc.voices[0].last_output_sample;
-            max_delta = max_delta.max((sample - previous).abs());
-            previous = sample;
+    fn steals_keep_oldest_first_even_with_younger_releases_and_a_full_tail_pool() {
+        let mut proc = CosmoProcessor::new(48000.);
+        proc.set_voice_limit(8);
+        for note in 48..56 {
+            proc.note_on(note, midi_note_to_freq(note), 1.);
         }
-
-        assert!(
-            max_delta <= 0.01,
-            "quiet stolen note should fade from the previous voice output instead of jumping to silence (max_delta={max_delta})"
-        );
-        assert_eq!(proc.voices[0].note, Some(72));
+        proc.process(&mut [0.; 2048]);
+        proc.note_off(55);
+        for idx in 0..8 {
+            let note = 72 + idx as u8;
+            let previous = proc.voices[idx].last_output_sample;
+            proc.note_on(note, midi_note_to_freq(note), 0.7);
+            assert_eq!(proc.find_voice_for_note(note), Some(idx));
+            if idx >= MAX_STEAL_TAILS {
+                assert_eq!(proc.voices[idx].voice_steal_fade_sample, previous);
+            }
+        }
+        assert_eq!(proc.steal_tails.len(), MAX_STEAL_TAILS);
+        proc.process(&mut [0.; 32]);
+        proc.note_on(88, midi_note_to_freq(88), 1.);
+        assert_eq!(proc.find_voice_for_note(88), Some(0));
+        assert_eq!(proc.steal_tails.len(), MAX_STEAL_TAILS);
+        proc.reset_audio_state();
+        assert!(proc.steal_tails.is_empty());
+        let mut output = [1.; 256];
+        proc.process(&mut output);
+        assert_eq!(output, [0.; 256]);
     }
 
     #[test]
