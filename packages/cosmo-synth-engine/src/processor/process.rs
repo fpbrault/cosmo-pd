@@ -477,6 +477,16 @@ impl CosmoProcessor {
             mixed += crate::voice::render_voice(&mut self.voices[v], &render_ctx);
             v += 1;
         }
+        // Mix before normalization and FX. Render each stolen oscillator with
+        // its original phase, envelopes and any in-progress attack or fade.
+        if !self.steal_tails.is_empty() {
+            self.steal_tails.retain(|tail| {
+                let gain = crate::voice::steal_gain(tail.remaining, tail.length);
+                mixed += gain * crate::voice::render_voice(&mut tail.voice, &render_ctx);
+                tail.remaining -= 1;
+                tail.remaining > 0 && !tail.voice.is_silent
+            });
+        }
         mixed
     }
 

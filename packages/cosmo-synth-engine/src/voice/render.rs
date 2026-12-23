@@ -298,7 +298,11 @@ pub fn render_voice(voice: &mut Voice, ctx: &VoiceRenderContext<'_>) -> f32 {
 
     if voice.voice_steal_fade > 0 {
         let fade_len = voice.voice_steal_fade_len.max(1);
-        let old_mix = voice.voice_steal_fade as f32 / fade_len as f32;
+        let old_mix = if voice.smooth_steal {
+            super::steal_gain(voice.voice_steal_fade, fade_len)
+        } else {
+            voice.voice_steal_fade as f32 / fade_len as f32
+        };
         let new_mix = 1.0 - old_mix;
         sample = sample * new_mix + voice.voice_steal_fade_sample * old_mix;
         voice.voice_steal_fade -= 1;

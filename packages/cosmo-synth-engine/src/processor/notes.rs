@@ -80,10 +80,11 @@ impl CosmoProcessor {
         voice.zero_cross_stop_pending = false;
         voice.zero_cross_stop_wait = 0;
         voice.anti_click_attack = crate::voice::ANTI_CLICK_ATTACK_SAMPLES;
+        voice.smooth_steal = false;
         if was_active {
             voice.voice_steal_fade_sample = prev_output_sample;
-            voice.voice_steal_fade = crate::voice::POLY_VOICE_STEAL_FADE_SAMPLES;
-            voice.voice_steal_fade_len = crate::voice::POLY_VOICE_STEAL_FADE_SAMPLES;
+            voice.voice_steal_fade = crate::voice::RETRIGGER_FADE_SAMPLES;
+            voice.voice_steal_fade_len = crate::voice::RETRIGGER_FADE_SAMPLES;
         } else {
             voice.voice_steal_fade_sample = 0.0;
             voice.voice_steal_fade = 0;
@@ -486,6 +487,40 @@ impl CosmoProcessor {
         self.retire_duplicate_note_voices(note, new_voice_idx);
     }
 
+    // Only called after the existing allocator has picked a slot. A held-key
+    // retrigger and mono transitions keep their separate envelope semantics.
+    fn start_allocated_poly_voice(&mut self, idx: usize, note: u8, frequency: f32, velocity: f32) {
+        let old = &self.voices[idx];
+        let stealing = !old.is_silent;
+        let length = (self.sample_rate * 0.004).round().max(1.0) as u32;
+        // During zero-cross cleanup the stored sample is internal, not audible.
+        let muted = old.zero_cross_stop_pending;
+        let overlap = stealing
+            && !muted
+            && !self.steal_tails.is_full()
+            && old.anti_click_attack != crate::voice::ANTI_CLICK_ATTACK_SAMPLES;
+        if overlap {
+            self.steal_tails.push(super::StealTail {
+                voice: old.clone(),
+                remaining: length,
+                length,
+            });
+        }
+        self.initialize_voice_for_note(idx, note, frequency, velocity);
+        if stealing {
+            let incoming = &mut self.voices[idx];
+            incoming.smooth_steal = true;
+            incoming.voice_steal_fade = length;
+            incoming.voice_steal_fade_len = length;
+            // At capacity fall back to blending from the last audible sample.
+            if overlap || muted {
+                incoming.voice_steal_fade_sample = 0.0;
+                incoming.last_output_sample = 0.0;
+            }
+        }
+        self.replace_active_note_entry(idx, note);
+    }
+
     fn handle_poly_note_on(&mut self, note: u8, frequency: f32, velocity: f32) {
         if let Some(entry) = self.active_notes.iter().find(|e| e.note == note).cloned()
             && self.voices[entry.voice_idx].note == Some(note)
@@ -498,14 +533,12 @@ impl CosmoProcessor {
 
         if let Some(voice_idx) = self.sustained_voice_index_for_note(note) {
             let new_voice_idx = self.find_poly_voice_for_note_on_excluding(Some(voice_idx));
-            self.initialize_voice_for_note(new_voice_idx, note, frequency, velocity);
-            self.replace_active_note_entry(new_voice_idx, note);
+            self.start_allocated_poly_voice(new_voice_idx, note, frequency, velocity);
             return;
         }
 
         let voice_idx = self.find_poly_voice_for_note_on();
-        self.initialize_voice_for_note(voice_idx, note, frequency, velocity);
-        self.replace_active_note_entry(voice_idx, note);
+        self.start_allocated_poly_voice(voice_idx, note, frequency, velocity);
         self.retire_duplicate_note_voices(note, voice_idx);
     }
 
