@@ -498,8 +498,11 @@ impl CosmoProcessor {
 
     /// Extra oscillator frames scheduled outside the normal voice slots for
     /// the next block. Sample-value fades do not render a second oscillator.
-    pub fn steal_tail_frames(&self, _frames: usize) -> usize {
-        0
+    pub fn steal_tail_frames(&self, frames: usize) -> usize {
+        self.steal_tails
+            .iter()
+            .map(|tail| frames.min(tail.remaining as usize))
+            .sum()
     }
 }
 
@@ -1015,12 +1018,15 @@ mod tests {
             }
         }
         assert_eq!(proc.steal_tails.len(), MAX_STEAL_TAILS);
+        assert_eq!(proc.steal_tail_frames(128), MAX_STEAL_TAILS * 128);
         proc.process(&mut [0.; 32]);
+        assert_eq!(proc.steal_tail_frames(256), MAX_STEAL_TAILS * (192 - 32));
         proc.note_on(88, midi_note_to_freq(88), 1.);
         assert_eq!(proc.find_voice_for_note(88), Some(0));
         assert_eq!(proc.steal_tails.len(), MAX_STEAL_TAILS);
         proc.reset_audio_state();
         assert!(proc.steal_tails.is_empty());
+        assert_eq!(proc.steal_tail_frames(128), 0);
         let mut output = [1.; 256];
         proc.process(&mut output);
         assert_eq!(output, [0.; 256]);
