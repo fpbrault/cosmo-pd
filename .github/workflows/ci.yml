@@ -336,6 +336,8 @@ jobs:
           filters: |
             engine:
               - 'packages/cosmo-synth-engine/**'
+              - 'scripts/perf-engine-compare*.mjs'
+              - 'scripts/perf-pr-comment.mjs'
 
       - name: Check for engine changes
         if: steps.filter.outputs.engine != 'true'
@@ -351,23 +353,36 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - name: Benchmark target branch (JSON)
+      - name: Test engine comparison
         if: steps.filter.outputs.engine == 'true'
+        run: node --test scripts/perf-engine-compare.test.mjs
+
+      - name: Build both engine benchmarks before timing
+        if: steps.filter.outputs.engine == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           mkdir -p target/perf/engine
-          base_ref="${{ github.base_ref }}"
-          base_dir="$RUNNER_TEMP/cosmo-pd-base"
-          git fetch origin "$base_ref" --depth=1
-          rm -rf "$base_dir"
-          git worktree add --detach "$base_dir" "origin/$base_ref"
-          cd "$base_dir"
-          cargo run -p cosmo-synth-engine --release --bin render-bench -- --all --json > "$GITHUB_WORKSPACE/target/perf/engine/base-report.json"
+          git worktree add --detach "$RUNNER_TEMP/cosmo-pd-base" "$BASE_SHA"
+          (cd "$RUNNER_TEMP/cosmo-pd-base" && cargo build --release -p cosmo-synth-engine --bin render-bench)
+          cargo build --release -p cosmo-synth-engine --bin render-bench
+          printf 'Base %s\nPR merge %s\n' "$BASE_SHA" "$(git rev-parse HEAD)" > target/perf/engine/revisions.txt
         shell: bash
 
-      - name: Benchmark pull request head (JSON)
+      - name: Measure three pairs in alternating order
         if: steps.filter.outputs.engine == 'true'
         run: |
-          cargo run -p cosmo-synth-engine --release --bin render-bench -- --all --json > target/perf/engine/pr-report.json
+          measure() {
+            "$1" --all --json --seconds 1.5 --iterations 3 --warmup 1 > "target/perf/engine/$2-$3.json"
+          }
+          base="$RUNNER_TEMP/cosmo-pd-base/target/release/render-bench"
+          head=target/release/render-bench
+          measure "$base" base 1
+          measure "$head" pr 1
+          measure "$head" pr 2
+          measure "$base" base 2
+          measure "$base" base 3
+          measure "$head" pr 3
         shell: bash
 
       - name: Compare PR against target branch
@@ -376,8 +391,9 @@ jobs:
         continue-on-error: true
         run: |
           bun run ./scripts/perf-engine-compare.mjs \
-            target/perf/engine/base-report.json \
-            target/perf/engine/pr-report.json \
+            target/perf/engine/{base,pr}-1.json \
+            target/perf/engine/{base,pr}-2.json \
+            target/perf/engine/{base,pr}-3.json \
             --markdown-out target/perf/engine/engine-compare.md \
             --fail-on-regressions
         shell: bash
@@ -445,15 +461,11 @@ jobs:
         shell: bash
 
       - name: Upload benchmark artifact
-        if: steps.filter.outputs.engine == 'true'
+        if: always() && steps.filter.outputs.engine == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: engine-benchmark
-          path: |
-            target/perf/engine/base-report.json
-            target/perf/engine/pr-report.json
-            target/perf/engine/engine-compare.md
-            target/perf/engine/pr-comment.md
+          path: target/perf/engine/
 
   ui-perf-benchmarks:
     name: Web Display Benchmarks

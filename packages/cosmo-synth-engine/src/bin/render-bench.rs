@@ -78,6 +78,7 @@ struct CaseResult {
     elapsed_ms_runs: Vec<f64>,
     rendered_samples: usize,
     checksum: f64,
+    workload: Workload,
 }
 
 fn usage() {
@@ -193,10 +194,10 @@ fn parse_args() -> Result<BenchmarkConfig, String> {
     if cfg.block_size == 0 {
         return Err("--block-size must be > 0".to_string());
     }
-    if cfg.seconds <= 0.0 {
+    if !cfg.seconds.is_finite() || cfg.seconds <= 0.0 {
         return Err("--seconds must be > 0".to_string());
     }
-    if cfg.sample_rate <= 0.0 {
+    if !cfg.sample_rate.is_finite() || cfg.sample_rate <= 0.0 {
         return Err("--sample-rate must be > 0".to_string());
     }
     if cfg.iterations == 0 {
@@ -1018,7 +1019,58 @@ fn heavy_mod_matrix() -> ModMatrix {
     }
 }
 
+fn soft_brass() -> SynthParams {
+    static PATCH: std::sync::OnceLock<SynthParams> = std::sync::OnceLock::new();
+    PATCH
+        .get_or_init(|| {
+            let bank: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+                "../../../cosmo-pd101-plugin/src/factory_presets.json"
+            ))
+            .expect("factory presets");
+            let patch = bank
+                .into_iter()
+                .find(|p| p["id"] == "factory-216-soft-brass")
+                .expect("Soft Brass");
+            serde_json::from_value(patch["data"]["params"].clone()).expect("Soft Brass parameters")
+        })
+        .clone()
+}
+
 fn find_scenario(name: &str) -> Option<Scenario> {
+    if let Some((name, description)) = [
+        ("brass-held", "Soft Brass sustained chord"),
+        ("brass-repeat", "Soft Brass same-key release and repeat"),
+        ("brass-steal-1", "Soft Brass one replacement"),
+        ("brass-steal-4", "Soft Brass four simultaneous replacements"),
+        (
+            "brass-steal-8",
+            "Soft Brass eight simultaneous replacements",
+        ),
+    ]
+    .into_iter()
+    .find(|entry| entry.0 == name)
+    {
+        return Some(Scenario {
+            name,
+            description,
+            build_params: soft_brass,
+            note_churn_blocks: None,
+            param_swap_blocks: None,
+            build_param_variants: None,
+        });
+    }
+    if let Some((held, original)) = [
+        ("held-vectorization", "opt-render-vectorization"),
+        ("held-combined", "opt-all-combined-v2"),
+    ]
+    .into_iter()
+    .find(|entry| entry.0 == name)
+    {
+        let mut scenario = find_scenario(original)?;
+        scenario.name = held;
+        scenario.note_churn_blocks = None;
+        return Some(scenario);
+    }
     scenarios()
         .into_iter()
         .find(|scenario| scenario.name == name)
@@ -1045,6 +1097,15 @@ fn scenario_matrix() -> Vec<(String, usize)> {
         matrix.push((name.to_string(), 3));
         matrix.push((name.to_string(), 6));
         matrix.push((name.to_string(), 8));
+    }
+    for name in ["brass-held", "held-vectorization", "held-combined"] {
+        for voices in [3, 6, 8] {
+            matrix.push((name.into(), voices));
+        }
+    }
+    matrix.push(("brass-repeat".into(), 1));
+    for name in ["brass-steal-1", "brass-steal-4", "brass-steal-8"] {
+        matrix.push((name.into(), 8));
     }
     matrix
 }
@@ -1156,8 +1217,42 @@ fn tune_algo_case_config(case_cfg: &mut BenchmarkConfig) {
     case_cfg.warmup_iterations = case_cfg.warmup_iterations.min(1);
 }
 
-fn render_pass(config: &BenchmarkConfig, scenario: &Scenario, total_samples: usize) -> f64 {
+#[derive(Default, Clone)]
+struct Workload {
+    active_frames: usize,
+    releasing_frames: usize,
+    tail_frames: usize,
+    peak_slots: usize,
+    event_blocks_us: Vec<f64>,
+}
+
+// Observe only the untimed pass. Main voice counts are sampled at block
+// boundaries and weighted by the actual frame count, including a short last block.
+impl Workload {
+    fn observe(&mut self, processor: &CosmoProcessor, frames: usize) {
+        let mut active = 0;
+        for voice in &processor.voices[..processor.render_voice_limit()] {
+            if !voice.is_silent {
+                active += 1;
+                if voice.is_releasing {
+                    self.releasing_frames += frames;
+                }
+            }
+        }
+        self.active_frames += frames * active;
+        self.peak_slots = self.peak_slots.max(active);
+        self.tail_frames += processor.steal_tail_frames(frames);
+    }
+}
+
+fn render_pass(
+    config: &BenchmarkConfig,
+    scenario: &Scenario,
+    total_samples: usize,
+    mut trace: Option<&mut Workload>,
+) -> (f64, f64) {
     let mut processor = CosmoProcessor::new(config.sample_rate);
+    processor.set_voice_limit(DEFAULT_NOTES.len());
     let params = (scenario.build_params)();
     processor.set_params(params);
     let param_variants = scenario.build_param_variants.map(|build_param_variants| {
@@ -1179,11 +1274,48 @@ fn render_pass(config: &BenchmarkConfig, scenario: &Scenario, total_samples: usi
     let mut checksum = 0.0_f64;
     let mut block_index = 0usize;
 
+    let burst = match scenario.name {
+        "brass-steal-1" => 1,
+        "brass-steal-4" => 4,
+        "brass-steal-8" => 8,
+        _ => 0,
+    };
+    let interval = ((config.sample_rate * 0.05 / config.block_size as f32).round() as usize).max(1);
+    let mut next_key = 0;
+    let mut block = vec![0.0_f32; config.block_size];
+    let pass_start = Instant::now();
     while rendered_samples < total_samples {
         let remaining = total_samples - rendered_samples;
         let this_block = remaining.min(config.block_size);
-        let mut block = vec![0.0_f32; this_block];
-        processor.process(&mut block);
+        let block = &mut block[..this_block];
+        let event = block_index != 0 && block_index.is_multiple_of(interval);
+        let start = (event && burst > 0 && trace.is_some()).then(Instant::now);
+        if event && burst > 0 {
+            for _ in 0..burst {
+                // Cycle through more distinct keys than the eight available slots.
+                let note = 65 + next_key % 24;
+                next_key = (next_key + 1) % 24;
+                processor.note_on(note, midi_note_to_freq(note), 0.85);
+            }
+        } else if event && scenario.name == "brass-repeat" {
+            let note = DEFAULT_NOTES[0];
+            if (block_index / interval).is_multiple_of(2) {
+                processor.note_on(note, midi_note_to_freq(note), 0.85);
+            } else {
+                processor.note_off(note);
+            }
+        }
+        if let Some(stats) = trace.as_deref_mut() {
+            stats.observe(&processor, this_block);
+        }
+        processor.process(block);
+        if let (Some(start), Some(stats)) = (start, trace.as_deref_mut())
+            && this_block == config.block_size
+        {
+            stats
+                .event_blocks_us
+                .push(start.elapsed().as_secs_f64() * 1e6);
+        }
         checksum += block
             .iter()
             .map(|sample| f64::from(sample.abs()))
@@ -1208,19 +1340,35 @@ fn render_pass(config: &BenchmarkConfig, scenario: &Scenario, total_samples: usi
         }
     }
 
-    checksum
+    (checksum, pass_start.elapsed().as_secs_f64() * 1000.0)
 }
 
 fn run_case(config: &BenchmarkConfig, scenario: &Scenario) -> Result<CaseResult, String> {
     let total_samples = (config.seconds * config.sample_rate) as usize;
+    if total_samples == 0 {
+        return Err("duration is shorter than one frame".into());
+    }
+    if (scenario.name.starts_with("brass-steal-") && config.voices != 8)
+        || (scenario.name == "brass-repeat" && config.voices != 1)
+    {
+        return Err("use --voices 8 for steals and --voices 1 for repeats".into());
+    }
     let mut elapsed_ms_runs = Vec::with_capacity(config.iterations);
     let mut final_checksum = 0.0_f64;
+    let mut workload = Workload::default();
+    // Collect the trace during a warmup, or separately if there is no warmup.
+    if config.warmup_iterations == 0 {
+        render_pass(config, scenario, total_samples, Some(&mut workload));
+    }
 
     for run_idx in 0..(config.warmup_iterations + config.iterations) {
-        let start = Instant::now();
-        let checksum = render_pass(config, scenario, total_samples);
+        let (checksum, elapsed_ms) = render_pass(
+            config,
+            scenario,
+            total_samples,
+            (run_idx == 0 && config.warmup_iterations > 0).then_some(&mut workload),
+        );
 
-        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
         if run_idx >= config.warmup_iterations {
             elapsed_ms_runs.push(elapsed_ms);
             final_checksum = checksum;
@@ -1238,6 +1386,7 @@ fn run_case(config: &BenchmarkConfig, scenario: &Scenario) -> Result<CaseResult,
         elapsed_ms_runs,
         rendered_samples: (config.seconds * config.sample_rate) as usize,
         checksum: final_checksum,
+        workload,
     })
 }
 
@@ -1287,6 +1436,22 @@ fn summarize(result: &CaseResult) -> BTreeMap<&'static str, f64> {
     summary.insert("realtimeFactorP95", realtime_factor_p95);
     summary.insert("nsPerSampleP50", ns_per_sample_p50);
     summary.insert("rtCpuPercentP50", rt_cpu_percent_p50);
+    let load = &result.workload;
+    let frames = result.rendered_samples as f64;
+    let mean = (load.active_frames + load.tail_frames) as f64 / frames;
+    summary.insert("meanVoices", mean);
+    summary.insert("meanReleasing", load.releasing_frames as f64 / frames);
+    summary.insert("meanStealTails", load.tail_frames as f64 / frames);
+    summary.insert("peakSlots", load.peak_slots as f64);
+    if mean > 0.0 {
+        summary.insert("nsPerVoiceFrame", ns_per_sample_p50 / mean);
+    }
+    if !load.event_blocks_us.is_empty() {
+        let mut times = load.event_blocks_us.clone();
+        times.sort_by(f64::total_cmp);
+        summary.insert("eventBlockUsP95", percentile(&times, 0.95));
+        summary.insert("eventBlocks", times.len() as f64);
+    }
     summary.insert("checksum", result.checksum);
     summary
 }
@@ -1303,6 +1468,16 @@ fn print_text(case: &CaseResult, summary: &BTreeMap<&'static str, f64>, descript
     );
     println!("  description={description}");
     println!(
+        "  mean voices={:.2} releasing={:.2} steal tails={:.2} peak slots={}",
+        summary["meanVoices"],
+        summary["meanReleasing"],
+        summary["meanStealTails"],
+        summary["peakSlots"]
+    );
+    if let Some(time) = summary.get("eventBlockUsP95") {
+        println!("  steal block p95={time:.2} us");
+    }
+    println!(
         "  p50={:.2}ms p95={:.2}ms max={:.2}ms",
         summary["p50Ms"], summary["p95Ms"], summary["maxMs"]
     );
@@ -1317,6 +1492,7 @@ fn case_json(case: &CaseResult, summary: &BTreeMap<&'static str, f64>) -> serde_
     serde_json::json!({
         "scenario": case.scenario,
         "voices": case.voices,
+        "voiceLimit": DEFAULT_NOTES.len(),
         "seconds": case.seconds,
         "sampleRate": case.sample_rate,
         "blockSize": case.block_size,
@@ -1449,5 +1625,57 @@ pub(crate) fn benchmark_case(
     let mut config = BenchmarkConfig::default();
     config.scenario = scenario_name.to_string();
     config.voices = voices;
-    Ok(render_pass(&config, &scenario, total_samples))
+    Ok(render_pass(&config, &scenario, total_samples, None).0)
+}
+
+#[cfg(test)]
+mod workload_tests {
+
+    #[test]
+    fn trace_counts_releases_and_weights_short_blocks() {
+        use super::*;
+        let mut processor = CosmoProcessor::new(48000.);
+        processor.note_on(60, midi_note_to_freq(60), 1.);
+        let mut trace = Workload::default();
+        trace.observe(&processor, 128);
+        processor.note_off(60);
+        processor.note_on(64, midi_note_to_freq(64), 1.);
+        trace.observe(&processor, 32);
+        assert_eq!(
+            (
+                trace.active_frames,
+                trace.releasing_frames,
+                trace.peak_slots
+            ),
+            (192, 32, 2)
+        );
+    }
+
+    #[test]
+    fn controlled_load_and_bursts_are_reproducible() {
+        use super::*;
+        for (name, voices) in [("brass-held", 3), ("brass-steal-4", 8), ("brass-repeat", 1)] {
+            let cfg = BenchmarkConfig {
+                voices,
+                seconds: 0.25,
+                iterations: 1,
+                warmup_iterations: 0,
+                ..Default::default()
+            };
+            let scenario = find_scenario(name).unwrap();
+            let case = run_case(&cfg, &scenario).unwrap();
+            let mut trace = Workload::default();
+            assert_eq!(
+                case.checksum,
+                render_pass(&cfg, &scenario, case.rendered_samples, Some(&mut trace)).0
+            );
+            assert!(case.checksum > 0.);
+            let summary = summarize(&case);
+            match name {
+                "brass-held" => assert_eq!(summary["meanVoices"], 3.),
+                "brass-steal-4" => assert_eq!(summary["eventBlocks"], 4.),
+                _ => assert!(summary["meanReleasing"] > 0.),
+            }
+        }
+    }
 }

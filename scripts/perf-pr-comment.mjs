@@ -2,7 +2,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const COMMENT_MARKER = "<!-- perf-benchmark-comment -->";
-const DEFAULT_HEAVY_PRESET_NAMES = ["Rise", "Flute", "Chants"];
 
 function parseArgs(argv) {
 	const options = {
@@ -89,11 +88,8 @@ const markdown = options.uiOnly
 			options.marker,
 			`## Engine Benchmarks vs ${options.baseRef}`,
 			"",
-			`Web UI presets: \`${DEFAULT_HEAVY_PRESET_NAMES.join("`, `")}\``,
-			"",
 			renderSection("Rust Engine", engineCompare),
-			"",
-			renderSection("Web UI", uiCompare),
+			...(uiCompare ? ["", renderSection("Web UI", uiCompare)] : []),
 			"",
 			`_Updated: ${new Date().toISOString()}_`,
 		].join("\n");
