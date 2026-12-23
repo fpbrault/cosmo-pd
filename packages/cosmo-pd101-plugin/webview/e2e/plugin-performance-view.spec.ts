@@ -119,6 +119,39 @@ test.describe("Simple workspace", () => {
 		});
 		const groups = envelopeEditor.getByRole("group");
 		const initial = await groups.count();
+		const pair = groups.first().getByRole("spinbutton");
+		if (initial > 1) {
+			const positions = await pair.evaluateAll((knobs) =>
+				knobs.map((knob) => ({
+					x: knob.getBoundingClientRect().x,
+					y: knob.getBoundingClientRect().y,
+				})),
+			);
+			expect(positions).toHaveLength(2);
+			expect(positions[0].y).toBe(positions[1].y);
+			expect(positions[0].x).toBeLessThan(positions[1].x);
+		}
+		// The locked endpoint must share the Rate label and value baselines.
+		const lastStep = groups.last();
+		const locked = lastStep.getByTitle("Final level is fixed at zero");
+		const rateLabel = lastStep.getByText("Rate", { exact: true });
+		await expect(locked).toBeVisible();
+		const labelTop = await locked.evaluate(
+			(el) => el.lastElementChild?.getBoundingClientRect().top,
+		);
+		const valueTop = await locked
+			.getByText("00", { exact: true })
+			.evaluate((el) => el.getBoundingClientRect().top);
+		expect(labelTop).toBe(
+			await rateLabel.evaluate(
+				(el) => el.parentElement?.getBoundingClientRect().top,
+			),
+		);
+		expect(valueTop).toBe(
+			await rateLabel.evaluate(
+				(el) => el.nextElementSibling?.getBoundingClientRect().top,
+			),
+		);
 		const height = (await envelopeEditor.locator("canvas").boundingBox())
 			?.height;
 		if (initial < 8) await addStep.click();
@@ -144,7 +177,23 @@ test.describe("Simple workspace", () => {
 			name: "DCO envelope presets",
 		});
 		await expect(dcoPresetList).toBeVisible();
-		await expect(dcoPresetList.locator("canvas").first()).toBeVisible();
+		const options = dcoPresetList.getByRole("option");
+		await expect(options.first().locator("canvas")).toBeVisible();
+		const tiles = await options.evaluateAll((items) =>
+			items.map((el) => el.getBoundingClientRect().toJSON()),
+		);
+		const bounds = await dcoPresetList.boundingBox();
+		expect(tiles.length).toBeGreaterThanOrEqual(9);
+		expect(tiles[0].top).toBe(tiles[1].top);
+		expect(tiles[1].left).toBeGreaterThan(tiles[0].left);
+		expect(
+			tiles.every(
+				(tile) =>
+					bounds &&
+					tile.top >= bounds.y &&
+					tile.bottom <= bounds.y + bounds.height,
+			),
+		).toBe(true);
 		await page.keyboard.press("Escape");
 
 		const soundSummaryBox = await page

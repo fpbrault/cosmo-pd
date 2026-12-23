@@ -48,6 +48,10 @@ export default function StepEnvelopeStepCard({
 	const sustainHoverHandlers = useHoverInfoHandlers(sustainTooltip);
 	const endHoverHandlers = useHoverInfoHandlers(endTooltip);
 
+	const knobClass = simple
+		? "min-w-0"
+		: "h-13 shrink-0 flex-row! justify-center";
+	const knobSize = simple ? 44 : 52;
 	return (
 		<fieldset
 			aria-label={t("tooltips.phaseLine.stepAria", {
@@ -65,14 +69,34 @@ export default function StepEnvelopeStepCard({
 				{simple ? stepIndex + 1 : String(stepIndex + 1).padStart(2, "0")}
 			</span>
 			{isActiveStep ? (
-				<>
+				<div
+					className={
+						simple ? "mx-auto grid w-full max-w-36 grid-cols-2" : "contents"
+					}
+				>
 					{isEndStep ? (
 						<div
 							title={t("tooltips.phaseLine.fixedLevel")}
-							className="text-base-content/75 flex h-13 items-center justify-center gap-2 font-mono max-[480px]:gap-0"
+							className={
+								simple
+									? "text-base-content/75 flex flex-col items-center gap-0.5 font-mono"
+									: "text-base-content/75 flex h-13 items-center justify-center gap-2 font-mono max-[480px]:gap-0"
+							}
 						>
-							<FiLock aria-hidden size={18} />
-							<span className="text-[0.58rem] font-semibold uppercase">
+							<span
+								className={
+									simple ? "grid flex-1 place-items-center pb-0.5" : "contents"
+								}
+							>
+								<FiLock aria-hidden size={18} />
+							</span>
+							<span
+								className={
+									simple
+										? "text-4xs tracking-wider uppercase"
+										: "text-[0.58rem] font-semibold uppercase"
+								}
+							>
 								{t(
 									simple
 										? "simpleMode.envelope.level"
@@ -85,10 +109,10 @@ export default function StepEnvelopeStepCard({
 						<ControlKnob
 							value={step.level ?? 0}
 							onChange={onLevelChange}
-							size={52}
+							size={knobSize}
 							showReadout
-							className="h-13 shrink-0 flex-row! justify-center"
-							labelClassName="text-left tracking-wider! [&>span:last-child]:text-base [&>span:last-child]:text-inherit! text-inherit!"
+							className={knobClass}
+							labelClassName={`tracking-wider! [&>span:last-child]:text-base [&>span:last-child]:text-inherit! text-inherit! ${simple ? "" : "text-left"}`}
 							min={0}
 							max={99}
 							label={t(
@@ -119,17 +143,17 @@ export default function StepEnvelopeStepCard({
 						})}
 						valueFormatter={(v) => String(Math.round(v)).padStart(2, "0")}
 						color="#d6d1ca"
-						size={52}
+						size={knobSize}
 						showReadout
-						className="h-13 shrink-0 flex-row! justify-center"
-						labelClassName="text-base-content/80! text-left tracking-wider! [&>span:last-child]:text-base"
+						className={knobClass}
+						labelClassName={`text-base-content/80! tracking-wider! [&>span:last-child]:text-base ${simple ? "" : "text-left"}`}
 						modDestination={resolveTargetFromMetadata("env.stepRate", {
 							lineIndex,
 							envKind,
 							stepIndex: stepIndex + 1,
 						})}
 					/>
-				</>
+				</div>
 			) : (
 				<span
 					aria-hidden

@@ -130,7 +130,9 @@ export default memo(function CompactEnvelopePreset({
 				ariaLabel={t("simpleMode.envelope.presetList", { title })}
 				placement="top"
 			>
-				<div className="grid max-h-72 w-72 grid-cols-1 overflow-y-auto p-1">
+				<div
+					className={`grid max-h-[45vh] max-w-[calc(100vw-2rem)] grid-cols-3 gap-1 overflow-y-auto p-1.5 ${presetOptions.length > 9 ? "w-[40rem] sm:grid-cols-4" : "w-[30rem]"}`}
+				>
 					{presetOptions.map((option) => (
 						<button
 							key={option.id}
@@ -141,16 +143,17 @@ export default memo(function CompactEnvelopePreset({
 								handlePresetChange(option.id);
 								setPresetOpen(false);
 							}}
-							className="btn btn-ghost aria-selected:border-cz-light-blue aria-selected:bg-cz-inset h-auto min-h-0 justify-start gap-2 rounded-sm border border-transparent px-2 py-1 font-mono text-[0.65rem] uppercase"
+							title={option.label}
+							className="bg-cz-inset/75 hover:border-cz-cream/60 aria-selected:border-cz-light-blue aria-selected:bg-cz-light-blue/15 flex min-w-0 cursor-pointer flex-col gap-1 rounded border border-transparent p-1 font-mono text-[0.61rem] font-bold uppercase"
 						>
-							<span className="w-24 shrink-0" aria-hidden="true">
+							<span className="block w-full" aria-hidden="true">
 								<EnvelopeCanvas
 									envelope={option.envelope}
 									color={color}
 									large={false}
 								/>
 							</span>
-							<span className="truncate">{option.label}</span>
+							<span className="w-full truncate">{option.label}</span>
 						</button>
 					))}
 				</div>
