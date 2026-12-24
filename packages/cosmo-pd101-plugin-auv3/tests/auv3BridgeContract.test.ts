@@ -355,7 +355,7 @@ describe("AUv3 bridge contract", () => {
 		expect(sessionSource).toContain("cz-host-context-changed");
 	});
 
-	it("keeps restored document params on the raw restore path", () => {
+	it("cuts voices when restoring raw document params on a live engine", () => {
 		const swiftSource = readText(
 			path.join(
 				packageRoot,
@@ -365,7 +365,7 @@ describe("AUv3 bridge contract", () => {
 
 		expect(swiftSource).toContain("paramsJson() ?? savedStateJson");
 		expect(swiftSource).toContain(
-			"_ = setParamsJson(json, notifyWebView: true, isRaw: true)",
+			"_ = setParamsJson(json, notifyWebView: true, isRaw: true, cutVoices: true)",
 		);
 		expect(swiftSource).toContain(
 			"_ = setParamsJson(pending, notifyWebView: true, isRaw: true)",
