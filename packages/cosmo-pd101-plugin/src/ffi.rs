@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use cosmo_synth_engine::envelope::{
     compute_env_level_norms, normalize_synth_params_envelopes_to_raw_if_human,
 };
+use cosmo_synth_engine::fx::FxChain;
 use cosmo_synth_engine::params::{
     EngineParamReadoutFormatV1, SynthParams, engine_param_default_v1, engine_param_ui_meta_v1,
     set_parameter_value_by_key,
@@ -456,14 +457,14 @@ impl FfiAudioState {
             .unwrap_or(0.0)
     }
 
-    fn apply_command(&mut self, command: EngineCommand, retired: &ArrayQueue<Arc<SynthParams>>) {
+    fn apply_command(&mut self, command: EngineCommand, engine: &CosmoPd101FfiEngine) {
         match command {
             EngineCommand::ResetAudioState => self.processor.reset_audio_state(),
             EngineCommand::SetVoiceLimit(limit) => self.processor.set_voice_limit(limit),
             EngineCommand::SetParams(params) => {
                 let previous = Arc::clone(&self.processor.params);
                 self.processor.set_shared_params(params);
-                if let Err(previous) = retired.push(previous) {
+                if let Err(previous) = engine.retired_params.push(previous) {
                     std::mem::forget(previous);
                 }
             }
@@ -474,7 +475,17 @@ impl FfiAudioState {
             } => self.processor.note_on(note, frequency, velocity),
             EngineCommand::NoteOff(note) => self.processor.note_off(note),
             EngineCommand::AllNotesOff => self.processor.all_notes_off(),
-            EngineCommand::CutVoices => self.processor.cut_voices(),
+            EngineCommand::CutVoices => {
+                self.processor.cut_voices();
+                // Several preset cuts can arrive before the next render. No audio
+                // enters the effects between those commands, so one swap suffices.
+                if let Some(mut clean) = engine.prepared_fx.pop() {
+                    std::mem::swap(&mut self.processor.fx, &mut *clean);
+                    self.processor.update_fx();
+                    let result = engine.retired_fx.push(clean);
+                    debug_assert!(result.is_ok());
+                }
+            }
             EngineCommand::SetSustain(on) => self.processor.set_sustain(on),
             EngineCommand::SetPitchBend(value) => self.processor.set_pitch_bend(value),
             EngineCommand::SetModWheel(value) => self.processor.set_mod_wheel(value),
@@ -495,7 +506,7 @@ impl FfiAudioState {
         }
 
         while let Some(command) = engine.commands.pop() {
-            self.apply_command(command, &engine.retired_params);
+            self.apply_command(command, engine);
         }
         {
             let block = &mut self.scratch[..frames];
@@ -531,6 +542,9 @@ pub struct CosmoPd101FfiEngine {
     audio: UnsafeCell<FfiAudioState>,
     render_active: AtomicBool,
     commands: ArrayQueue<EngineCommand>,
+    sample_rate: f32,
+    prepared_fx: ArrayQueue<Box<FxChain>>,
+    retired_fx: ArrayQueue<Box<FxChain>>,
     retired_params: ArrayQueue<Arc<SynthParams>>,
     params: Mutex<Arc<SynthParams>>,
     scope_snapshot: Mutex<ScopeRing>,
@@ -550,6 +564,10 @@ impl CosmoPd101FfiEngine {
             audio: UnsafeCell::new(FfiAudioState::new(sample_rate, max_frames)),
             render_active: AtomicBool::new(false),
             commands: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
+            sample_rate,
+            prepared_fx: ArrayQueue::new(1),
+            // One swap may be in flight while the control thread prepares the next.
+            retired_fx: ArrayQueue::new(2),
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
             params: Mutex::new(params),
             scope_snapshot: Mutex::new(ScopeRing::new(sample_rate)),
@@ -1202,6 +1220,18 @@ pub extern "C" fn cosmo_pd101_ffi_cut_voices(
     let Ok(engine) = engine_ref(engine) else {
         return CosmoPd101FfiStatus::NullPointer;
     };
+    // Preset changes run on the control thread. Keep allocation and destruction
+    // of delay/reverb buffers here, including when the host suspends rendering.
+    let _guard = engine
+        .params
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    if engine.prepared_fx.is_empty() {
+        while engine.retired_fx.pop().is_some() {}
+        let clean = Box::new(FxChain::new(engine.sample_rate));
+        let result = engine.prepared_fx.push(clean);
+        debug_assert!(result.is_ok());
+    }
     engine.enqueue(EngineCommand::CutVoices)
 }
 
@@ -1485,6 +1515,65 @@ mod tests {
         render(&mut output);
         assert!(output.iter().any(|s| s.abs() > 0.0001));
         unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn returning_to_anomalous_transmission_does_not_replay_effect_history() {
+        let render = |play: bool| {
+            let engine = cosmo_pd101_ffi_engine_create(48_000., 128);
+            let mut block = [0.; 128];
+            let mut returned = Vec::new();
+            for (i, name) in [
+                "Anomalous Transmission",
+                "Blissful Brass",
+                "Anomalous Transmission",
+            ]
+            .iter()
+            .enumerate()
+            {
+                let preset = factory_presets().iter().find(|p| p.name == *name).unwrap();
+                let json = std::ffi::CString::new(preset.params_json.as_str()).unwrap();
+                assert_eq!(cosmo_pd101_ffi_cut_voices(engine), CosmoPd101FfiStatus::Ok);
+                assert_eq!(
+                    unsafe { cosmo_pd101_ffi_set_params_json(engine, json.as_ptr()) },
+                    CosmoPd101FfiStatus::Ok
+                );
+                if play && i == 0 {
+                    assert_eq!(
+                        cosmo_pd101_ffi_note_on(engine, 60, 261.626, 1.),
+                        CosmoPd101FfiStatus::Ok
+                    );
+                }
+                let mut peak = 0.0_f32;
+                for _ in 0..375 {
+                    assert_eq!(
+                        unsafe {
+                            cosmo_pd101_ffi_render_mono(engine, block.as_mut_ptr(), block.len())
+                        },
+                        CosmoPd101FfiStatus::Ok
+                    );
+                    peak = block.iter().fold(peak, |m, s| m.max(s.abs()));
+                    if i == 2 {
+                        returned.extend_from_slice(&block);
+                    }
+                }
+                if play && i == 0 {
+                    assert!(peak > 0.05);
+                }
+                if i == 1 {
+                    assert_eq!(peak, 0.);
+                }
+            }
+            unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+            returned
+        };
+        // Lo-fi generates a noise floor even with no notes. Compare against a silent performance.
+        let residual = render(true)
+            .iter()
+            .zip(render(false))
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(residual < 1e-6, "previous preset leaked audio: {residual}");
     }
 
     #[test]
