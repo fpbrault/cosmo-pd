@@ -56,7 +56,7 @@ pub fn apply_input_event(processor: &mut CosmoProcessor, event: CosmoInputEvent)
             processor.set_poly_aftertouch(note, value);
         }
         CosmoInputEvent::Macro { index, value } => processor.set_macro(index, value),
-        CosmoInputEvent::Panic => processor.all_notes_off(),
+        CosmoInputEvent::Panic => processor.cut_voices(),
     }
 }
 

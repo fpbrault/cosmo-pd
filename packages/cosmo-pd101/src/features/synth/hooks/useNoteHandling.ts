@@ -263,7 +263,7 @@ export function useNoteHandling({
 				if (!keyboardPassthrough) {
 					event.preventDefault();
 				}
-				if (!sustainRef.current) setSustain(true);
+				if (!event.repeat && !sustainRef.current) setSustain(true);
 				return;
 			}
 			const key = event.key.toLowerCase();
@@ -273,7 +273,8 @@ export function useNoteHandling({
 				event.preventDefault();
 			}
 			const note = pcKeyboardBaseNote + offset;
-			if (activeNotesRef.current.has(note)) return;
+			// A preset switch clears active notes while the physical key may still be down.
+			if (event.repeat || activeNotesRef.current.has(note)) return;
 			sendNoteOn(note);
 		};
 

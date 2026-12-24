@@ -84,6 +84,7 @@ CosmoPd101FfiStatus cosmo_pd101_ffi_note_on(
 );
 CosmoPd101FfiStatus cosmo_pd101_ffi_note_off(CosmoPd101FfiEngine* engine, uint8_t note);
 CosmoPd101FfiStatus cosmo_pd101_ffi_all_notes_off(CosmoPd101FfiEngine* engine);
+CosmoPd101FfiStatus cosmo_pd101_ffi_cut_voices(CosmoPd101FfiEngine* engine);
 CosmoPd101FfiStatus cosmo_pd101_ffi_set_sustain(CosmoPd101FfiEngine* engine, bool on);
 CosmoPd101FfiStatus cosmo_pd101_ffi_set_pitch_bend(CosmoPd101FfiEngine* engine, float value);
 CosmoPd101FfiStatus cosmo_pd101_ffi_set_mod_wheel(CosmoPd101FfiEngine* engine, float value);

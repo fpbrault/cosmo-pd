@@ -308,17 +308,26 @@ impl CosmoProcessor {
         debug_assert_eq!(self.mono_held_notes.capacity(), MAX_VOICES);
     }
 
-    /// Hard reset runtime voice/FX state while keeping current parameters.
-    pub fn reset_audio_state(&mut self) {
-        self.voices = array::from_fn(|_| Voice::new());
+    /// Silence every note immediately, including release and steal tails.
+    /// Keep FX and controller settings intact on the audio thread.
+    pub fn cut_voices(&mut self) {
+        for voice in &mut self.voices {
+            *voice = Voice::new();
+        }
         self.steal_tails.clear();
-        self.fx = FxChain::new(self.sample_rate);
-        self.update_fx();
         self.active_notes.clear();
         self.mono_stack.clear();
         self.mono_held_notes.clear();
         self.pending_mono_retrigger = None;
         self.sustain_on = false;
+        self.render_voice_limit = self.voice_limit;
+    }
+
+    /// Hard reset runtime voice/FX state while keeping current parameters.
+    pub fn reset_audio_state(&mut self) {
+        self.cut_voices();
+        self.fx = FxChain::new(self.sample_rate);
+        self.update_fx();
         self.lfo_phase = 0.0;
         self.lfo2_phase = 0.0;
         self.random_phase = 0.0;
@@ -340,7 +349,6 @@ impl CosmoProcessor {
         self.line1_scratch = self.params.line1;
         self.line2_scratch = self.params.line2;
         self.envelope_timing = EnvelopeTimingCache::new(self.sample_rate);
-        self.render_voice_limit = self.voice_limit;
         self.rebuild_compiled_params();
     }
 
@@ -997,6 +1005,39 @@ mod tests {
             assert!(proc.steal_tails.is_empty());
             assert_eq!(proc.voices[0].voice_steal_fade, 0);
         }
+    }
+
+    #[test]
+    fn preset_panic_cuts_held_released_sustained_and_stolen_voices() {
+        let mut proc = CosmoProcessor::new(48_000.);
+        proc.set_voice_limit(3);
+        for note in 60..63 {
+            proc.note_on(note, midi_note_to_freq(note), 1.);
+        }
+        proc.process(&mut [0.; 2048]);
+        proc.note_off(61);
+        proc.set_sustain(true);
+        proc.note_off(62);
+        proc.note_on(64, midi_note_to_freq(64), 1.);
+        assert!(!proc.steal_tails.is_empty());
+
+        let mut next = (*proc.params).clone();
+        next.volume = 0.7;
+        proc.set_params_raw(next.clone());
+        let mut output = [0.; 64];
+        proc.process(&mut output);
+        assert!(output.iter().any(|sample| sample.abs() > 0.0001));
+
+        proc.apply_input_event(CosmoInputEvent::Panic);
+        proc.set_params_raw(next);
+        proc.process(&mut output);
+        assert_eq!(output, [0.; 64]);
+        assert!(!proc.sustain_on);
+        assert!(proc.steal_tails.is_empty());
+        proc.note_on(64, midi_note_to_freq(64), 1.);
+        proc.process(&mut [0.; 2048]);
+        proc.process(&mut output);
+        assert!(output.iter().any(|sample| sample.abs() > 0.0001));
     }
 
     #[test]

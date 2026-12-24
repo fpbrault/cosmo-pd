@@ -414,6 +414,7 @@ enum EngineCommand {
     },
     NoteOff(u8),
     AllNotesOff,
+    CutVoices,
     SetSustain(bool),
     SetPitchBend(f32),
     SetModWheel(f32),
@@ -472,12 +473,8 @@ impl FfiAudioState {
                 velocity,
             } => self.processor.note_on(note, frequency, velocity),
             EngineCommand::NoteOff(note) => self.processor.note_off(note),
-            EngineCommand::AllNotesOff => {
-                self.processor.set_sustain(false);
-                for note in 0u8..=127 {
-                    self.processor.note_off(note);
-                }
-            }
+            EngineCommand::AllNotesOff => self.processor.all_notes_off(),
+            EngineCommand::CutVoices => self.processor.cut_voices(),
             EngineCommand::SetSustain(on) => self.processor.set_sustain(on),
             EngineCommand::SetPitchBend(value) => self.processor.set_pitch_bend(value),
             EngineCommand::SetModWheel(value) => self.processor.set_mod_wheel(value),
@@ -1199,6 +1196,16 @@ pub extern "C" fn cosmo_pd101_ffi_all_notes_off(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn cosmo_pd101_ffi_cut_voices(
+    engine: *mut CosmoPd101FfiEngine,
+) -> CosmoPd101FfiStatus {
+    let Ok(engine) = engine_ref(engine) else {
+        return CosmoPd101FfiStatus::NullPointer;
+    };
+    engine.enqueue(EngineCommand::CutVoices)
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn cosmo_pd101_ffi_set_sustain(
     engine: *mut CosmoPd101FfiEngine,
     on: bool,
@@ -1453,6 +1460,30 @@ mod tests {
         assert!(left.iter().any(|sample| sample.abs() > 0.000_001));
         assert_eq!(left, right);
 
+        unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn ffi_preset_cut_respects_queued_note_order() {
+        let engine = cosmo_pd101_ffi_engine_create(48_000., 128);
+        let mut output = [0.; 128];
+        let render = |output: &mut [f32]| {
+            assert_eq!(
+                unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) },
+                CosmoPd101FfiStatus::Ok
+            );
+        };
+        cosmo_pd101_ffi_note_on(engine, 60, 0., 1.);
+        render(&mut output);
+        assert!(output.iter().any(|s| s.abs() > 0.0001));
+        cosmo_pd101_ffi_note_on(engine, 62, 0., 1.);
+        cosmo_pd101_ffi_cut_voices(engine);
+        render(&mut output);
+        assert_eq!(output, [0.; 128]);
+        cosmo_pd101_ffi_cut_voices(engine);
+        cosmo_pd101_ffi_note_on(engine, 60, 0., 1.);
+        render(&mut output);
+        assert!(output.iter().any(|s| s.abs() > 0.0001));
         unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
     }
 
