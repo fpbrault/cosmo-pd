@@ -110,7 +110,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			if let json = newValue?["CzParamsJson"] as? String {
 				if hasAllocatedEngine {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: applying json len=%d", json.count)
-					_ = setParamsJson(json, notifyWebView: true, isRaw: true)
+					_ = setParamsJson(json, notifyWebView: true, isRaw: true, cutVoices: true)
 				} else {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: engine nil, buffering len=%d", json.count)
 					pendingParamsJson = json
