@@ -293,9 +293,12 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
-	public func setParamsJson(_ json: String, notifyWebView: Bool = false, selectedPresetName: String? = nil, isRaw: Bool = false) -> Bool {
+	public func setParamsJson(_ json: String, notifyWebView: Bool = false, selectedPresetName: String? = nil, isRaw: Bool = false, cutVoices: Bool = false) -> Bool {
 		os_log(.default, log: czAULog, "[CzAU] setParamsJson: engine=%@ len=%d notify=%@ isRaw=%@", hasAllocatedEngine ? "ok" : "NIL", json.count, notifyWebView ? "yes" : "no", isRaw ? "yes" : "no")
 		let didSet = withRetainedEngine { engine in
+			if cutVoices {
+				guard cosmo_pd101_ffi_cut_voices(engine) == CosmoPd101FfiStatus.ok.rawValue else { return false }
+			}
 			let didSet = json.withCString { pointer in
 				let status: Int32
 				if isRaw {
@@ -441,7 +444,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				Float(payload["value"] as? Double ?? 0)
 			)
 		case "panic":
-			_ = cosmo_pd101_ffi_all_notes_off(engine)
+			_ = cosmo_pd101_ffi_cut_voices(engine)
 		default:
 			break
 		}
@@ -491,7 +494,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		NSLog("[CzAU] applyFactoryPreset index=%d", index)
 		let presetName = availableFactoryPresets.first(where: { Int($0.number) == index })?.name
-		return setParamsJson(json, notifyWebView: true, selectedPresetName: presetName)
+		return setParamsJson(json, notifyWebView: true, selectedPresetName: presetName, cutVoices: true)
 	}
 
 	/// Selects and applies the first factory preset on fresh startup when no

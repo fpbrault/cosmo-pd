@@ -66,6 +66,9 @@ func cosmo_pd101_ffi_note_off(_ engine: CosmoPd101FfiEngineRef?, _ note: UInt8) 
 @_silgen_name("cosmo_pd101_ffi_all_notes_off")
 func cosmo_pd101_ffi_all_notes_off(_ engine: CosmoPd101FfiEngineRef?) -> Int32
 
+@_silgen_name("cosmo_pd101_ffi_cut_voices")
+func cosmo_pd101_ffi_cut_voices(_ engine: CosmoPd101FfiEngineRef?) -> Int32
+
 @_silgen_name("cosmo_pd101_ffi_set_sustain")
 func cosmo_pd101_ffi_set_sustain(_ engine: CosmoPd101FfiEngineRef?, _ on: Bool) -> Int32
 

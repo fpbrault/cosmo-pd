@@ -154,6 +154,30 @@ describe("useNoteHandling", () => {
 		expect(result.current.modWheel).toBe(0.9);
 	});
 
+	it("ignores held key repeats after a preset panic until a fresh press", () => {
+		const { result } = renderHook(() =>
+			useNoteHandling({ eventSink: mockEventSink }),
+		);
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
+		});
+		expect(result.current.activeNotes).toContain(48);
+		act(() => result.current.panic());
+		mockEventSink.mockClear();
+		act(() => {
+			window.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "z", repeat: true }),
+			);
+		});
+		expect(result.current.activeNotes).toEqual([]);
+		expect(mockEventSink).not.toHaveBeenCalled();
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keyup", { key: "z" }));
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
+		});
+		expect(result.current.activeNotes).toContain(48);
+	});
+
 	it("handles keyboard input — maps z to base note (C3, MIDI 48)", () => {
 		const { result } = renderHook(() =>
 			useNoteHandling({
