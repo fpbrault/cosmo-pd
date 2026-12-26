@@ -143,6 +143,7 @@ jobs:
         if: steps.resolve.outputs.version_source == 'bumped'
         run: |
           git add packages/cosmo-pd101/site/public/cosmo-synth-engine-wasm packages/cosmo-pd101-plugin/webview/public/cosmo-synth-engine-wasm
+          git add packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj/project.pbxproj
           git add Cargo.toml Cargo.lock package.json packages/cosmo-pd101/package.json packages/cosmo-pd101-plugin/package.json packages/cosmo-pd101-plugin-auv3/package.json packages/cosmo-pd101-docs/package.json packages/cosmo-synth-engine/package.json
           git commit -m "chore(release): ${{ steps.resolve.outputs.tag }}"
 
@@ -266,7 +267,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ needs.release-metadata.outputs.release_ref }}
+          ref: ${{ needs.release-metadata.outputs.release_sha }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -407,7 +408,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ needs.release-metadata.outputs.release_ref }}
+          ref: ${{ needs.release-metadata.outputs.release_sha }}
 
       - name: Run plugin validation action
         uses: ./.github/actions/validate-plugins
@@ -598,10 +599,23 @@ jobs:
     needs: [build-and-package, release-metadata]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: plugins-*
+          path: plugin-assets
+          merge-multiple: true
+
+      - name: Record source revision and installer checksums
+        working-directory: plugin-assets
+        env:
+          RELEASE_SHA: ${{ needs.release-metadata.outputs.release_sha }}
+        run: sha256sum *.pkg *.exe *.tar.gz > "SHA256SUMS-$RELEASE_SHA"
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.release-metadata.outputs.tag }}
           name: ${{ needs.release-metadata.outputs.tag }}
           prerelease: ${{ needs.release-metadata.outputs.is_prerelease == 'true' }}
+          files: plugin-assets/SHA256SUMS-${{ needs.release-metadata.outputs.release_sha }}
           generate_release_notes: true

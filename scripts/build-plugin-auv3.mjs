@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyAppleApp } from "./apple-version.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pluginDir = join(repoRoot, "packages", "cosmo-pd101-plugin");
@@ -223,6 +224,7 @@ async function buildMacHostApp(options) {
 	await run("xcodebuild", xcodeArgs);
 
 	const builtAppPath = join(xcodeProductsDir, "CosmoPD101AUv3Ext-macOS.app");
+	verifyAppleApp(builtAppPath);
 	await cp(builtAppPath, stagedAppPath, { recursive: true });
 	console.log(`AUv3 macOS app staged at ${stagedAppPath}`);
 	return stagedAppPath;
