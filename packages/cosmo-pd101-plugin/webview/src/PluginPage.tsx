@@ -424,16 +424,18 @@ export default function PluginPage({
 	}, [presetManager.allPresetEntries, presetManager.syncExternalSelection]);
 
 	useEffect(() => {
+		if (!bridgeReady || restoreDoneRef.current) return;
+		let cancelled = false;
 		const restore = async () => {
 			const session = await getPresetSession();
-			if (restoreDoneRef.current) {
+			if (cancelled || restoreDoneRef.current) {
 				return;
 			}
+			restoreDoneRef.current = true;
 			if (!session?.activePresetNameBase) {
 				return;
 			}
 
-			restoreDoneRef.current = true;
 			presetManager.syncExternalSelection(
 				{
 					activePresetId: session.activePresetId,
@@ -446,14 +448,21 @@ export default function PluginPage({
 			);
 			await persistPresetSession(session);
 		};
-		void restore();
+		void restore().catch((error) =>
+			console.error("Could not restore preset session", error),
+		);
+		return () => {
+			cancelled = true;
+		};
 	}, [
+		bridgeReady,
 		getPresetSession,
 		persistPresetSession,
 		presetManager.syncExternalSelection,
 	]);
 
 	useEffect(() => {
+		if (!restoreDoneRef.current) return;
 		void persistPresetSession({
 			activePresetId: presetManager.activePresetId,
 			activePresetNameBase: presetManager.activePresetNameBase,
