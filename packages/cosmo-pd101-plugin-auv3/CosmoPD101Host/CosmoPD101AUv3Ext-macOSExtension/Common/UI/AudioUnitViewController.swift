@@ -86,8 +86,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	#else
 	private static let isSizingDebugEnabled = false
 	#endif
-	private var presetSessionState = PresetSessionState()
-	private var editorState = [String: Any]()
 	private var midiLearnState = MidiLearnState()
 	private var paramsVersion = 0
 	private let instanceID = UUID().uuidString
@@ -235,6 +233,13 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		}
 		audioUnit = unit
 		observation = unit.observe(\.allParameterValues, options: [.new]) { _, _ in }
+		unit.documentRestored = { [weak self] in
+			DispatchQueue.main.async { [weak self] in
+				guard let self, self.currentSession != nil else { return }
+				self.destroyEditorSession(reason: "documentRestore")
+				self.installEditorSession(reason: "documentRestore")
+			}
+		}
 		unit.paramsChangedHandler = { [weak self] json, presetName in
 			DispatchQueue.main.async { [weak self] in
 				self?.pushStateToCurrentSession(json, selectedPresetName: presetName)
@@ -320,7 +325,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		case "getPresetSession":
 			sendResponse(session: session, id: id, result: currentPresetSession(for: audioUnit))
 		case "setPresetSession":
-			presetSessionState = PresetSessionState(payload: methodPayload as? [String: Any])
+			audioUnit.instrumentSession.presetSession = methodPayload as? [String: Any] ?? [:]
 			sendResponse(session: session, id: id, result: NSNull())
 		case "getPresetLibrary":
 			sendResponse(session: session, id: id, result: [
@@ -338,18 +343,14 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			}
 			audioUnit.currentPreset = preset
 			paramsVersion += 1
-			presetSessionState.activePresetId = presetId
-			presetSessionState.loadedPresetId = presetId
-			presetSessionState.activePresetNameBase = preset.name
-			presetSessionState.isDirty = false
 			sendResponse(session: session, id: id, result: ["presetName": preset.name])
 		case "setEditorState":
-			editorState = methodPayload as? [String: Any] ?? [:]
+			audioUnit.instrumentSession.editorState = methodPayload as? [String: Any] ?? [:]
 			sendResponse(session: session, id: id, result: NSNull())
 		case "getEditorState":
-			sendResponse(session: session, id: id, result: editorState)
+			sendResponse(session: session, id: id, result: audioUnit.instrumentSession.editorState)
 		case "getMidiLearnState":
-			sendResponse(session: session, id: id, result: midiLearnState.payload)
+			sendResponse(session: session, id: id, result: midiLearnState.payload(session: audioUnit.instrumentSession))
 		case "setMidiLearnMode":
 			midiLearnState.learnMode = methodPayload as? Bool ?? false
 			midiLearnState.version += 1
@@ -368,8 +369,10 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				sendError(session: session, id: id, message: "invalid addMidiBinding payload")
 				return
 			}
-			midiLearnState.bindings.removeAll { $0.paramKey == paramKey }
-			midiLearnState.bindings.append(MidiLearnBinding(paramKey: paramKey, channel: channel, cc: cc))
+			var bindings = audioUnit.instrumentSession.midiBindings
+			bindings.removeAll { $0["paramKey"] as? String == paramKey }
+			bindings.append(MidiLearnBinding(paramKey: paramKey, channel: channel, cc: cc).payload)
+			audioUnit.instrumentSession.midiBindings = bindings
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "removeMidiBinding":
@@ -377,11 +380,11 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				sendError(session: session, id: id, message: "invalid removeMidiBinding payload")
 				return
 			}
-			midiLearnState.bindings.removeAll { $0 == binding }
+			audioUnit.instrumentSession.midiBindings.removeAll { MidiLearnBinding(payload: $0) == binding }
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "clearMidiLearnBindings":
-			midiLearnState.bindings.removeAll()
+			audioUnit.instrumentSession.midiBindings = []
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "getVoiceLimit":
@@ -443,6 +446,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	}
 
 	private func destroyEditorSession(reason: String) {
+		midiLearnState = MidiLearnState()
 		currentSession?.destroy(reason: reason)
 		currentSession = nil
 	}
@@ -812,14 +816,19 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		return json
 	}
 
-	private func currentPresetSession(for audioUnit: AUAudioUnit) -> [String: Any] {
+	private func currentPresetSession(for audioUnit: CosmoPD101AUv3Ext_macOSExtensionAudioUnit) -> [String: Any] {
+		let stored = audioUnit.instrumentSession.presetSession
 		let preset = audioUnit.currentPreset
-		let presetId = presetId(for: preset)
+		let fallback: Any = presetId(for: preset) as Any? ?? NSNull()
+		let loaded = stored["loadedPresetId"] ?? fallback
+		let active = stored["activePresetId"] ?? loaded
+		let name = stored["activePresetNameBase"] as? String ?? preset?.name ?? "Current State"
+		let dirty = stored["isDirty"] as? Bool ?? false
 		return [
-			"activePresetId": presetSessionState.activePresetId ?? presetId as Any,
-			"loadedPresetId": presetSessionState.loadedPresetId ?? presetId as Any,
-			"activePresetNameBase": presetSessionState.activePresetNameBase ?? preset?.name ?? "Current State",
-			"isDirty": presetSessionState.isDirty,
+			"activePresetId": active,
+			"loadedPresetId": loaded,
+			"activePresetNameBase": name,
+			"isDirty": dirty,
 		]
 	}
 
@@ -868,22 +877,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	}
 }
 
-	private struct PresetSessionState {
-		var activePresetId: String?
-		var loadedPresetId: String?
-		var activePresetNameBase: String?
-		var isDirty = false
-
-		init() {}
-
-		init(payload: [String: Any]?) {
-			activePresetId = payload?["activePresetId"] as? String
-			loadedPresetId = payload?["loadedPresetId"] as? String
-			activePresetNameBase = payload?["activePresetNameBase"] as? String
-			isDirty = payload?["isDirty"] as? Bool ?? false
-		}
-	}
-
 	private struct MidiLearnBinding: Equatable {
 		let paramKey: String
 		let channel: Int
@@ -918,16 +911,14 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private struct MidiLearnState {
 		var learnMode = false
 		var pendingParamKey: String?
-		var bindings: [MidiLearnBinding] = []
 		var version = 0
 
-		var payload: [String: Any] {
+		func payload(session: InstrumentSession) -> [String: Any] {
 			[
 				"learnMode": learnMode,
 				"pendingParamKey": pendingParamKey ?? NSNull(),
-				"bindings": bindings.map(\.payload),
-				"version": version,
+				"bindings": session.midiBindings,
+				"version": version + session.midiVersion,
 			]
 		}
 	}
-

@@ -1,3 +1,4 @@
+import CosmoPd101AUv3Support
 import AudioToolbox
 import AVFoundation
 import CoreAudioKit
@@ -10,6 +11,8 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	static let maxSupportedFrameCount = 1024
 	static let standaloneHostPresentationStateKey = "CosmoStandaloneHostPresentation"
 
+	let instrumentSession = InstrumentSession()
+	var documentRestored: (() -> Void)?
 	private let outputBus: AUAudioUnitBus
 	private var outputBusArrayStorage: AUAudioUnitBusArray!
 	private var inputBusArrayStorage: AUAudioUnitBusArray!
@@ -81,6 +84,8 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 						os_log(.error, log: czAULog, "[CzAU] currentPreset set failed: index=%d", index)
 					}
 				} else {
+					pendingParamsJson = nil
+					savedStateJson = nil
 					pendingFactoryPresetIndex = index
 					os_log(.default, log: czAULog, "[CzAU] currentPreset deferred: engine nil index=%d", index)
 				}
@@ -101,6 +106,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			if let json = paramsJson() ?? savedStateJson {
 				state["CzParamsJson"] = json
 			}
+			state[InstrumentSession.documentKey] = instrumentSession.documentData()
 			return state
 		}
 		set {
@@ -108,6 +114,10 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			isStandaloneHostPresentation =
 				newValue?[Self.standaloneHostPresentationStateKey] as? Bool ?? false
 			if let json = newValue?["CzParamsJson"] as? String {
+				pendingFactoryPresetIndex = nil
+				currentPreset = nil
+				instrumentSession.restore(newValue?[InstrumentSession.documentKey] as? Data)
+				defer { documentRestored?() }
 				if hasAllocatedEngine {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: applying json len=%d", json.count)
 					_ = setParamsJson(json, notifyWebView: true, isRaw: true, cutVoices: true)
@@ -494,7 +504,9 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		NSLog("[CzAU] applyFactoryPreset index=%d", index)
 		let presetName = availableFactoryPresets.first(where: { Int($0.number) == index })?.name
-		return setParamsJson(json, notifyWebView: true, selectedPresetName: presetName, cutVoices: true)
+		guard setParamsJson(json, notifyWebView: true, selectedPresetName: presetName, cutVoices: true) else { return false }
+		instrumentSession.presetSession = ["loadedPresetId": String(index), "activePresetNameBase": presetName ?? "Current State", "isDirty": false]
+		return true
 	}
 
 	/// Selects and applies the first factory preset on fresh startup when no
