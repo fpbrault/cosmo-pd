@@ -21,6 +21,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import Auv3HostedScrollbar from "./Auv3HostedScrollbar";
 import Auv3StandaloneSettingsSection from "./Auv3StandaloneSettingsSection";
 import { createPluginPresetManagerRepository } from "./hooks/createPluginPresetManagerRepository";
@@ -287,6 +288,8 @@ export default function PluginPage({
 	}, []);
 	const {
 		bridgeReady,
+		paramsReady,
+		editorReady,
 		getPresetSession,
 		setPresetSession: persistPresetSession,
 	} = usePluginParamBridge({
@@ -303,8 +306,12 @@ export default function PluginPage({
 	);
 	const presetManager = useSynthPresetManager({
 		repository: presetRepository,
+		enabled: bridgeReady,
 	});
-	const restoreDoneRef = useRef(false);
+	const [sessionReady, setSessionReady] = useState(false);
+	const [startupDelayed, setStartupDelayed] = useState(false);
+	const lastSession = useRef<string | null>(null);
+	const { t } = useTranslation("synth");
 
 	useEffect(() => {
 		presetManagerRef.current = presetManager;
@@ -401,9 +408,8 @@ export default function PluginPage({
 			return;
 		}
 		const refresh = () => {
-			void presetManager.reloadLibrary();
+			void presetManager.reloadLibrary().catch(console.error);
 		};
-		refresh();
 		if (!window.__czSharedPresetLibrary) return;
 		window.addEventListener("cz-library-changed", refresh);
 		return () => window.removeEventListener("cz-library-changed", refresh);
@@ -430,51 +436,54 @@ export default function PluginPage({
 	}, [presetManager.allPresetEntries, presetManager.syncExternalSelection]);
 
 	useEffect(() => {
-		if (!bridgeReady || restoreDoneRef.current) return;
+		if (!bridgeReady || !paramsReady || sessionReady) return;
 		let cancelled = false;
-		const restore = async () => {
-			const session = await getPresetSession();
-			if (cancelled || restoreDoneRef.current) {
-				return;
-			}
-			restoreDoneRef.current = true;
-			if (!session?.activePresetNameBase) {
-				return;
-			}
-
-			presetManager.syncExternalSelection(
-				{
-					activePresetId: session.activePresetId,
-					activePresetNameBase: session.activePresetNameBase,
-					isDirty: session.isDirty,
-				},
-				{
-					stateSync: session.isDirty ? "immediate" : "deferred",
-				},
+		void getPresetSession()
+			.then((session) => {
+				if (cancelled) return;
+				if (session?.activePresetNameBase) {
+					const selection = {
+						activePresetId: session.activePresetId,
+						activePresetNameBase: session.activePresetNameBase,
+						isDirty: session.isDirty,
+					};
+					lastSession.current = JSON.stringify(selection);
+					presetManager.syncExternalSelection(selection, {
+						stateSync: "immediate",
+					});
+				}
+				setSessionReady(true);
+			})
+			.catch((error) =>
+				console.error("Could not restore preset session", error),
 			);
-			await persistPresetSession(session);
-		};
-		void restore().catch((error) =>
-			console.error("Could not restore preset session", error),
-		);
 		return () => {
 			cancelled = true;
 		};
 	}, [
 		bridgeReady,
+		paramsReady,
+		sessionReady,
 		getPresetSession,
-		persistPresetSession,
 		presetManager.syncExternalSelection,
 	]);
 
 	useEffect(() => {
-		if (!restoreDoneRef.current) return;
-		void persistPresetSession({
+		if (!sessionReady) return;
+		const selection = {
 			activePresetId: presetManager.activePresetId,
 			activePresetNameBase: presetManager.activePresetNameBase,
 			isDirty: presetManager.isPresetDirty,
-		});
+		};
+		const signature = JSON.stringify(selection);
+		if (lastSession.current === null || signature === lastSession.current) {
+			lastSession.current = signature;
+			return;
+		}
+		lastSession.current = signature;
+		void persistPresetSession(selection).catch(console.error);
 	}, [
+		sessionReady,
 		persistPresetSession,
 		presetManager.activePresetId,
 		presetManager.activePresetNameBase,
@@ -495,10 +504,9 @@ export default function PluginPage({
 				if (typeof limit === "number") {
 					setPluginVoiceLimit(limit);
 				}
+				setVoiceLimitHydrated(true);
 			})
-			.finally(() => {
-				if (!cancelled) setVoiceLimitHydrated(true);
-			});
+			.catch(console.error);
 		return () => {
 			cancelled = true;
 		};
@@ -531,7 +539,44 @@ export default function PluginPage({
 		...zoomStyle,
 		transformOrigin: "top left",
 	};
-	const rendererContent = (
+	const status = presetManager.libraryStatus;
+	const connectionFailed =
+		status.state === "degraded" &&
+		/timed? ?out|not ready/i.test(status.message);
+	const loading =
+		!sessionReady ||
+		!editorReady ||
+		status.state === "loading" ||
+		connectionFailed;
+	useEffect(() => {
+		if (!loading) return;
+		const timer = window.setTimeout(() => setStartupDelayed(true), 12000);
+		return () => window.clearTimeout(timer);
+	}, [loading]);
+	const retry = connectionFailed || startupDelayed;
+	const startupScreen = loading && (
+		<div
+			role="status"
+			className="bg-cz-panel absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 text-center font-mono text-white"
+		>
+			<span className="text-xl tracking-widest text-yellow-300">
+				COSMO PD-101
+			</span>
+			<span className="text-sm">
+				{t(retry ? "presetLibrary.waitingForHost" : "presetLibrary.loading")}
+			</span>
+			{retry && (
+				<button
+					type="button"
+					className="rounded bg-yellow-300 px-5 py-3 text-black"
+					onClick={() => window.dispatchEvent(new Event("cz-retry-startup"))}
+				>
+					{t("presetLibrary.retry")}
+				</button>
+			)}
+		</div>
+	);
+	const rendererContent = !loading && (
 		<PresetManagerProvider value={presetManager}>
 			<SynthRenderer
 				runtime={runtime}
@@ -588,6 +633,7 @@ export default function PluginPage({
 						</div>
 					</div>
 					<Auv3HostedScrollbar viewportRef={hostedScrollViewportRef} />
+					{startupScreen}
 				</div>
 			);
 		}
@@ -610,6 +656,7 @@ export default function PluginPage({
 						{rendererContent}
 					</div>
 				</div>
+				{startupScreen}
 			</div>
 		);
 	}
@@ -630,6 +677,7 @@ export default function PluginPage({
 					{rendererContent}
 				</div>
 			</div>
+			{startupScreen}
 		</div>
 	);
 }

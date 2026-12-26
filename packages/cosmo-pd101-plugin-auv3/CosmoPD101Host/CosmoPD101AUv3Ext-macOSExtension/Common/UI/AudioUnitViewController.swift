@@ -239,9 +239,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		observation = unit.observe(\.allParameterValues, options: [.new]) { _, _ in }
 		unit.documentRestored = { [weak self] in
 			DispatchQueue.main.async { [weak self] in
-				guard let self, self.currentSession != nil else { return }
-				self.destroyEditorSession(reason: "documentRestore")
-				self.installEditorSession(reason: "documentRestore")
+				self?.currentSession?.documentRestored()
 			}
 		}
 		unit.paramsChangedHandler = { [weak self] json, presetName in
@@ -279,7 +277,11 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 
 		switch method {
 		case "getParams":
-			sendResponse(session: session, id: id, result: audioUnit.paramsJson() ?? "{}")
+			guard let json = audioUnit.paramsJson() else {
+				sendError(session: session, id: id, message: "audioUnit not ready")
+				return
+			}
+			sendResponse(session: session, id: id, result: json)
 		case "getParamsVersion":
 			sendResponse(session: session, id: id, result: paramsVersion)
 		case "setParams":

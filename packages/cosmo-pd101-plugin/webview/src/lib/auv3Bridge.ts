@@ -394,6 +394,21 @@ const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
 		await migration;
 		return invokeAuv3(method, payload, 30000);
 	}
+	if (
+		[
+			"getPresetSession",
+			"getEditorState",
+			"getMidiLearnState",
+			"getVoiceLimit",
+		].includes(method)
+	) {
+		try {
+			return await invokeAuv3(method, payload);
+		} catch (error) {
+			if (!/timed out|not ready/i.test(String(error))) throw error;
+			await new Promise((resolve) => window.setTimeout(resolve, 200));
+		}
+	}
 	return invokeAuv3(method, payload);
 });
 

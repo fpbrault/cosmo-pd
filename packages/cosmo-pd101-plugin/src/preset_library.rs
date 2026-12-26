@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 pub use cosmo_pd101_bridge_types::{
     FxModulePresetEntry, PresetBankBundle, PresetBankEntry, PresetBankMetadata, PresetLibraryEntry,
+    PresetLibrarySummaryEntry,
 };
 
 use crate::SynthParams;
@@ -251,6 +252,55 @@ impl PresetLibrary {
                 .collect());
         }
         self.with_connection(|conn| list_entries(conn, source_filter))
+    }
+
+    /// The browser needs labels and filters, never the full synth patch.
+    pub fn list_summaries(
+        &self,
+        source: Option<&str>,
+    ) -> Result<Vec<PresetLibrarySummaryEntry>, String> {
+        if self.initialization_error.is_some() {
+            return Ok(self
+                .factory_entries
+                .iter()
+                .filter(|entry| source.is_none_or(|s| entry.source == s))
+                .map(|entry| PresetLibrarySummaryEntry {
+                    id: entry.id.clone(),
+                    name: entry.name.clone(),
+                    source: entry.source.clone(),
+                    author: entry.author.clone(),
+                    description: entry.description.clone(),
+                    starred: entry.starred,
+                    sort_index: entry.sort_index,
+                    bank_id: entry.bank_id.clone(),
+                    bank_name: entry.bank_name.clone(),
+                    tags: entry.tags.clone(),
+                    favorite: false,
+                })
+                .collect());
+        }
+        self.with_connection(|conn| {
+            let mut statement = conn.prepare(
+                "SELECT id, name, source, author, description, starred, sort_index, bank_id, bank_name, tags_json,
+                    EXISTS(SELECT 1 FROM preset_favorites WHERE preset_id = presets.id)
+                 FROM presets WHERE ?1 IS NULL OR source = ?1
+                 ORDER BY CASE WHEN source = 'user' THEN 1 ELSE 0 END,
+                     CASE WHEN starred THEN 0 ELSE 1 END,
+                     CASE WHEN starred THEN sort_index ELSE 4294967295 END,
+                     name COLLATE NOCASE, id"
+            ).map_err(db_err)?;
+            statement.query_map([source], |row| {
+                let tags_json: String = row.get(9)?;
+                let tags = serde_json::from_str(&tags_json).map_err(|error| {
+                    rusqlite::Error::FromSqlConversionFailure(9, rusqlite::types::Type::Text, Box::new(error))
+                })?;
+                Ok(PresetLibrarySummaryEntry {
+                    id: row.get(0)?, name: row.get(1)?, source: row.get(2)?, author: row.get(3)?,
+                    description: row.get(4)?, starred: row.get(5)?, sort_index: row.get::<_,i64>(6)? as u32,
+                    bank_id: row.get(7)?, bank_name: row.get(8)?, tags, favorite: row.get(10)?,
+                })
+            }).map_err(db_err)?.collect::<Result<Vec<_>,_>>().map_err(db_err)
+        })
     }
 
     pub fn list_records(

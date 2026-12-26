@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSynthStore } from "@/features/synth/synthStore";
 import type { UiParamChange } from "@/lib/synth/bindings/plugin-bridge";
@@ -127,6 +127,7 @@ function normalizeHostParams(params: SynthPresetV1["params"]): {
 export function usePluginBridgeSynthEngine(
 	options: UsePluginBridgeSynthEngineOptions = {},
 ): {
+	paramsReady: boolean;
 	loadPresetData: (id: string) => Promise<string>;
 	getPresetSession: () => Promise<PluginPresetSession | null>;
 	setPresetSession: (session: PluginPresetSession) => Promise<void>;
@@ -138,9 +139,8 @@ export function usePluginBridgeSynthEngine(
 	);
 	const enabled = options.enabled ?? true;
 	const onExternalParamChange = options.onExternalParamChange;
-	const outboundEnabledRef = useRef(false);
+	const [paramsReady, setParamsReady] = useState(false);
 	const sentParamsRef = useRef("");
-	const syncRef = useRef<(() => void) | null>(null);
 	const applyingHostParamsRef = useRef(false);
 	const initialHydrationCompleteRef = useRef(false);
 
@@ -166,7 +166,8 @@ export function usePluginBridgeSynthEngine(
 			} finally {
 				applyingHostParamsRef.current = false;
 			}
-			outboundEnabledRef.current = true;
+			initialHydrationCompleteRef.current = true;
+			setParamsReady(true);
 			if (convertedRawEnvelopeValues) {
 				void window.__czSetParams?.(sanitizeSynthParamsForEngine(uiParams));
 			}
@@ -199,9 +200,11 @@ export function usePluginBridgeSynthEngine(
 				const incomingJson = JSON.stringify(
 					sanitizeSynthParamsForEngine(params),
 				);
-				const externallyChanged = incomingJson !== sentParamsRef.current;
+				const externallyChanged =
+					initialHydrationCompleteRef.current &&
+					incomingJson !== sentParamsRef.current;
 				applyHostParams(params);
-				if (externallyChanged && initialHydrationCompleteRef.current) {
+				if (externallyChanged) {
 					onExternalParamChange?.();
 				}
 			} catch (e) {
@@ -300,13 +303,11 @@ export function usePluginBridgeSynthEngine(
 		if (!enabled) return;
 		const sync = () => {
 			if (applyingHostParamsRef.current) return;
-			if (!outboundEnabledRef.current) return;
+			if (!initialHydrationCompleteRef.current) return;
 			send(gatherState().params);
 		};
-		syncRef.current = sync;
 		const unsubscribe = useSynthStore.subscribe(sync);
 		return () => {
-			syncRef.current = null;
 			unsubscribe();
 		};
 	}, [enabled, gatherState, send]);
@@ -320,7 +321,6 @@ export function usePluginBridgeSynthEngine(
 		const MAX_RETRIES = 10;
 		const RETRY_DELAY_MS = 500;
 		let retryId = 0;
-		let fallbackId = 0;
 		let pollId = 0;
 		let lastParamsVersion = 0;
 
@@ -334,68 +334,26 @@ export function usePluginBridgeSynthEngine(
 			}
 		};
 
-		const tryGetParams = () => {
-			if (cancelled) return;
-			const getParams = window.__czGetParams;
-			if (!getParams) {
-				// Bridge not ready yet — retry.
-				retryCount++;
-				// Open the gate so controls work immediately while we wait.
-				if (!outboundEnabledRef.current) {
-					outboundEnabledRef.current = true;
-				}
-				if (retryCount <= MAX_RETRIES) {
+		const tryGetParams = async () => {
+			if (cancelled || initialHydrationCompleteRef.current) return;
+			try {
+				const result = await window.__czGetParams?.();
+				// A native push may have delivered newer state during the read.
+				if (cancelled || initialHydrationCompleteRef.current) return;
+				if (!result || !Object.keys(result).length)
+					throw new Error("Missing host parameters");
+				applyHostParams(result);
+			} catch (error) {
+				if (cancelled || initialHydrationCompleteRef.current) return;
+				if (++retryCount <= MAX_RETRIES) {
 					retryId = window.setTimeout(tryGetParams, RETRY_DELAY_MS);
 				} else {
-					window.clearTimeout(fallbackId);
+					console.error("[PluginBridge] Could not load host parameters", error);
 				}
-				return;
 			}
-			void getParams()
-				.then((result) => {
-					window.clearTimeout(fallbackId);
-					if (cancelled) return;
-					applyResult(result);
-					initialHydrationCompleteRef.current = true;
-				})
-				.catch((error) => {
-					if (cancelled) return;
-					retryCount++;
-					if (retryCount <= MAX_RETRIES) {
-						console.warn(
-							`[PluginBridge] getParams failed (attempt ${retryCount}/${MAX_RETRIES}):`,
-							error,
-						);
-						// Open the gate so controls work immediately while we retry.
-						if (!outboundEnabledRef.current) {
-							outboundEnabledRef.current = true;
-						}
-						retryId = window.setTimeout(tryGetParams, RETRY_DELAY_MS);
-					} else {
-						window.clearTimeout(fallbackId);
-						console.error(
-							"[PluginBridge] getParams failed after all retries:",
-							error,
-						);
-						if (!outboundEnabledRef.current) {
-							outboundEnabledRef.current = true;
-						}
-					}
-				});
 		};
 
-		// Safety fallback: open the outbound gate after 10 s no matter what.
-		fallbackId = window.setTimeout(() => {
-			if (!cancelled && !outboundEnabledRef.current) {
-				console.warn(
-					"[PluginBridge] getParams timed out — opening outbound gate anyway",
-				);
-				outboundEnabledRef.current = true;
-				syncRef.current?.();
-			}
-		}, 10000);
-
-		tryGetParams();
+		void tryGetParams();
 
 		// Params-version polling fallback: poll ~200ms for native version bumps
 		// (e.g., host MIDI mapping changes params). Only hydrate when version
@@ -457,7 +415,6 @@ export function usePluginBridgeSynthEngine(
 		return () => {
 			cancelled = true;
 			window.clearTimeout(retryId);
-			window.clearTimeout(fallbackId);
 			window.clearTimeout(pollId);
 			window.removeEventListener(
 				"cz-auv3-host-inactive",
@@ -508,5 +465,5 @@ export function usePluginBridgeSynthEngine(
 		[],
 	);
 
-	return { loadPresetData, getPresetSession, setPresetSession };
+	return { paramsReady, loadPresetData, getPresetSession, setPresetSession };
 }

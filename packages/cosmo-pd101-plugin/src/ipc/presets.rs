@@ -1,7 +1,7 @@
 use super::*;
 use cosmo_pd101_bridge_types::{
     AddPresetResponse, ExportPresetResponse, LoadPresetResponse, PresetLibraryActionResponse,
-    PresetLibraryResponse, PresetLibraryStatus, PresetLibrarySummaryEntry, SavePresetResponse,
+    PresetLibraryResponse, PresetLibraryStatus, SavePresetResponse,
 };
 
 pub(super) fn handle(
@@ -155,24 +155,7 @@ pub(crate) fn handle_library(
                     state: "ready".to_string(),
                     message: None,
                 });
-            let entries: Vec<PresetLibrarySummaryEntry> = lib
-                .list_records(source.as_deref())
-                .map_err(|e| e.to_string())?
-                .iter()
-                .map(|record| PresetLibrarySummaryEntry {
-                    id: record.entry.id.clone(),
-                    name: record.entry.name.clone(),
-                    source: record.entry.source.clone(),
-                    author: record.entry.author.clone(),
-                    description: record.entry.description.clone(),
-                    starred: record.entry.starred,
-                    sort_index: record.entry.sort_index,
-                    bank_id: record.entry.bank_id.clone(),
-                    bank_name: record.entry.bank_name.clone(),
-                    favorite: record.favorite,
-                    tags: record.entry.tags.clone(),
-                })
-                .collect();
+            let entries = lib.list_summaries(source.as_deref())?;
             Ok(PluginIpcResponse::GetPresetLibrary(PresetLibraryResponse {
                 entries,
                 status,

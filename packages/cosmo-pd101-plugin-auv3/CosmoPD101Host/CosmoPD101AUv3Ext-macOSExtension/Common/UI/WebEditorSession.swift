@@ -68,6 +68,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 	private var evaluator: WebViewJavaScriptEvaluator?
 	private var isDestroyed = false
 	private var isReady = false
+	private var pendingRestore = false
 
 	init(
 		delegate: WebEditorSessionDelegate,
@@ -101,7 +102,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		hostView = view
 		isReady = false
 		dispatcher.setViewVisible(true)
-		dispatcher.setHostActive(true, resumeHold: 0.25)
+		dispatcher.setHostActive(true)
 		dispatcher.setWebContentAlive(true)
 		dispatcher.setNavigationFinished(false)
 
@@ -192,11 +193,15 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 	}
 
 	func markWebReady() {
-		guard !isDestroyed else { return }
+		guard !isDestroyed, !isReady else { return }
 		isReady = true
 		dispatcher.setWebContentAlive(true)
 		dispatcher.setNavigationFinished(true)
 		delegate?.webEditorSessionDidBecomeReady(self)
+		if pendingRestore {
+			pendingRestore = false
+			documentRestored()
+		}
 	}
 
 	func clearResumeHold() {
@@ -244,6 +249,15 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		return telemetryController.unsubscribe(channel)
 	}
 
+	func documentRestored() {
+		guard !isDestroyed else { return }
+		if isReady {
+			_ = dispatcher.sendLifecycleEvent(name: "cz-document-restored")
+		} else {
+			pendingRestore = true
+		}
+	}
+
 	func libraryChanged() {
 		guard !isDestroyed, isReady else { return }
 		_ = dispatcher.sendLifecycleEvent(name: "cz-library-changed")
@@ -282,10 +296,9 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
 		guard !isDestroyed else { return }
-		isReady = false
-		dispatcher.setNavigationFinished(false)
+		// webReady can precede didFinish on a warm WebKit process.
 		publishHostSize(reason: "didFinish")
-		os_log("webEditorSession didFinish waitingForWebReady id=%{public}@", log: log, type: .default, id.uuidString)
+		os_log("webEditorSession didFinish id=%{public}@", log: log, type: .default, id.uuidString)
 	}
 
 	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
