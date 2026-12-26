@@ -115,6 +115,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			if let json = paramsJson() ?? savedStateJson {
 				state["CzParamsJson"] = json
 			}
+			_ = collectMidiBindings()
 			state[InstrumentSession.documentKey] = instrumentSession.documentData()
 			return state
 		}
@@ -126,6 +127,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				pendingFactoryPresetIndex = nil
 				currentPreset = nil
 				instrumentSession.restore(newValue?[InstrumentSession.documentKey] as? Data)
+				installMidiBindings(instrumentSession.midiBindings)
 				defer { documentRestored?() }
 				if hasAllocatedEngine {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: applying json len=%d", json.count)
@@ -199,6 +201,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		cosmo_pd101_ffi_engine_destroy(oldEngine)
 		os_log(.default, log: czAULog, "[CzAU] allocateRenderResources: engine created sr=%.0f frames=%d pending=%@", sampleRate, maxFrames, pendingParamsJson != nil ? "yes" : "no")
+		installMidiBindings(instrumentSession.midiBindings)
 		_ = applyVoiceLimit(reason: "allocateRenderResources")
 		if let pending = pendingParamsJson {
 			pendingParamsJson = nil
@@ -216,6 +219,58 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
+	// Snapshot the atomic assignments only on editor/document threads.
+	// An armed slot retains its previous mapping until the first CC.
+	@discardableResult
+	func collectMidiBindings() -> String? {
+		withRetainedEngine { engine -> String? in
+			var pending: String?
+			var bindings = instrumentSession.midiBindings
+			for spec in cosmoParameterSpecs {
+				let packed = cosmo_pd101_ffi_midi_binding(engine, UInt32(spec.id))
+				if packed == -2 { pending = spec.key; continue }
+				bindings.removeAll { $0["paramKey"] as? String == spec.key }
+				if packed >= 0 {
+					let channel = Int(packed >> 8)
+					bindings.append(["paramKey": spec.key, "channel": channel == 16 ? -1 : channel, "cc": Int(packed & 255)])
+				}
+			}
+			if !(bindings as NSArray).isEqual(to: instrumentSession.midiBindings) {
+				instrumentSession.midiBindings = bindings
+			}
+			return pending
+		} ?? nil
+	}
+
+	@discardableResult
+	func installMidiBindings(_ bindings: [[String: Any]]) -> Bool {
+		withRetainedEngine { engine in
+			for spec in cosmoParameterSpecs {
+				let binding = bindings.last { $0["paramKey"] as? String == spec.key }
+				let channel = binding?["channel"] as? Int ?? -1
+				let cc = binding?["cc"] as? Int ?? -1
+				let valid = (-1...15).contains(channel) && (0...127).contains(cc)
+				_ = cosmo_pd101_ffi_midi_bind(engine, UInt32(spec.id), valid ? Int32(channel) : -1, valid ? Int32(cc) : -1)
+			}
+			instrumentSession.midiBindings = []
+			collectMidiBindings()
+			return true
+		} ?? false
+	}
+
+	@discardableResult
+	func armMidiLearn(_ key: String?) -> Bool {
+		withRetainedEngine { engine in
+			for spec in cosmoParameterSpecs {
+				_ = cosmo_pd101_ffi_midi_bind(engine, UInt32(spec.id), -1, -3)
+			}
+			collectMidiBindings()
+			guard let key else { return true }
+			guard let target = cosmoParameterSpecs.first(where: { $0.key == key }) else { return false }
+			return cosmo_pd101_ffi_midi_bind(engine, UInt32(target.id), -1, -2) == 0
+		} ?? false
+	}
+
 	public func setMidiChannel(_ channel: Int) {
 		let nextChannel = max(0, min(channel, 16))
 		guard nextChannel != withEngineLock({ midiChannel }) else { return }
@@ -228,6 +283,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	}
 
 	public override func deallocateRenderResources() {
+		_ = collectMidiBindings()
 		let engineToDestroy = withEngineLock {
 			clock = HostClock()
 			let engineToDestroy = engine

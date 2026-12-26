@@ -26,6 +26,7 @@ const PARAM_LABEL_CAPACITY: usize = 64;
 const PARAM_FLAG_AUTOMATABLE: u32 = 1 << 0;
 const COMMAND_QUEUE_CAPACITY: usize = 1024;
 mod library;
+mod midi_learn;
 mod timeline;
 use timeline::{Automation, EventSource, Timeline};
 const FACTORY_PRESETS_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
@@ -527,6 +528,7 @@ impl FfiAudioState {
         }
         self.scratch[..frames].fill(0.0);
         let mut timeline = Timeline::new(self, frames);
+        timeline.midi = Some(&engine.midi);
         if let Some(events) = events {
             events.deliver(&mut timeline);
         }
@@ -565,6 +567,7 @@ pub struct CosmoPd101FfiEngine {
     prepared_fx: ArrayQueue<Box<FxChain>>,
     retired_fx: ArrayQueue<Box<FxChain>>,
     retired_params: ArrayQueue<Arc<SynthParams>>,
+    midi: midi_learn::Mappings,
     revision: AtomicU64,
     params: Mutex<Arc<SynthParams>>,
     scope_snapshot: Mutex<ScopeRing>,
@@ -589,6 +592,7 @@ impl CosmoPd101FfiEngine {
             // One swap may be in flight while the control thread prepares the next.
             retired_fx: ArrayQueue::new(2),
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
+            midi: midi_learn::Mappings::new(),
             revision: AtomicU64::new(0),
             params: Mutex::new(params),
             scope_snapshot: Mutex::new(ScopeRing::new(sample_rate)),

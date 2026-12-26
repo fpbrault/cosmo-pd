@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerMidiLearnTarget } from "../midiLearnRegistry";
 import { useMidiLearnStore } from "../midiLearnStore";
@@ -21,7 +21,34 @@ describe("useMidiLearnBindings", () => {
 	});
 
 	afterEach(() => {
+		delete window.__czAuv3MidiTargets;
+		delete window.__czGetMidiLearnState;
 		vi.restoreAllMocks();
+	});
+
+	it("reflects an assignment captured by the AU without adding it again", async () => {
+		window.__czAuv3MidiTargets = ["macro1"];
+		const binding = { paramKey: "macro1", channel: 1, cc: 21 };
+		window.__czAddMidiBinding = vi.fn();
+		window.__czGetMidiLearnState = vi.fn().mockResolvedValue({
+			learnMode: true,
+			pendingParamKey: null,
+			bindings: [binding],
+			version: 1,
+		});
+		const { unmount } = renderHook(() => useMidiLearnBindings());
+		act(() => {
+			useMidiLearnStore.setState({
+				learnMode: true,
+				pendingLearnParam: "macro1",
+			});
+		});
+		await waitFor(() =>
+			expect(useMidiLearnStore.getState().bindings).toEqual([binding]),
+		);
+		expect(useMidiLearnStore.getState().pendingLearnParam).toBeNull();
+		expect(window.__czAddMidiBinding).not.toHaveBeenCalled();
+		unmount();
 	});
 
 	it("subscribes/unsubscribes midi cc event listener", () => {

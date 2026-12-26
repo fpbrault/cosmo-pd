@@ -65,6 +65,7 @@ impl Automation {
 }
 
 pub(super) struct Timeline<'a> {
+    pub(super) midi: Option<&'a midi_learn::Mappings>,
     audio: &'a mut FfiAudioState,
     cursor: usize,
     frames: usize,
@@ -74,6 +75,7 @@ impl<'a> Timeline<'a> {
     pub(super) fn new(audio: &'a mut FfiAudioState, frames: usize) -> Self {
         Self {
             audio,
+            midi: None,
             cursor: 0,
             frames,
         }
@@ -244,6 +246,13 @@ pub unsafe extern "C" fn cosmo_pd101_ffi_timed_midi(
     };
     timeline.advance(offset);
     timeline.audio.processor.apply_input_event(event);
+    if status & 0xf0 == 0xb0
+        && let Some(midi) = timeline.midi
+    {
+        midi.apply(status & 15, a, b, |id, value| {
+            timeline.parameter(id, value, 0)
+        });
+    }
 }
 
 #[cfg(test)]
@@ -256,6 +265,58 @@ mod tests {
             cosmo_pd101_ffi_timed_midi(t, 13, 0x90, 60, 110);
             cosmo_pd101_ffi_timed_midi(t, 45, 0x80, 60, 0);
         }
+    }
+
+    #[test]
+    fn learned_volume_matches_timed_host_automation() {
+        unsafe extern "C" fn events(mode: *mut c_void, timeline: *mut Timeline<'_>) {
+            unsafe {
+                let t = &mut *timeline;
+
+                t.advance(48);
+                if mode.is_null() {
+                    let capture = || cosmo_pd101_ffi_timed_midi(t, 48, 0xb4, 74, 0);
+                    #[cfg(debug_assertions)]
+                    assert_no_alloc::assert_no_alloc(capture);
+                    #[cfg(not(debug_assertions))]
+                    {
+                        let mut run = capture;
+                        run();
+                    }
+                } else {
+                    t.parameter(1, 0.0, 0);
+                }
+            }
+        }
+        let render = |context: *mut c_void| {
+            let engine = CosmoPd101FfiEngine::new(48000.0, 128);
+            engine.enqueue(EngineCommand::NoteOn {
+                note: 60,
+                frequency: midi_note_to_freq(60),
+                velocity: 120.0 / 127.0,
+            });
+            if context.is_null() {
+                assert_eq!(midi_learn::cosmo_pd101_ffi_midi_bind(&engine, 1, -1, -2), 0);
+            }
+            let mut output = [0.0; 128];
+            assert_eq!(
+                engine.render_stereo(
+                    128,
+                    &mut output,
+                    &mut [0.0; 128],
+                    Some(EventSource {
+                        context,
+                        callback: events,
+                    })
+                ),
+                CosmoPd101FfiStatus::Ok
+            );
+            output
+        };
+        let learned = render(ptr::null_mut());
+        assert!(learned[..48].iter().any(|x| *x != 0.0));
+        assert!(learned[48..].iter().all(|x| *x == 0.0));
+        assert_eq!(learned, render(ptr::dangling_mut()));
     }
 
     #[test]

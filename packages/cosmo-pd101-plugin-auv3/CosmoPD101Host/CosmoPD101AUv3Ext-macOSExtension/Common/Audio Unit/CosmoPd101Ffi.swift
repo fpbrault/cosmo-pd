@@ -120,3 +120,8 @@ func cosmo_pd101_ffi_transport(_ timeline: OpaquePointer, _ tempo: Double, _ pla
 func cosmo_pd101_ffi_params_revision(_ engine: CosmoPd101FfiEngineRef?) -> UInt64
 @_silgen_name("cosmo_pd101_ffi_edit_params_json")
 func cosmo_pd101_ffi_edit_params_json(_ engine: CosmoPd101FfiEngineRef?, _ json: UnsafePointer<CChar>, _ baseline: UnsafePointer<CChar>) -> Int32
+
+@_silgen_name("cosmo_pd101_ffi_midi_bind")
+func cosmo_pd101_ffi_midi_bind(_ engine: CosmoPd101FfiEngineRef?, _ id: UInt32, _ channel: Int32, _ cc: Int32) -> Int32
+@_silgen_name("cosmo_pd101_ffi_midi_binding")
+func cosmo_pd101_ffi_midi_binding(_ engine: CosmoPd101FfiEngineRef?, _ id: UInt32) -> Int32

@@ -60,6 +60,10 @@ size_t cosmo_pd101_ffi_get_runtime_mod_sources_json(
     size_t output_len
 );
 
+// Channel -1 means omni. CC -1 clears, -2 arms, -3 cancels learning.
+int32_t cosmo_pd101_ffi_midi_bind(const CosmoPd101FfiEngine* engine, uint32_t id, int32_t channel, int32_t cc);
+// Returns (channel << 8) | cc, channel 16 for omni, -1 absent, -2 armed.
+int32_t cosmo_pd101_ffi_midi_binding(const CosmoPd101FfiEngine* engine, uint32_t id);
 uint64_t cosmo_pd101_ffi_params_revision(const CosmoPd101FfiEngine* engine);
 CosmoPd101FfiStatus cosmo_pd101_ffi_edit_params_json(CosmoPd101FfiEngine* engine, const char* json, const char* baseline);
 size_t cosmo_pd101_ffi_get_parameter_count(void);

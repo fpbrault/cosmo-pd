@@ -13,6 +13,22 @@ describe("useMidiLearnTarget", () => {
 		});
 	});
 
+	it("does not offer unsupported AU targets", () => {
+		window.__czAuv3MidiTargets = ["macro1"];
+		try {
+			useMidiLearnStore.setState({ learnMode: true });
+			const { result, unmount } = renderHook(() =>
+				useMidiLearnTarget({ targetKey: "macro2" }),
+			);
+			expect(result.current.midiLearnState).toBeNull();
+			act(() => result.current.onClick());
+			expect(useMidiLearnStore.getState().pendingLearnParam).toBeNull();
+			unmount();
+		} finally {
+			delete window.__czAuv3MidiTargets;
+		}
+	});
+
 	it("returns null state with no target key", () => {
 		const { result } = renderHook(() => useMidiLearnTarget({}));
 		expect(result.current.midiLearnState).toBeNull();

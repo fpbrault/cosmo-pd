@@ -357,13 +357,23 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		case "getEditorState":
 			sendResponse(session: session, id: id, result: audioUnit.instrumentSession.editorState)
 		case "getMidiLearnState":
+			midiLearnState.pendingParamKey = audioUnit.collectMidiBindings()
 			sendResponse(session: session, id: id, result: midiLearnState.payload(session: audioUnit.instrumentSession))
 		case "setMidiLearnMode":
 			midiLearnState.learnMode = methodPayload as? Bool ?? false
+			if !midiLearnState.learnMode {
+				audioUnit.armMidiLearn(nil)
+				midiLearnState.pendingParamKey = nil
+			}
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "setPendingMidiLearnParam":
-			midiLearnState.pendingParamKey = methodPayload as? String
+			let key = methodPayload as? String
+			guard (key == nil || midiLearnState.learnMode), audioUnit.armMidiLearn(key) else {
+				sendError(session: session, id: id, message: "MIDI learn target unavailable")
+				return
+			}
+			midiLearnState.pendingParamKey = key
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "addMidiBinding":
@@ -371,15 +381,21 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				let payload = methodPayload as? [String: Any],
 				let paramKey = payload["paramKey"] as? String,
 				let channel = payload["channel"] as? Int,
-				let cc = payload["cc"] as? Int
+				let cc = payload["cc"] as? Int,
+				(-1...15).contains(channel), (0...127).contains(cc),
+				cosmoParameterSpecs.contains(where: { $0.key == paramKey })
 			else {
 				sendError(session: session, id: id, message: "invalid addMidiBinding payload")
 				return
 			}
+			audioUnit.collectMidiBindings()
 			var bindings = audioUnit.instrumentSession.midiBindings
 			bindings.removeAll { $0["paramKey"] as? String == paramKey }
 			bindings.append(MidiLearnBinding(paramKey: paramKey, channel: channel, cc: cc).payload)
-			audioUnit.instrumentSession.midiBindings = bindings
+			guard audioUnit.installMidiBindings(bindings) else {
+				sendError(session: session, id: id, message: "MIDI engine unavailable")
+				return
+			}
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "removeMidiBinding":
@@ -387,11 +403,19 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				sendError(session: session, id: id, message: "invalid removeMidiBinding payload")
 				return
 			}
-			audioUnit.instrumentSession.midiBindings.removeAll { MidiLearnBinding(payload: $0) == binding }
+			audioUnit.collectMidiBindings()
+			let retained = audioUnit.instrumentSession.midiBindings.filter { MidiLearnBinding(payload: $0) != binding }
+			guard audioUnit.installMidiBindings(retained) else {
+				sendError(session: session, id: id, message: "MIDI engine unavailable")
+				return
+			}
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "clearMidiLearnBindings":
-			audioUnit.instrumentSession.midiBindings = []
+			guard audioUnit.installMidiBindings([]) else {
+				sendError(session: session, id: id, message: "MIDI engine unavailable")
+				return
+			}
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
 		case "getVoiceLimit":
@@ -523,6 +547,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	}
 
 	private func destroyEditorSession(reason: String) {
+		(audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit)?.armMidiLearn(nil)
 		midiLearnState = MidiLearnState()
 		currentSession?.destroy(reason: reason)
 		currentSession = nil

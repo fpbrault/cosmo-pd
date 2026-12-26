@@ -23,7 +23,8 @@ struct WebEditorHostContext: Equatable {
 		let eventScript = dispatchEvent
 			? "window.dispatchEvent(new CustomEvent('cz-host-context-changed',{detail:{runtimeMode:window.__czRuntimeMode,fitMode:window.__czAuv3FitMode,supportsStandaloneAppSettings:window.__czSupportsStandaloneAppSettings}}));"
 			: ""
-		return "window.__czRuntimeMode=\(runtimeMode);window.__czAuv3FitMode=\(fitMode);window.__czSupportsStandaloneAppSettings=\(supportsStandaloneAppSettings);\(eventScript)"
+		let targets = cosmoParameterSpecs.map { Self.javaScriptStringLiteral($0.key) }.joined(separator: ",")
+		return "window.__czAuv3MidiTargets=[\(targets)];window.__czRuntimeMode=\(runtimeMode);window.__czAuv3FitMode=\(fitMode);window.__czSupportsStandaloneAppSettings=\(supportsStandaloneAppSettings);\(eventScript)"
 	}
 
 	private static func javaScriptStringLiteral(_ value: String) -> String {
