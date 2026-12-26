@@ -25,6 +25,7 @@ const PARAM_KEY_CAPACITY: usize = 64;
 const PARAM_LABEL_CAPACITY: usize = 64;
 const PARAM_FLAG_AUTOMATABLE: u32 = 1 << 0;
 const COMMAND_QUEUE_CAPACITY: usize = 1024;
+mod library;
 const FACTORY_PRESETS_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
 
 struct FactoryPresetEntry {

@@ -561,3 +561,35 @@ export async function deleteDatabase(): Promise<void> {
 		request.onerror = () => reject(request.error);
 	});
 }
+
+/** Read all legacy AUv3 stores in a single snapshot. SQLite owns the import
+ * markers so a lost reply never requires clearing the recovery copy. */
+export async function readLegacyPresetLibrary() {
+	const db = await getDb();
+	return new Promise<{
+		presets: StoredPreset[];
+		favorites: string[];
+		fx: {
+			id: string;
+			name: string;
+			moduleType: string;
+			patch: unknown;
+			createdAt: number;
+		}[];
+	}>((resolve, reject) => {
+		const tx = db.transaction(
+			["presets", "favorites", "fxModulePresets"],
+			"readonly",
+		);
+		const presets = tx.objectStore("presets").getAll();
+		const favorites = tx.objectStore("favorites").getAllKeys();
+		const fx = tx.objectStore("fxModulePresets").getAll();
+		tx.onabort = () => reject(tx.error);
+		tx.oncomplete = () =>
+			resolve({
+				presets: presets.result,
+				favorites: favorites.result.map(String),
+				fx: fx.result,
+			});
+	});
+}

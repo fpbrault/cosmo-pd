@@ -1,6 +1,6 @@
 import type { EditorState } from "@cosmo/cosmo-pd101";
 import { useSynthUiStore } from "@cosmo/cosmo-pd101";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 function isBridgeAvailable(): boolean {
 	return Boolean(window.__czGetEditorState || window.__czSetEditorState);
@@ -9,21 +9,17 @@ function isBridgeAvailable(): boolean {
 async function loadInitialEditorState(cancelled: () => boolean) {
 	const getEditorState = window.__czGetEditorState;
 	if (!getEditorState) return;
-	await getEditorState()
-		.then((result) => {
-			if (!cancelled() && result && typeof result === "object") {
-				const editorState: Record<string, unknown> = {};
-				for (const key of KEYS) {
-					if (key in result) {
-						editorState[key] = result[key as keyof EditorState];
-					}
+	await getEditorState().then((result) => {
+		if (!cancelled() && result && typeof result === "object") {
+			const editorState: Record<string, unknown> = {};
+			for (const key of KEYS) {
+				if (key in result) {
+					editorState[key] = result[key as keyof EditorState];
 				}
-				useSynthUiStore.setState(editorState);
 			}
-		})
-		.catch((error: unknown) => {
-			console.error("[sessionSync] getEditorState error", error);
-		});
+			useSynthUiStore.setState(editorState);
+		}
+	});
 }
 
 const KEYS: Array<keyof EditorState> = [
@@ -73,13 +69,20 @@ function subscribeEditorState(): () => void {
 	});
 }
 
-export function useSessionStateSync(): void {
+export function useSessionStateSync(): boolean {
+	const [ready, setReady] = useState(false);
 	useEffect(() => {
 		let cancelled = false;
 		let cleanup: (() => void) | undefined;
 		const start = async () => {
-			await loadInitialEditorState(() => cancelled);
-			if (!cancelled) cleanup = subscribeEditorState();
+			try {
+				await loadInitialEditorState(() => cancelled);
+				if (cancelled) return;
+				cleanup = subscribeEditorState();
+				setReady(true);
+			} catch (error) {
+				console.error("[sessionSync] getEditorState error", error);
+			}
 		};
 		let timer: number | undefined;
 		if (isBridgeAvailable()) void start();
@@ -95,4 +98,5 @@ export function useSessionStateSync(): void {
 			cleanup?.();
 		};
 	}, []);
+	return ready;
 }

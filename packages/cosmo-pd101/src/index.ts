@@ -160,6 +160,7 @@ export {
 	preparePresetImportFiles,
 } from "./lib/synth/presetImport";
 export type { PresetSource } from "./lib/synth/presetSources";
+export { readLegacyPresetLibrary } from "./lib/synth/presetStorage";
 export {
 	normalizePresetTags,
 	type PresetTagOptions,

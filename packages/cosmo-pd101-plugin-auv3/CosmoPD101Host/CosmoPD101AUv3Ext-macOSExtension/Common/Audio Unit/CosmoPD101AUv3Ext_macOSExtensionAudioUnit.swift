@@ -11,6 +11,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	static let maxSupportedFrameCount = 1024
 	static let standaloneHostPresentationStateKey = "CosmoStandaloneHostPresentation"
 
+	let libraryRoot: String?
 	let instrumentSession = InstrumentSession()
 	var documentRestored: (() -> Void)?
 	private let outputBus: AUAudioUnitBus
@@ -139,9 +140,10 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		) {
 			let elapsedMs = (CFAbsoluteTimeGetCurrent() - containerLookupStart) * 1000
 			os_log(.default, log: czAULog, "[CzAU] app group container resolved in %.1f ms: %@", elapsedMs, containerURL.path)
-			setenv("COSMO_PD101_DATA_DIR", containerURL.path, 1)
+			libraryRoot = containerURL.path
 		} else {
 			let elapsedMs = (CFAbsoluteTimeGetCurrent() - containerLookupStart) * 1000
+			libraryRoot = nil
 			os_log(.error, log: czAULog, "[CzAU] app group container unavailable after %.1f ms: %@", elapsedMs, groupId)
 		}
 
@@ -475,6 +477,16 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		return presets
 	}
 
+	func factoryID(_ index: Int) -> String {
+		#if os(iOS)
+		if let id = cosmo_pd101_ffi_factory_id(index) {
+			defer { cosmo_pd101_ffi_free_library_response(id) }
+			return String(cString: id)
+		}
+		#endif
+		return String(index)
+	}
+
 	private func factoryPresetName(index: Int) -> String? {
 		let required = cosmo_pd101_ffi_get_factory_preset_name(index, nil, 0)
 		guard required > 0 else { return nil }
@@ -505,7 +517,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		NSLog("[CzAU] applyFactoryPreset index=%d", index)
 		let presetName = availableFactoryPresets.first(where: { Int($0.number) == index })?.name
 		guard setParamsJson(json, notifyWebView: true, selectedPresetName: presetName, cutVoices: true) else { return false }
-		instrumentSession.presetSession = ["loadedPresetId": String(index), "activePresetNameBase": presetName ?? "Current State", "isDirty": false]
+		instrumentSession.presetSession = ["loadedPresetId": factoryID(index), "activePresetNameBase": presetName ?? "Current State", "isDirty": false]
 		return true
 	}
 

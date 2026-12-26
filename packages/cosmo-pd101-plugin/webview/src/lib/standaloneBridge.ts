@@ -1,15 +1,17 @@
-import type { PluginBridgeWindowFacade, SynthParams } from "@cosmo/cosmo-pd101";
+import {
+	type PluginBridgeWindowFacade,
+	type SynthParams,
+	useSynthStore,
+} from "@cosmo/cosmo-pd101";
 
 let installed = false;
 let currentParams: SynthParams | null = null;
 
 const standaloneMethods = {
 	__czGetParams: async () => {
-		if (!currentParams) {
-			throw new Error("[standaloneBridge] synth params not initialized");
-		}
-		return currentParams;
+		return currentParams ?? useSynthStore.getState().gatherState().params;
 	},
+	__czGetEditorState: async () => null,
 	__czSetParams: (params) => {
 		currentParams = params;
 	},

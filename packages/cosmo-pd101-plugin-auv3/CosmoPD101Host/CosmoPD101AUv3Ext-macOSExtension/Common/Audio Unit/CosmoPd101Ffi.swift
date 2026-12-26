@@ -94,3 +94,12 @@ func cosmo_pd101_ffi_copy_scope_f32(_ engine: CosmoPd101FfiEngineRef?, _ output:
 
 @_silgen_name("cosmo_pd101_ffi_copy_scope_f32_tail")
 func cosmo_pd101_ffi_copy_scope_f32_tail(_ engine: CosmoPd101FfiEngineRef?, _ output: UnsafeMutablePointer<Float>?, _ outputLen: Int, _ outSampleRate: UnsafeMutablePointer<Float>?, _ outHz: UnsafeMutablePointer<Float>?) -> Int
+
+@_silgen_name("cosmo_pd101_ffi_library")
+func cosmo_pd101_ffi_library(_ root: UnsafePointer<CChar>, _ request: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>?
+
+@_silgen_name("cosmo_pd101_ffi_free_library_response")
+func cosmo_pd101_ffi_free_library_response(_ response: UnsafeMutablePointer<CChar>)
+
+@_silgen_name("cosmo_pd101_ffi_factory_id")
+func cosmo_pd101_ffi_factory_id(_ index: Int) -> UnsafeMutablePointer<CChar>?

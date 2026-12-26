@@ -236,7 +236,7 @@ describe("usePluginBridgeSynthEngine", () => {
 	});
 
 	it("converts host raw envelope values to UI range only", async () => {
-		const rawParams = makeParams(0.62);
+		const rawParams = structuredClone(makeParams(0.62));
 		rawParams.line1.dcoEnv.steps[0] = {
 			...rawParams.line1.dcoEnv.steps[0],
 			rate: 127,
@@ -275,22 +275,30 @@ describe("usePluginBridgeSynthEngine", () => {
 		unmount();
 	});
 
-	it("enables outbound immediately when __czGetParams is absent", async () => {
-		window.__czGetParams = undefined;
-
-		const outboundJsons: string[] = [];
-		captureSetParams(outboundJsons);
-
-		renderHook(() => usePluginBridgeSynthEngine());
-
-		// Trigger a store change
-		act(() => {
+	it("keeps outbound closed through timeout and ignores a stale read after a push", async () => {
+		vi.useFakeTimers();
+		let resolve!: (params: ReturnType<typeof makeParams>) => void;
+		window.__czGetParams = () =>
+			new Promise((done) => {
+				resolve = done;
+			});
+		const outbound: string[] = [];
+		captureSetParams(outbound);
+		const { result, unmount } = renderHook(() => usePluginBridgeSynthEngine());
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(11000);
 			useSynthStore.setState({ volume: 0.3 });
 		});
-
-		await waitFor(() => {
-			expect(outboundJsons.length).toBeGreaterThan(0);
+		expect(result.current.paramsReady).toBe(false);
+		expect(outbound).toEqual([]);
+		await act(async () => {
+			window.__czOnParams?.(JSON.stringify(makeParams(0.75)));
+			resolve(makeParams(0.1));
 		});
+		expect(result.current.paramsReady).toBe(true);
+		expect(useSynthStore.getState().volume).toBeCloseTo(0.75);
+		expect(outbound).toEqual([]);
+		unmount();
 	});
 
 	it("sanitizes delay FX params before outbound setParams", async () => {
@@ -302,6 +310,7 @@ describe("usePluginBridgeSynthEngine", () => {
 		renderHook(() => usePluginBridgeSynthEngine());
 
 		act(() => {
+			window.__czOnParams?.(JSON.stringify(makeParams()));
 			const store = useSynthStore.getState();
 			store.setFxSlotType(0, "delay");
 			store.setFxSlotParams(0, {

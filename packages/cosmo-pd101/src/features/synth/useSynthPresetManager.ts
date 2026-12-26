@@ -20,6 +20,7 @@ import type {
 import type { PresetEntry } from "./types/presetEntry";
 
 type UseSynthPresetManagerOptions = {
+	enabled?: boolean;
 	repository: PresetManagerRepository;
 };
 
@@ -96,6 +97,7 @@ function areEntryIdListsEqual(
 }
 
 export function useSynthPresetManager({
+	enabled = true,
 	repository,
 }: UseSynthPresetManagerOptions): PresetManagerController {
 	const [allPresetEntries, setAllPresetEntries] = useState<PresetEntry[]>([]);
@@ -270,13 +272,14 @@ export function useSynthPresetManager({
 	}, [presetEditVersion, recomputeDirtyState]);
 
 	useEffect(() => {
+		if (!enabled) return;
 		void reloadLibrary().catch((error) => {
 			setLibraryStatus({
 				state: "degraded",
 				message: error instanceof Error ? error.message : String(error),
 			});
 		});
-	}, [reloadLibrary]);
+	}, [enabled, reloadLibrary]);
 
 	const syncExternalSelection = useCallback(
 		(

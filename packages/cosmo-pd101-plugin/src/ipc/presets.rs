@@ -1,7 +1,7 @@
 use super::*;
 use cosmo_pd101_bridge_types::{
     AddPresetResponse, ExportPresetResponse, LoadPresetResponse, PresetLibraryActionResponse,
-    PresetLibraryResponse, PresetLibraryStatus, PresetLibrarySummaryEntry, SavePresetResponse,
+    PresetLibraryResponse, PresetLibraryStatus, SavePresetResponse,
 };
 
 pub(super) fn handle(
@@ -36,80 +36,6 @@ pub(super) fn handle(
             preset_session.store(Arc::new(session.clone()));
             publish_state_snapshot(context.shared_state.as_ref());
             Ok(PluginIpcResponse::SetPresetSession)
-        }
-        PluginIpcRequest::GetPresetLibrary { source } => {
-            let lib = preset_library.lock().map_err(|e| e.to_string())?;
-            let status = lib
-                .initialization_error()
-                .map(|message| PresetLibraryStatus {
-                    state: "degraded".to_string(),
-                    message: Some(message.to_string()),
-                })
-                .unwrap_or_else(|| PresetLibraryStatus {
-                    state: "ready".to_string(),
-                    message: None,
-                });
-            let entries: Vec<PresetLibrarySummaryEntry> = lib
-                .list_records(source.as_deref())
-                .map_err(|e| e.to_string())?
-                .iter()
-                .map(|record| PresetLibrarySummaryEntry {
-                    id: record.entry.id.clone(),
-                    name: record.entry.name.clone(),
-                    source: record.entry.source.clone(),
-                    author: record.entry.author.clone(),
-                    description: record.entry.description.clone(),
-                    starred: record.entry.starred,
-                    sort_index: record.entry.sort_index,
-                    bank_id: record.entry.bank_id.clone(),
-                    bank_name: record.entry.bank_name.clone(),
-                    favorite: record.favorite,
-                    tags: record.entry.tags.clone(),
-                })
-                .collect();
-            Ok(PluginIpcResponse::GetPresetLibrary(PresetLibraryResponse {
-                entries,
-                status,
-            }))
-        }
-        PluginIpcRequest::RetryPresetLibrary => {
-            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
-            lib.retry()?;
-            Ok(PluginIpcResponse::RetryPresetLibrary(
-                PresetLibraryActionResponse {
-                    status: PresetLibraryStatus {
-                        state: "ready".to_string(),
-                        message: None,
-                    },
-                    backup_path: None,
-                },
-            ))
-        }
-        PluginIpcRequest::RepairPresetLibrary => {
-            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
-            let backup_path = lib.repair()?;
-            Ok(PluginIpcResponse::RepairPresetLibrary(
-                PresetLibraryActionResponse {
-                    status: PresetLibraryStatus {
-                        state: "ready".to_string(),
-                        message: None,
-                    },
-                    backup_path: Some(backup_path.display().to_string()),
-                },
-            ))
-        }
-        PluginIpcRequest::RebuildPresetLibrary => {
-            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
-            let backup_path = lib.rebuild()?;
-            Ok(PluginIpcResponse::RebuildPresetLibrary(
-                PresetLibraryActionResponse {
-                    status: PresetLibraryStatus {
-                        state: "ready".to_string(),
-                        message: None,
-                    },
-                    backup_path: Some(backup_path.display().to_string()),
-                },
-            ))
         }
         PluginIpcRequest::LoadPreset(payload) => {
             let (entry_data, preset_name_val, entry_macro_labels): (
@@ -191,6 +117,89 @@ pub(super) fn handle(
 
             Ok(PluginIpcResponse::AddPreset(AddPresetResponse { id }))
         }
+        _ => {
+            let response = handle_library(preset_library, req, || {
+                serde_json::to_value(&**synth_params.load()).map_err(|e| e.to_string())
+            })?;
+            if let PluginIpcResponse::SavePreset(saved_entry) = &response {
+                preset_session.rcu(|current| {
+                    let mut stored = (**current).clone();
+                    stored.active_preset_name_base = saved_entry.name.clone();
+                    stored.loaded_preset_id = Some(saved_entry.id.clone());
+                    stored.is_dirty = false;
+                    stored
+                });
+                publish_state_snapshot(context.shared_state.as_ref());
+            }
+            Ok(response)
+        }
+    }
+}
+
+/// Library-only operations shared by desktop IPC and the AUv3 worker.
+pub(crate) fn handle_library(
+    preset_library: &std::sync::Mutex<crate::preset_library::PresetLibrary>,
+    req: &PluginIpcRequest,
+    current_params: impl FnOnce() -> Result<serde_json::Value, String>,
+) -> Result<PluginIpcResponse, String> {
+    match req {
+        PluginIpcRequest::GetPresetLibrary { source } => {
+            let lib = preset_library.lock().map_err(|e| e.to_string())?;
+            let status = lib
+                .initialization_error()
+                .map(|message| PresetLibraryStatus {
+                    state: "degraded".to_string(),
+                    message: Some(message.to_string()),
+                })
+                .unwrap_or_else(|| PresetLibraryStatus {
+                    state: "ready".to_string(),
+                    message: None,
+                });
+            let entries = lib.list_summaries(source.as_deref())?;
+            Ok(PluginIpcResponse::GetPresetLibrary(PresetLibraryResponse {
+                entries,
+                status,
+            }))
+        }
+        PluginIpcRequest::RetryPresetLibrary => {
+            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
+            lib.retry()?;
+            Ok(PluginIpcResponse::RetryPresetLibrary(
+                PresetLibraryActionResponse {
+                    status: PresetLibraryStatus {
+                        state: "ready".to_string(),
+                        message: None,
+                    },
+                    backup_path: None,
+                },
+            ))
+        }
+        PluginIpcRequest::RepairPresetLibrary => {
+            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
+            let backup_path = lib.repair()?;
+            Ok(PluginIpcResponse::RepairPresetLibrary(
+                PresetLibraryActionResponse {
+                    status: PresetLibraryStatus {
+                        state: "ready".to_string(),
+                        message: None,
+                    },
+                    backup_path: Some(backup_path.display().to_string()),
+                },
+            ))
+        }
+        PluginIpcRequest::RebuildPresetLibrary => {
+            let mut lib = preset_library.lock().map_err(|e| e.to_string())?;
+            let backup_path = lib.rebuild()?;
+            Ok(PluginIpcResponse::RebuildPresetLibrary(
+                PresetLibraryActionResponse {
+                    status: PresetLibraryStatus {
+                        state: "ready".to_string(),
+                        message: None,
+                    },
+                    backup_path: Some(backup_path.display().to_string()),
+                },
+            ))
+        }
         PluginIpcRequest::SavePreset(payload) => {
             let name = payload.name.clone();
             let author = payload.author.clone();
@@ -214,8 +223,7 @@ pub(super) fn handle(
             let data = if let Some(data_value) = &payload.data {
                 data_value.clone()
             } else {
-                let params_val = synth_params.load();
-                serde_json::to_value(&**params_val).map_err(|e| e.to_string())?
+                current_params()?
             };
 
             let saved_entry = {
@@ -260,15 +268,6 @@ pub(super) fn handle(
 
                 lib.save_entry(entry).map_err(|e| e.to_string())?
             };
-
-            preset_session.rcu(|current| {
-                let mut stored = (**current).clone();
-                stored.active_preset_name_base = saved_entry.name.clone();
-                stored.loaded_preset_id = Some(saved_entry.id.clone());
-                stored.is_dirty = false;
-                stored
-            });
-            publish_state_snapshot(context.shared_state.as_ref());
 
             Ok(PluginIpcResponse::SavePreset(SavePresetResponse {
                 id: saved_entry.id,
@@ -393,6 +392,6 @@ pub(super) fn handle(
             }
             Ok(PluginIpcResponse::DeleteFxModulePreset)
         }
-        _ => unreachable!("method routed to wrong IPC domain"),
+        _ => Err("Unsupported library request".into()),
     }
 }

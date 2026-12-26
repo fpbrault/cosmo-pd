@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import PluginPage from "./PluginPage";
 import "@/index.css";
 import PluginUpdateNotification from "./update/PluginUpdateNotification";
@@ -6,6 +6,17 @@ import PluginUpdateNotification from "./update/PluginUpdateNotification";
 declare const __CZ_APP_VERSION__: string;
 
 export default function App() {
+	const [documentVersion, setDocumentVersion] = useState(0);
+	useEffect(() => {
+		const restore = () => setDocumentVersion((version) => version + 1);
+		window.addEventListener("cz-document-restored", restore);
+		window.addEventListener("cz-retry-startup", restore);
+		return () => {
+			window.removeEventListener("cz-document-restored", restore);
+			window.removeEventListener("cz-retry-startup", restore);
+		};
+	}, []);
+
 	useEffect(() => {
 		if (window.webkit?.messageHandlers?.cosmoPd101) {
 			console.log(
@@ -89,6 +100,7 @@ export default function App() {
 
 	return (
 		<PluginPage
+			key={documentVersion}
 			appVersion={__CZ_APP_VERSION__}
 			utilityExtra={<PluginUpdateNotification />}
 		/>

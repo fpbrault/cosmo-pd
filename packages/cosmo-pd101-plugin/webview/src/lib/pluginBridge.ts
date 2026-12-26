@@ -5,7 +5,7 @@ import { ensureStandaloneBridge } from "./standaloneBridge";
 
 export function ensurePluginBridge(): boolean {
 	try {
-		return ensureAuv3Bridge() || ensureIPCBridge() || ensureStandaloneBridge();
+		return ensureAuv3Bridge() || ensureStandaloneBridge() || ensureIPCBridge();
 	} catch (error) {
 		postHostLog(
 			"error",

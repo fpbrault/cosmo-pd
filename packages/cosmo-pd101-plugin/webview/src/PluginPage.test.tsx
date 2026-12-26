@@ -153,6 +153,8 @@ describe("PluginPage", () => {
 		mockCreatePluginPresetManagerRepository.mockReset();
 		mockUsePluginParamBridge.mockReturnValue({
 			bridgeReady: true,
+			paramsReady: true,
+			editorReady: true,
 			getPresetSession: vi.fn().mockResolvedValue(null),
 			setPresetSession: vi.fn().mockResolvedValue(undefined),
 		});
@@ -182,6 +184,7 @@ describe("PluginPage", () => {
 		recomputeDirtyState = vi.fn();
 		mockUseSynthPresetManager.mockReturnValue({
 			allPresetEntries: [],
+			libraryStatus: { state: "ready" },
 			navigationEntryIds: [],
 			activePresetId: null,
 			activePresetNameBase: "Current State",
@@ -255,7 +258,7 @@ describe("PluginPage", () => {
 
 		expect(mockCreatePluginPresetManagerRepository).toHaveBeenCalledTimes(1);
 		expect(mockUseSynthPresetManager).toHaveBeenCalledTimes(1);
-		expect(reloadLibrary).toHaveBeenCalled();
+		expect(reloadLibrary).not.toHaveBeenCalled();
 	});
 
 	it("restores preset session into the shared preset manager", async () => {
@@ -267,6 +270,8 @@ describe("PluginPage", () => {
 		});
 		mockUsePluginParamBridge.mockReturnValue({
 			bridgeReady: true,
+			paramsReady: true,
+			editorReady: true,
 			getPresetSession,
 			setPresetSession: vi.fn().mockResolvedValue(undefined),
 		});
@@ -662,7 +667,7 @@ describe("PluginPage", () => {
 		expect(queryByText("AUv3 App")).toBeNull();
 	});
 
-	it("shows standalone app settings in hosted AUv3 webviews when standalone support flag is set", () => {
+	it("shows standalone app settings in hosted AUv3 webviews when standalone support flag is set", async () => {
 		(
 			window as Window & {
 				__czHostPlatform?: string;
@@ -681,12 +686,15 @@ describe("PluginPage", () => {
 			}
 		).__czSupportsStandaloneAppSettings = true;
 
-		const { getByText } = render(<PluginPage appVersion="0.2.0" />);
+		const { getByText, findByTestId } = render(
+			<PluginPage appVersion="0.2.0" />,
+		);
 
+		await findByTestId("synth-renderer");
 		expect(getByText("AUv3 App")).toBeInstanceOf(HTMLElement);
 	});
 
-	it("shows AUv3 app settings in the standalone AUv3 app", () => {
+	it("shows AUv3 app settings in the standalone AUv3 app", async () => {
 		(
 			window as Window & {
 				__czHostPlatform?: string;
@@ -740,15 +748,18 @@ describe("PluginPage", () => {
 			}
 		).__czSetStandaloneAppSettings = vi.fn(async (settings) => settings);
 
-		const { getByText } = render(<PluginPage appVersion="0.2.0" />);
+		const { getByText, findByTestId } = render(
+			<PluginPage appVersion="0.2.0" />,
+		);
 
+		await findByTestId("synth-renderer");
 		expect(getByText("AUv3 App")).toBeInstanceOf(HTMLElement);
 		expect(getByText("MIDI Channel")).toBeInstanceOf(HTMLElement);
 		expect(getByText("Run In Background")).toBeInstanceOf(HTMLElement);
 		expect(getByText("Buffer Size")).toBeInstanceOf(HTMLElement);
 	});
 
-	it("shows AUv3 app settings when standalone support arrives after render", () => {
+	it("shows AUv3 app settings when standalone support arrives after render", async () => {
 		(
 			window as Window & {
 				__czHostPlatform?: string;
@@ -805,7 +816,7 @@ describe("PluginPage", () => {
 			}
 		).__czSetStandaloneAppSettings = vi.fn(async (settings) => settings);
 
-		const { getByText, queryByText } = render(
+		const { getByText, queryByText, findByTestId } = render(
 			<PluginPage appVersion="0.2.0" />,
 		);
 
@@ -826,6 +837,7 @@ describe("PluginPage", () => {
 			window.dispatchEvent(new Event("cz-host-context-changed"));
 		});
 
+		await findByTestId("synth-renderer");
 		expect(getByText("AUv3 App")).toBeInstanceOf(HTMLElement);
 		expect(getByText("MIDI Channel")).toBeInstanceOf(HTMLElement);
 		expect(getByText("Run In Background")).toBeInstanceOf(HTMLElement);

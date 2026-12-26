@@ -14,7 +14,7 @@ use crate::runtime_state::PluginSharedState;
 mod editor;
 mod midi;
 mod performance;
-mod presets;
+pub(crate) mod presets;
 mod settings;
 mod synth;
 

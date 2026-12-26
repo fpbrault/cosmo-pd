@@ -17,12 +17,39 @@ describe("createPluginPresetManagerRepository", () => {
 	beforeEach(() => {
 		mockCreateWebPresetManagerRepository.mockReset();
 		delete window.__czHostPlatform;
+		delete window.__czSharedPresetLibrary;
 		delete window.__czSavePreset;
 		delete window.__czGetPresetLibrary;
 		delete window.__czSetPresetDescription;
 		delete window.__czRetryPresetLibrary;
 		delete window.__czRepairPresetLibrary;
 		delete window.__czRebuildPresetLibrary;
+	});
+
+	it("sends a complete sound to the shared AUv3 library", async () => {
+		window.__czHostPlatform = "ios";
+		window.__czSharedPresetLibrary = true;
+		window.__czSavePreset = vi
+			.fn()
+			.mockResolvedValue({ id: "new", name: "Pad" });
+		const data = {
+			schemaVersion: 2,
+			params: { volume: 0.3, macroLabels: ["A", "B", "C", "D"] },
+		} as SynthPresetV1;
+		const repository = createPluginPresetManagerRepository({
+			applyPreset: vi.fn(),
+			gatherPresetState: () => data,
+		});
+		const result = await repository.savePreset({
+			existingEntry: null,
+			name: "Pad",
+			mode: "create",
+		});
+		expect(result?.session.activePresetId).toBe("new");
+		expect(window.__czSavePreset).toHaveBeenCalledWith(
+			expect.objectContaining({ data, macroLabels: data.params.macroLabels }),
+		);
+		expect(mockCreateWebPresetManagerRepository).not.toHaveBeenCalled();
 	});
 
 	it("uses shared AUv3 fallback presets with authored metadata", async () => {

@@ -13,6 +13,8 @@ export function usePluginParamBridge(
 	options: { onExternalParamChange?: () => void } = {},
 ): {
 	bridgeReady: boolean;
+	paramsReady: boolean;
+	editorReady: boolean;
 	loadPresetData: (id: string) => Promise<string>;
 	getPresetSession: () => Promise<PluginPresetSession | null>;
 	setPresetSession: (session: PluginPresetSession) => Promise<void>;
@@ -47,14 +49,21 @@ export function usePluginParamBridge(
 		};
 	}, []);
 
-	const { loadPresetData, getPresetSession, setPresetSession } =
+	const { paramsReady, loadPresetData, getPresetSession, setPresetSession } =
 		usePluginBridgeSynthEngine(options);
-	useSessionStateSync();
+	const editorReady = useSessionStateSync();
 
 	useEffect(() => {
 		const unsubscribe = subscribeMidiLearnState();
 		return unsubscribe;
 	}, []);
 
-	return { bridgeReady, loadPresetData, getPresetSession, setPresetSession };
+	return {
+		bridgeReady,
+		paramsReady,
+		editorReady,
+		loadPresetData,
+		getPresetSession,
+		setPresetSession,
+	};
 }
