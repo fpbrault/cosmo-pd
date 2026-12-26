@@ -114,6 +114,9 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 
 	nonisolated(unsafe) var audioUnit: AUAudioUnit?
 	private var currentSession: WebEditorSession?
+	private static let libraryQueue = DispatchQueue(label: "dev.purraudio.presetLibrary", qos: .userInitiated)
+	private static let libraryNotification = "group.ca.purraudio.CosmoPD101Host.libraryChanged"
+	private var libraryToken: Int32 = -1
 	private var inactiveSnapshotView: WebEditorHostView?
 	private var hostInactiveAt: Date?
 	private var pushStateCount = 0
@@ -129,6 +132,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	nonisolated(unsafe) private var observation: NSKeyValueObservation?
 
 	deinit {
+		if libraryToken >= 0 { notify_cancel(libraryToken) }
 		currentSession?.destroy(reason: "deinit")
 		observation?.invalidate()
 		observation = nil
@@ -328,11 +332,18 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			audioUnit.instrumentSession.presetSession = methodPayload as? [String: Any] ?? [:]
 			sendResponse(session: session, id: id, result: NSNull())
 		case "getPresetLibrary":
+			#if os(iOS)
+			handleLibrary(session, unit: audioUnit, id: id, method: method, payload: methodPayload)
+			#else
 			sendResponse(session: session, id: id, result: [
 				"entries": presetLibraryEntries(for: audioUnit),
 				"status": ["state": "ready", "message": NSNull()],
 			])
+			#endif
 		case "loadPreset":
+			#if os(iOS)
+			handleLibrary(session, unit: audioUnit, id: id, method: method, payload: methodPayload)
+			#else
 			guard
 				let payload = methodPayload as? [String: Any],
 				let presetId = payload["presetId"] as? String,
@@ -344,6 +355,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			audioUnit.currentPreset = preset
 			paramsVersion += 1
 			sendResponse(session: session, id: id, result: ["presetName": preset.name])
+			#endif
 		case "setEditorState":
 			audioUnit.instrumentSession.editorState = methodPayload as? [String: Any] ?? [:]
 			sendResponse(session: session, id: id, result: NSNull())
@@ -411,8 +423,14 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			let settings = StandaloneAppSettings.save(methodPayload as? [String: Any] ?? [:])
 			applyStandaloneAppSettings(settings, to: audioUnit)
 			sendResponse(session: session, id: id, result: settings)
-		case "addPreset", "savePreset", "deletePreset", "renamePreset", "toggleStarred", "setPresetAuthor", "setPresetDescription", "setPresetTags", "exportPreset", "importPresetBank", "listFxModulePresets", "saveFxModulePreset", "deleteFxModulePreset":
-			sendError(session: session, id: id, message: "AUv3 preset library editing is not supported yet")
+		case "addPreset":
+			sendError(session: session, id: id, message: "Use savePreset with a complete sound")
+		case "migrateWebLibrary", "retryPresetLibrary", "repairPresetLibrary", "rebuildPresetLibrary", "savePreset", "deletePreset", "renamePreset", "toggleStarred", "setPresetAuthor", "setPresetDescription", "setPresetTags", "exportPreset", "importPresetBank", "listFxModulePresets", "saveFxModulePreset", "deleteFxModulePreset":
+			#if os(iOS)
+			handleLibrary(session, unit: audioUnit, id: id, method: method, payload: methodPayload)
+			#else
+			sendError(session: session, id: id, message: "Native library unavailable on macOS AUv3")
+			#endif
 		case "clientLog":
 			let logPayload = methodPayload as? [String: Any]
 			let logLevel = logPayload?["level"] as? String ?? "info"
@@ -426,6 +444,58 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			sendError(session: session, id: id, message: "unknown method: \(method)")
 		}
 	}
+
+	#if os(iOS)
+	private func handleLibrary(_ session: WebEditorSession, unit: CosmoPD101AUv3Ext_macOSExtensionAudioUnit,
+		id: Int, method: String, payload: Any?) {
+		var request: [String: Any] = ["method": method]
+		request["payload"] = payload
+		guard let root = unit.libraryRoot,
+			let data = try? JSONSerialization.data(withJSONObject: request),
+			let message = String(data: data, encoding: .utf8) else {
+			sendError(session: session, id: id, message: "Shared preset library unavailable")
+			return
+		}
+		let notification = Self.libraryNotification
+		Self.libraryQueue.async { [weak self, weak session] in
+			let response = root.withCString { path in
+				message.withCString { cosmo_pd101_ffi_library(path, $0) }
+			}
+			let bytes = response.map { Data(bytes: $0, count: strlen($0)) }
+			if let response { cosmo_pd101_ffi_free_library_response(response) }
+			DispatchQueue.main.async {
+				let reply = bytes.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+				guard let result = reply?["result"] else {
+					if let self, let session {
+						self.sendError(session: session, id: id, message: reply?["error"] as? String ?? "Preset library operation failed")
+					}
+					return
+				}
+				let reads = ["getPresetLibrary", "loadPreset", "exportPreset", "listFxModulePresets"]
+				if !reads.contains(method), method != "migrateWebLibrary" || result as? Bool == true {
+					notify_post(notification)
+				}
+				guard let self, let session, session === self.currentSession else { return }
+				if method == "loadPreset" {
+					guard let entry = result as? [String: Any], let params = entry["params"],
+						let name = entry["presetName"] as? String,
+						let data = try? JSONSerialization.data(withJSONObject: params),
+						let json = String(data: data, encoding: .utf8),
+						unit.setParamsJson(json, notifyWebView: true, cutVoices: true) else {
+						self.sendError(session: session, id: id, message: "Could not apply preset")
+						return
+					}
+					unit.currentPreset = nil
+					unit.instrumentSession.presetSession = ["loadedPresetId": entry["id"] ?? NSNull(), "activePresetNameBase": name, "isDirty": false]
+					self.paramsVersion += 1
+					self.sendResponse(session: session, id: id, result: ["presetName": name])
+				} else {
+					self.sendResponse(session: session, id: id, result: result)
+				}
+			}
+		}
+	}
+	#endif
 
 	private func installEditorSession(reason: String) {
 		guard isViewLoaded else { return }
@@ -441,6 +511,13 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			log: czVCLog
 		)
 		currentSession = session
+		#if os(iOS)
+		if libraryToken < 0 {
+			notify_register_dispatch(Self.libraryNotification, &libraryToken, .main) { [weak self] _ in
+				self?.currentSession?.libraryChanged()
+			}
+		}
+		#endif
 		session.install(in: view, bounds: view.bounds)
 		logSizing(reason)
 	}
@@ -819,7 +896,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private func currentPresetSession(for audioUnit: CosmoPD101AUv3Ext_macOSExtensionAudioUnit) -> [String: Any] {
 		let stored = audioUnit.instrumentSession.presetSession
 		let preset = audioUnit.currentPreset
-		let fallback: Any = presetId(for: preset) as Any? ?? NSNull()
+		let fallback: Any = preset.map { audioUnit.factoryID(Int($0.number)) } as Any? ?? NSNull()
 		let loaded = stored["loadedPresetId"] ?? fallback
 		let active = stored["activePresetId"] ?? loaded
 		let name = stored["activePresetNameBase"] as? String ?? preset?.name ?? "Current State"

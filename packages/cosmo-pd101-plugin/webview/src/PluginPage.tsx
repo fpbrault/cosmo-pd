@@ -400,7 +400,13 @@ export default function PluginPage({
 		if (!bridgeReady) {
 			return;
 		}
-		void presetManager.reloadLibrary();
+		const refresh = () => {
+			void presetManager.reloadLibrary();
+		};
+		refresh();
+		if (!window.__czSharedPresetLibrary) return;
+		window.addEventListener("cz-library-changed", refresh);
+		return () => window.removeEventListener("cz-library-changed", refresh);
 	}, [bridgeReady, presetManager.reloadLibrary]);
 
 	useEffect(() => {

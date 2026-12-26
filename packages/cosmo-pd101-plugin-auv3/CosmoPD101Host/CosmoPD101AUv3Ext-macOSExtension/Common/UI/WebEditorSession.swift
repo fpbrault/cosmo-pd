@@ -82,7 +82,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		#if os(macOS)
 		platformScript = "window.__czHostPlatform='macos';"
 		#else
-		platformScript = "window.__czHostPlatform='ios';"
+		platformScript = "window.__czHostPlatform='ios';window.__czSharedPresetLibrary=true;"
 		#endif
 		super.init()
 	}
@@ -242,6 +242,11 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 			return inserted
 		}
 		return telemetryController.unsubscribe(channel)
+	}
+
+	func libraryChanged() {
+		guard !isDestroyed, isReady else { return }
+		_ = dispatcher.sendLifecycleEvent(name: "cz-library-changed")
 	}
 
 	func pushTelemetryUpdates(forceChannels: Set<TelemetryChannel> = []) {

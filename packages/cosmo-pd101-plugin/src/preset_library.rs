@@ -54,8 +54,12 @@ impl PresetLibrary {
     }
 
     pub fn load_or_init(factory_json: &str) -> Result<Self, String> {
+        Self::open_at(factory_json, Self::library_path())
+    }
+
+    pub(crate) fn open_at(factory_json: &str, path: PathBuf) -> Result<Self, String> {
         let factory_entries = parse_factory_entries(factory_json)?;
-        let storage = StorageLocation::Path(Self::library_path());
+        let storage = StorageLocation::Path(path);
         let library = Self {
             storage,
             factory_entries,
@@ -63,6 +67,60 @@ impl PresetLibrary {
         };
         library.initialize()?;
         Ok(library)
+    }
+
+    /// Import each legacy ID once, even after deletion or a crash before JS gets the reply.
+    pub(crate) fn migrate_web_library(&self, snapshot: WebLibrary) -> Result<bool, String> {
+        self.with_connection_mut(|conn| {
+            let mut changed = false;
+            for mut entry in snapshot.presets {
+                if !migration_marker(conn, "preset", &entry.id)? {
+                    continue;
+                }
+                if load_entry(conn, &entry.id)?.is_some() {
+                    return Err(format!(
+                        "Existing preset conflicts with legacy ID {}",
+                        entry.id
+                    ));
+                }
+                entry.source = "user".into();
+                entry.macro_labels = extract_macro_labels(&entry.data);
+                upsert_entry(conn, &entry)?;
+                changed = true;
+            }
+            for fx in snapshot.fx {
+                if !migration_marker(conn, "fx", &fx.id)? {
+                    continue;
+                }
+                if conn
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM fx_module_presets WHERE id=?1)",
+                        [&fx.id],
+                        |row| row.get::<_, bool>(0),
+                    )
+                    .map_err(db_err)?
+                {
+                    return Err(format!(
+                        "Existing FX preset conflicts with legacy ID {}",
+                        fx.id
+                    ));
+                }
+                upsert_fx_module_preset(conn, &fx)?;
+                changed = true;
+            }
+            for id in snapshot.favorites {
+                let id = id
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(crate::ffi::factory_preset_identity)
+                    .map_or(id.as_str(), |(key, _)| key);
+                if migration_marker(conn, "favorite", id)? && load_entry(conn, id)?.is_some() {
+                    upsert_favorite(conn, id)?;
+                    changed = true;
+                }
+            }
+            Ok(changed)
+        })
     }
 
     pub fn degraded(factory_json: &str, error: String) -> Self {
@@ -421,6 +479,22 @@ fn parse_factory_entries(factory_json: &str) -> Result<Vec<PresetLibraryEntry>, 
         .into_iter()
         .map(with_default_bank_metadata)
         .collect())
+}
+
+#[derive(Deserialize)]
+pub(crate) struct WebLibrary {
+    presets: Vec<PresetLibraryEntry>,
+    favorites: Vec<String>,
+    fx: Vec<FxModulePresetEntry>,
+}
+
+fn migration_marker(conn: &Connection, kind: &str, id: &str) -> Result<bool, String> {
+    conn.execute(
+        "INSERT OR IGNORE INTO meta (key, value) VALUES (?1, '1')",
+        [format!("indexeddb-v1:{kind}:{id}")],
+    )
+    .map(|n| n == 1)
+    .map_err(db_err)
 }
 
 fn db_err(error: rusqlite::Error) -> String {

@@ -1,4 +1,8 @@
-import type { ScopeDataResponse, SynthParams } from "@cosmo/cosmo-pd101";
+import {
+	readLegacyPresetLibrary,
+	type ScopeDataResponse,
+	type SynthParams,
+} from "@cosmo/cosmo-pd101";
 import { installPluginIpcWindowBridge } from "./installPluginIpcWindowBridge";
 import type { IpcRpcResponse } from "./ipcTypes";
 import { createTypedInvoke } from "./ipcTypes";
@@ -18,6 +22,7 @@ type BinaryScopeFrame = {
 /** AUv3-specific Window methods (webkit bridge, host platform, subscriptions). */
 declare global {
 	interface Window {
+		__czSharedPresetLibrary?: boolean;
 		webkit?: {
 			messageHandlers?: {
 				cosmoPd101?: { postMessage: (payload: unknown) => void };
@@ -334,9 +339,63 @@ function invokeAuv3<T = unknown>(
 	});
 }
 
-const invoke = createTypedInvoke((method: string, payload?: unknown) =>
-	invokeAuv3<unknown>(method, payload),
-);
+let migration: Promise<void> | undefined;
+
+async function migrateLegacyLibrary() {
+	const { presets, favorites, fx } = await readLegacyPresetLibrary();
+	if (!presets.length && !favorites.length && !fx.length) return;
+	await invokeAuv3(
+		"migrateWebLibrary",
+		{
+			presets: presets.map((preset) => ({
+				...preset,
+				author: preset.author ?? "",
+				description: preset.description ?? "",
+				source: "user",
+				starred: preset.starred ?? false,
+				tags: preset.tags ?? [],
+				sortIndex: 4294967295,
+				factoryVersion: 0,
+				macroLabels: ["", "", "", ""],
+			})),
+			favorites,
+			fx: fx.map(({ createdAt, ...entry }) => ({
+				...entry,
+				updatedAtUnixMs: createdAt ?? 0,
+			})),
+		},
+		30000,
+	);
+}
+
+const libraryMethods = new Set([
+	"getPresetLibrary",
+	"loadPreset",
+	"savePreset",
+	"deletePreset",
+	"renamePreset",
+	"toggleStarred",
+	"setPresetAuthor",
+	"setPresetDescription",
+	"setPresetTags",
+	"exportPreset",
+	"importPresetBank",
+	"listFxModulePresets",
+	"saveFxModulePreset",
+	"deleteFxModulePreset",
+]);
+
+const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
+	if (window.__czSharedPresetLibrary && libraryMethods.has(method)) {
+		migration ??= migrateLegacyLibrary().catch((error) => {
+			migration = undefined;
+			throw error;
+		});
+		await migration;
+		return invokeAuv3(method, payload, 30000);
+	}
+	return invokeAuv3(method, payload);
+});
 
 export function decodeAuv3BinaryScopeFrame(
 	buffer: ArrayBuffer,

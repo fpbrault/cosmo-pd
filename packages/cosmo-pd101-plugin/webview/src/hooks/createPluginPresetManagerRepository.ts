@@ -279,7 +279,7 @@ export function createPluginPresetManagerRepository({
 	gatherPresetState: () => SynthPresetV1;
 	onBeforeApplyPreset?: () => void;
 }): PresetManagerRepository {
-	if (isAuv3Host()) {
+	if (isAuv3Host() && !window.__czSharedPresetLibrary) {
 		return createWebPresetManagerRepository({
 			applyPreset,
 			gatherPresetState,
@@ -313,7 +313,14 @@ export function createPluginPresetManagerRepository({
 			);
 		},
 		savePreset: async ({ existingEntry, name, mode }: SavePresetRequest) => {
+			const snapshot = window.__czSharedPresetLibrary
+				? gatherPresetState()
+				: null;
 			const result = await window.__czSavePreset?.({
+				...(snapshot && {
+					data: snapshot as unknown as BridgeJsonValue,
+					macroLabels: snapshot.params.macroLabels,
+				}),
 				id: mode === "overwrite" ? (existingEntry?.id ?? null) : null,
 				name,
 				author: existingEntry?.author?.trim()
