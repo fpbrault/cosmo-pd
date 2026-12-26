@@ -109,3 +109,14 @@ The macOS bundle command runs this check before copying the app to Build.
 For desktop downloads, the GitHub release asset `SHA256SUMS-<commit>`
 identifies the source revision and lists the SHA-256 digest of each installer. Compare the downloaded file
 with the corresponding entry using `shasum -a 256 <installer>`.
+
+## Session and preset ownership
+
+- A project keeps the complete sound in `CzParamsJson`. The audio unit also
+  stores preset identity, display name, dirty state, editor settings and MIDI
+  bindings in `CosmoSessionV1` as property-list-safe JSON data. Older documents
+  restore their sound with empty session details. No restore reads a preset
+  from disk, even when the original entry was renamed or deleted.
+- The audio unit owns this session across editor lifetimes. MIDI learn mode,
+  the pending target, focus, popovers and telemetry subscriptions are temporary.
+  Voice limit and standalone audio/MIDI settings stay in their existing user defaults.

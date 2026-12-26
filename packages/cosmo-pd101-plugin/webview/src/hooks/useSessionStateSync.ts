@@ -1,17 +1,17 @@
 import type { EditorState } from "@cosmo/cosmo-pd101";
 import { useSynthUiStore } from "@cosmo/cosmo-pd101";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 function isBridgeAvailable(): boolean {
 	return Boolean(window.__czGetEditorState || window.__czSetEditorState);
 }
 
-function loadInitialEditorState(): void {
+async function loadInitialEditorState(cancelled: () => boolean) {
 	const getEditorState = window.__czGetEditorState;
 	if (!getEditorState) return;
-	void getEditorState()
+	await getEditorState()
 		.then((result) => {
-			if (result && typeof result === "object") {
+			if (!cancelled() && result && typeof result === "object") {
 				const editorState: Record<string, unknown> = {};
 				for (const key of KEYS) {
 					if (key in result) {
@@ -68,53 +68,30 @@ function subscribeEditorState(): () => void {
 		return () => {};
 	}
 
-	void setEditor(buildEditorState());
-
 	return useSynthUiStore.subscribe(() => {
 		void setEditor(buildEditorState());
 	});
 }
 
 export function useSessionStateSync(): void {
-	const initializedRef = useRef(false);
-
 	useEffect(() => {
-		if (initializedRef.current) return;
-
+		let cancelled = false;
 		let cleanup: (() => void) | undefined;
-
-		const setupBridgeSync = () => {
-			initializedRef.current = true;
-			const unsubscribes: (() => void)[] = [];
-
-			loadInitialEditorState();
-
-			if (window.__czSetEditorState) {
-				unsubscribes.push(subscribeEditorState());
-			}
-
-			cleanup = () => {
-				for (const fn of unsubscribes) {
-					fn();
-				}
-			};
+		const start = async () => {
+			await loadInitialEditorState(() => cancelled);
+			if (!cancelled) cleanup = subscribeEditorState();
 		};
-
-		if (!isBridgeAvailable()) {
-			const intervalId = window.setInterval(() => {
-				if (isBridgeAvailable()) {
-					window.clearInterval(intervalId);
-					setupBridgeSync();
-				}
+		let timer: number | undefined;
+		if (isBridgeAvailable()) void start();
+		else
+			timer = window.setInterval(() => {
+				if (!isBridgeAvailable()) return;
+				window.clearInterval(timer);
+				void start();
 			}, 100);
-			return () => {
-				window.clearInterval(intervalId);
-				cleanup?.();
-			};
-		}
-
-		setupBridgeSync();
 		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
 			cleanup?.();
 		};
 	}, []);
