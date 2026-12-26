@@ -1,0 +1,306 @@
+//! Stream the ordered AU list synchronously under the engine's render guard.
+//! No fixed event limit, UI command queue or per-event telemetry copies.
+use super::*;
+use cosmo_synth_engine::processor::CosmoInputEvent;
+use std::ffi::c_void;
+
+type Deliver = unsafe extern "C" fn(*mut c_void, *mut Timeline<'_>);
+pub(super) struct EventSource {
+    context: *mut c_void,
+    callback: Deliver,
+}
+
+impl EventSource {
+    pub(super) fn deliver(self, timeline: &mut Timeline<'_>) {
+        unsafe { (self.callback)(self.context, timeline) }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Ramp {
+    start: f32,
+    target: f32,
+    elapsed: u32,
+    duration: u32,
+}
+
+#[derive(Default)]
+pub(super) struct Automation {
+    ramps: [Option<Ramp>; AUTOMATABLE_PARAMS.len()],
+    active: u32,
+    dirty: u32,
+}
+
+impl Automation {
+    // A busy state reader defers publication until the next block. Never
+    // overwrite a newer control snapshot waiting in the command queue.
+    pub(super) fn publish(&mut self, engine: &CosmoPd101FfiEngine, source: &SynthParams) {
+        if self.dirty == 0 {
+            return;
+        }
+        let Ok(mut published) = engine.params.try_lock() else {
+            return;
+        };
+        if !engine.commands.is_empty() {
+            return;
+        }
+        let Some(params) = Arc::get_mut(&mut published) else {
+            return;
+        };
+        while self.dirty != 0 {
+            let index = self.dirty.trailing_zeros() as usize;
+            self.dirty &= self.dirty - 1;
+            let key = AUTOMATABLE_PARAMS[index].key;
+            if let Some(value) = parameter_value(source, key) {
+                set_parameter_value(params, key, value);
+            }
+        }
+    }
+}
+
+pub(super) struct Timeline<'a> {
+    audio: &'a mut FfiAudioState,
+    cursor: usize,
+    frames: usize,
+}
+
+impl<'a> Timeline<'a> {
+    pub(super) fn new(audio: &'a mut FfiAudioState, frames: usize) -> Self {
+        Self {
+            audio,
+            cursor: 0,
+            frames,
+        }
+    }
+
+    pub(super) fn advance(&mut self, offset: usize) {
+        let end = offset.min(self.frames);
+        while self.cursor < end {
+            let mut active = self.audio.automation.active;
+            let next = if active == 0 { end } else { self.cursor + 1 };
+            self.audio
+                .processor
+                .process(&mut self.audio.scratch[self.cursor..next]);
+            self.cursor = next;
+            // The start sample has the initial value. The target is reached
+            // exactly duration samples later, even across callback boundaries.
+            while active != 0 {
+                let i = active.trailing_zeros() as usize;
+                active &= active - 1;
+                let ramp = self.audio.automation.ramps[i].as_mut().unwrap();
+                ramp.elapsed += 1;
+                let value = if ramp.elapsed == ramp.duration {
+                    self.audio.automation.active &= !(1 << i);
+                    ramp.target
+                } else {
+                    ramp.start
+                        + (ramp.target - ramp.start) * (ramp.elapsed as f32 / ramp.duration as f32)
+                };
+                self.write(i, value);
+            }
+        }
+    }
+
+    fn write(&mut self, i: usize, value: f32) {
+        let applied = self
+            .audio
+            .processor
+            .try_set_render_parameter(AUTOMATABLE_PARAMS[i].key, value);
+        debug_assert!(applied);
+        self.audio.automation.dirty |= 1 << i;
+    }
+
+    pub(super) fn parameter(&mut self, id: u32, value: f32, duration: u32) {
+        let Some(i) = AUTOMATABLE_PARAMS.iter().position(|s| s.id == id) else {
+            return;
+        };
+        if !value.is_finite() {
+            return;
+        }
+        let spec = AUTOMATABLE_PARAMS[i];
+        let target = value.clamp(spec.min, spec.max);
+        if duration == 0 {
+            self.audio.automation.active &= !(1 << i);
+            self.write(i, target);
+        } else if let Some(start) = parameter_value(&self.audio.processor.params, spec.key) {
+            self.audio.automation.ramps[i] = Some(Ramp {
+                start,
+                target,
+                elapsed: 0,
+                duration,
+            });
+            self.audio.automation.active |= 1 << i;
+        }
+    }
+}
+
+/// # Safety
+/// The host supplies a live engine and two disjoint writable buffers of
+/// `frames` samples. The callback must only use the timeline synchronously.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_render_events(
+    engine: *mut CosmoPd101FfiEngine,
+    left: *mut f32,
+    right: *mut f32,
+    frames: usize,
+    context: *mut c_void,
+    callback: Deliver,
+) -> CosmoPd101FfiStatus {
+    let Ok(engine) = engine_ref(engine) else {
+        return CosmoPd101FfiStatus::NullPointer;
+    };
+    if left.is_null() || right.is_null() {
+        return CosmoPd101FfiStatus::NullPointer;
+    }
+    let (left, right) = unsafe {
+        (
+            slice::from_raw_parts_mut(left, frames),
+            slice::from_raw_parts_mut(right, frames),
+        )
+    };
+    engine.render_stereo(frames, left, right, Some(EventSource { context, callback }))
+}
+
+/// # Safety
+/// Only call with the timeline supplied by the active render callback.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_timed_parameter(
+    timeline: &mut Timeline<'_>,
+    offset: usize,
+    id: u32,
+    value: f32,
+    duration: u32,
+) {
+    timeline.advance(offset);
+    timeline.parameter(id, value, duration);
+}
+
+/// # Safety
+/// Only call with the timeline supplied by the active render callback.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_timed_midi(
+    timeline: &mut Timeline<'_>,
+    offset: usize,
+    status: u8,
+    a: u8,
+    b: u8,
+) {
+    if a > 127 || b > 127 {
+        return;
+    }
+    let event = match status & 0xf0 {
+        0x80 => CosmoInputEvent::NoteOff { note: a },
+        0x90 => CosmoInputEvent::NoteOn {
+            note: a,
+            velocity: f32::from(b) / 127.0,
+        },
+        0xa0 => CosmoInputEvent::PolyAftertouch {
+            note: a,
+            value: f32::from(b) / 127.0,
+        },
+        0xb0 => CosmoInputEvent::ControlChange {
+            channel: status & 15,
+            cc: a,
+            value: b,
+        },
+        0xd0 => CosmoInputEvent::Aftertouch {
+            value: f32::from(a) / 127.0,
+        },
+        0xe0 => CosmoInputEvent::PitchBend {
+            value: (f32::from(a) + 128.0 * f32::from(b) - 8192.0) / 8192.0,
+        },
+        _ => return,
+    };
+    timeline.advance(offset);
+    timeline.audio.processor.apply_input_event(event);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    unsafe extern "C" fn play(_: *mut c_void, timeline: *mut Timeline<'_>) {
+        let t = unsafe { &mut *timeline };
+        unsafe {
+            cosmo_pd101_ffi_timed_midi(t, 13, 0x90, 60, 110);
+            cosmo_pd101_ffi_timed_midi(t, 45, 0x80, 60, 0);
+        }
+    }
+
+    #[test]
+    fn short_note_matches_separate_buffers() {
+        let engine = CosmoPd101FfiEngine::new(48000.0, 128);
+        let mut left = [0.0; 128];
+        let mut right = [0.0; 128];
+        let status = engine.render_stereo(
+            128,
+            &mut left,
+            &mut right,
+            Some(EventSource {
+                context: ptr::null_mut(),
+                callback: play,
+            }),
+        );
+        assert_eq!(status, CosmoPd101FfiStatus::Ok);
+        let mut reference = CosmoProcessor::new(48000.0);
+        let mut expected = [0.0; 128];
+        reference.process(&mut expected[..13]);
+        reference.note_on(60, midi_note_to_freq(60), 110.0 / 127.0);
+        reference.process(&mut expected[13..45]);
+        reference.note_off(60);
+        reference.process(&mut expected[45..]);
+        assert!(left[..13].iter().all(|v| *v == 0.0));
+        assert!(left[13..45].iter().any(|v| *v != 0.0));
+        assert_eq!(left, expected);
+        assert_eq!(left, right);
+    }
+
+    unsafe extern "C" fn ramp(_: *mut c_void, timeline: *mut Timeline<'_>) {
+        let t = unsafe { &mut *timeline };
+        t.advance(8);
+        t.parameter(1, 0.0, 0);
+        t.parameter(1, 1.0, 64);
+        t.parameter(2, 0.5, 16);
+    }
+
+    #[test]
+    fn simultaneous_ramps_survive_block_boundaries_and_unrelated_edits() {
+        let engine = CosmoPd101FfiEngine::new(48000.0, 128);
+        let mut left = [0.; 128];
+        let mut right = [0.; 128];
+        assert_eq!(
+            set_params_snapshot(&engine, SynthParams::default()),
+            CosmoPd101FfiStatus::Ok
+        );
+        let render = |left: &mut [f32], right: &mut [f32], callback| {
+            let status = engine.render_stereo(left.len(), left, right, callback);
+            assert_eq!(status, CosmoPd101FfiStatus::Ok);
+        };
+        // Isolate host automation from initial preset/FX setup.
+        render(&mut left, &mut right, None);
+        let first = || {
+            render(
+                &mut left[..24],
+                &mut right[..24],
+                Some(EventSource {
+                    context: ptr::null_mut(),
+                    callback: ramp,
+                }),
+            )
+        };
+        #[cfg(debug_assertions)]
+        assert_no_alloc::assert_no_alloc(first);
+        #[cfg(not(debug_assertions))]
+        {
+            let mut render_first = first;
+            render_first();
+        }
+        assert_eq!(engine.params.lock().unwrap().volume, 0.25);
+        assert_eq!(engine.params.lock().unwrap().line1.dcw_base, 0.5);
+        engine.enqueue(EngineCommand::SetScalar(3, 0.4));
+        render(&mut left[..16], &mut right[..16], None);
+        assert_eq!(engine.params.lock().unwrap().volume, 0.5);
+        render(&mut left, &mut right, None);
+        assert_eq!(engine.params.lock().unwrap().volume, 1.0);
+    }
+}

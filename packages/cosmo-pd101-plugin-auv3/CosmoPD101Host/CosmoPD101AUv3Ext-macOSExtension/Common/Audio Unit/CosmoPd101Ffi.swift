@@ -103,3 +103,12 @@ func cosmo_pd101_ffi_free_library_response(_ response: UnsafeMutablePointer<CCha
 
 @_silgen_name("cosmo_pd101_ffi_factory_id")
 func cosmo_pd101_ffi_factory_id(_ index: Int) -> UnsafeMutablePointer<CChar>?
+
+@_silgen_name("cosmo_pd101_ffi_render_events")
+func cosmo_pd101_ffi_render_events(_ engine: CosmoPd101FfiEngineRef, _ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, _ frames: Int, _ context: UnsafeMutableRawPointer, _ deliver: @convention(c) (UnsafeMutableRawPointer, OpaquePointer) -> Void) -> Int32
+
+@_silgen_name("cosmo_pd101_ffi_timed_parameter")
+func cosmo_pd101_ffi_timed_parameter(_ timeline: OpaquePointer, _ offset: Int, _ id: UInt32, _ value: Float, _ duration: UInt32)
+
+@_silgen_name("cosmo_pd101_ffi_timed_midi")
+func cosmo_pd101_ffi_timed_midi(_ timeline: OpaquePointer, _ offset: Int, _ status: UInt8, _ a: UInt8, _ b: UInt8)

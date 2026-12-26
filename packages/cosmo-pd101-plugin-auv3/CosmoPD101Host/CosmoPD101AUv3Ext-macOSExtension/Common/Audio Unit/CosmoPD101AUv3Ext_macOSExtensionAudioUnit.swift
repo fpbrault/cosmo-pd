@@ -271,7 +271,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	}
 
 	public override var internalRenderBlock: AUInternalRenderBlock {
-		{ [weak self] _, _, frameCount, _, outputData, realtimeEventListHead, _ in
+		{ [weak self] _, timestamp, frameCount, _, outputData, realtimeEventListHead, _ in
 			guard let self else {
 				return kAudioUnitErr_Uninitialized
 			}
@@ -295,12 +295,14 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				return noErr
 			}
 			cosmo_pd101_ffi_engine_retain(engine)
+			let channel = self.midiChannel
 			self.engineLock.unlock()
 			defer { cosmo_pd101_ffi_engine_destroy(engine) }
 
-			self.consumeEvents(realtimeEventListHead, engine: engine)
-
-			let status = cosmo_pd101_ffi_render_stereo(engine, left, right, frames)
+			var events = RenderEvents(head: realtimeEventListHead, start: timestamp.pointee.mSampleTime, frames: frames, midiChannel: channel)
+			let status = cosmo_pd101_ffi_render_events(engine, left, right, frames, &events) { context, timeline in
+				context.assumingMemoryBound(to: RenderEvents.self).pointee.deliver(to: timeline)
+			}
 			return status == CosmoPd101FfiStatus.ok.rawValue ? noErr : kAudioUnitErr_FailedInitialization
 		}
 	}
@@ -557,14 +559,31 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
-	private func consumeEvents(_ eventList: UnsafePointer<AURenderEvent>?, engine: CosmoPd101FfiEngineRef) {
-		var current = eventList
+}
+
+// Stack-owned for one synchronous render. No queueing or event-count limit.
+private struct RenderEvents {
+	let head: UnsafePointer<AURenderEvent>?
+	let start: Double
+	let frames: Int
+	let midiChannel: Int
+
+	func deliver(to timeline: OpaquePointer) {
+		var current = head
 		while let event = current {
-			switch renderEventType(event) {
-			case 8:
-				consumeLegacyMidiEvent(event, engine: engine)
-			case 10:
-				consumeMidiEventList(event, engine: engine)
+			let time = event.pointee.head.eventSampleTime
+			let delta = Double(time) - start
+			let offset = time == AUEventSampleTimeImmediate || !delta.isFinite ? 0 : Int(max(0, min(Double(frames), delta)))
+			switch event.pointee.head.eventType {
+			case .parameter, .parameterRamp:
+				let parameter = event.pointee.parameter
+				if let id = UInt32(exactly: parameter.parameterAddress) {
+					cosmo_pd101_ffi_timed_parameter(timeline, offset, id, parameter.value, parameter.rampDurationSampleFrames)
+				}
+			case .MIDI:
+				consumeLegacyMidiEvent(event, offset: offset, timeline: timeline)
+			case .midiEventList:
+				consumeMidiEventList(event, offset: offset, timeline: timeline)
 			default:
 				break
 			}
@@ -572,11 +591,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
-	private func renderEventType(_ event: UnsafePointer<AURenderEvent>) -> UInt8 {
-		event.pointee.head.eventType.rawValue
-	}
-
-	private func consumeLegacyMidiEvent(_ event: UnsafePointer<AURenderEvent>, engine: CosmoPd101FfiEngineRef) {
+	private func consumeLegacyMidiEvent(_ event: UnsafePointer<AURenderEvent>, offset: Int, timeline: OpaquePointer) {
 		let midiEvent = event.pointee.MIDI
 		let length = min(Int(midiEvent.length), 3)
 		guard length >= 1 else { return }
@@ -584,11 +599,11 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			status: midiEvent.data.0,
 			data1: length >= 2 ? midiEvent.data.1 : 0,
 			data2: length >= 3 ? midiEvent.data.2 : 0,
-			engine: engine
+			offset: offset, timeline: timeline
 		)
 	}
 
-	private func consumeMidiEventList(_ event: UnsafePointer<AURenderEvent>, engine: CosmoPd101FfiEngineRef) {
+	private func consumeMidiEventList(_ event: UnsafePointer<AURenderEvent>, offset: Int, timeline: OpaquePointer) {
 		let eventListOffset = MemoryLayout<AUMIDIEventList>.offset(of: \AUMIDIEventList.eventList) ?? 20
 		let packetOffset = MemoryLayout<MIDIEventList>.offset(of: \MIDIEventList.packet) ?? 8
 		let eventListPointer = UnsafeRawPointer(event)
@@ -606,14 +621,14 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			withUnsafePointer(to: packet.words) { wordsPointer in
 				let words = UnsafeRawPointer(wordsPointer).assumingMemoryBound(to: UInt32.self)
 				for wordIndex in 0..<wordCount {
-					handleUniversalMidiPacket(words[wordIndex], engine: engine)
+					handleUniversalMidiPacket(words[wordIndex], offset: offset, timeline: timeline)
 				}
 			}
 			packetPointer = MIDIEventPacketNext(packetPointer)
 		}
 	}
 
-	private func handleUniversalMidiPacket(_ word: UInt32, engine: CosmoPd101FfiEngineRef) {
+	private func handleUniversalMidiPacket(_ word: UInt32, offset: Int, timeline: OpaquePointer) {
 		let messageType = (word >> 28) & 0xF
 		guard messageType == 0x2 else {
 			return
@@ -622,51 +637,12 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		let status = UInt8((word >> 16) & 0xFF)
 		let data1 = UInt8((word >> 8) & 0x7F)
 		let data2 = UInt8(word & 0x7F)
-		handleMidi(status: status, data1: data1, data2: data2, engine: engine)
+		handleMidi(status: status, data1: data1, data2: data2, offset: offset, timeline: timeline)
 	}
 
-	private func handleMidi(status: UInt8, data1: UInt8, data2: UInt8, engine: CosmoPd101FfiEngineRef) {
-		let message = status & 0xF0
+	private func handleMidi(status: UInt8, data1: UInt8, data2: UInt8, offset: Int, timeline: OpaquePointer) {
 		let channel = Int(status & 0x0F) + 1
-		if midiChannel != 0 && channel != midiChannel {
-			return
-		}
-		switch message {
-		case 0x80:
-			_ = cosmo_pd101_ffi_note_off(engine, data1)
-		case 0x90:
-			let velocity = Float(data2) / 127.0
-			if velocity <= 0.0001 {
-				_ = cosmo_pd101_ffi_note_off(engine, data1)
-			} else {
-				_ = cosmo_pd101_ffi_note_on(engine, data1, 0, velocity)
-			}
-		case 0xB0:
-			handleControlChange(cc: data1, value: data2, engine: engine)
-		case 0xD0:
-			_ = cosmo_pd101_ffi_set_aftertouch(engine, Float(data1) / 127.0)
-		case 0xA0:
-			_ = cosmo_pd101_ffi_set_poly_aftertouch(engine, data1, Float(data2) / 127.0)
-		case 0xE0:
-			let raw = Int(data1) | (Int(data2) << 7)
-			let normalized = (Float(raw) - 8192.0) / 8192.0
-			_ = cosmo_pd101_ffi_set_pitch_bend(engine, normalized)
-		default:
-			break
-		}
-	}
-
-	private func handleControlChange(cc: UInt8, value: UInt8, engine: CosmoPd101FfiEngineRef) {
-		let normalized = Float(value) / 127.0
-		switch cc {
-		case 1:
-			_ = cosmo_pd101_ffi_set_mod_wheel(engine, normalized)
-		case 64:
-			_ = cosmo_pd101_ffi_set_sustain(engine, normalized >= 0.5)
-		case 120, 123:
-			_ = cosmo_pd101_ffi_all_notes_off(engine)
-		default:
-			break
-		}
+		guard midiChannel == 0 || channel == midiChannel else { return }
+		cosmo_pd101_ffi_timed_midi(timeline, offset, status, data1, data2)
 	}
 }

@@ -26,6 +26,8 @@ const PARAM_LABEL_CAPACITY: usize = 64;
 const PARAM_FLAG_AUTOMATABLE: u32 = 1 << 0;
 const COMMAND_QUEUE_CAPACITY: usize = 1024;
 mod library;
+mod timeline;
+use timeline::{Automation, EventSource, Timeline};
 const FACTORY_PRESETS_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
 
 struct FactoryPresetEntry {
@@ -409,6 +411,7 @@ enum EngineCommand {
     ResetAudioState,
     SetVoiceLimit(usize),
     SetParams(Arc<SynthParams>),
+    SetScalar(u32, f32),
     NoteOn {
         note: u8,
         frequency: f32,
@@ -429,6 +432,7 @@ enum EngineCommand {
 
 struct FfiAudioState {
     processor: CosmoProcessor,
+    automation: Automation,
     scratch: Vec<f32>,
     max_frames: usize,
     scope: ScopeRing,
@@ -440,6 +444,7 @@ impl FfiAudioState {
     fn new(sample_rate: f32, max_frames: usize) -> Self {
         Self {
             processor: CosmoProcessor::new(sample_rate),
+            automation: Automation::default(),
             scratch: vec![0.0; max_frames],
             max_frames,
             scope: ScopeRing::new(sample_rate),
@@ -462,8 +467,10 @@ impl FfiAudioState {
         match command {
             EngineCommand::ResetAudioState => self.processor.reset_audio_state(),
             EngineCommand::SetVoiceLimit(limit) => self.processor.set_voice_limit(limit),
+            EngineCommand::SetScalar(id, value) => Timeline::new(self, 0).parameter(id, value, 0),
             EngineCommand::SetParams(params) => {
                 let previous = Arc::clone(&self.processor.params);
+                self.automation = Automation::default();
                 self.processor.set_shared_params(params);
                 if let Err(previous) = engine.retired_params.push(previous) {
                     std::mem::forget(previous);
@@ -501,6 +508,7 @@ impl FfiAudioState {
         &mut self,
         engine: &CosmoPd101FfiEngine,
         frames: usize,
+        events: Option<EventSource>,
     ) -> CosmoPd101FfiStatus {
         if frames > self.max_frames {
             return CosmoPd101FfiStatus::InvalidArgument;
@@ -509,11 +517,13 @@ impl FfiAudioState {
         while let Some(command) = engine.commands.pop() {
             self.apply_command(command, engine);
         }
-        {
-            let block = &mut self.scratch[..frames];
-            block.fill(0.0);
-            self.processor.process(block);
+        self.scratch[..frames].fill(0.0);
+        let mut timeline = Timeline::new(self, frames);
+        if let Some(events) = events {
+            events.deliver(&mut timeline);
         }
+        timeline.advance(frames);
+        self.automation.publish(engine, &self.processor.params);
         let raw_hz = self.active_hz();
         let hz = if raw_hz > 0.0 {
             self.last_scope_hz = raw_hz;
@@ -597,7 +607,7 @@ impl CosmoPd101FfiEngine {
         {
             return CosmoPd101FfiStatus::ConcurrentRender;
         }
-        let status = unsafe { &mut *self.audio.get() }.render_to_scratch(self, frames);
+        let status = unsafe { &mut *self.audio.get() }.render_to_scratch(self, frames, None);
         if status == CosmoPd101FfiStatus::Ok {
             let audio = unsafe { &*self.audio.get() };
             output.copy_from_slice(&audio.scratch[..frames]);
@@ -611,6 +621,7 @@ impl CosmoPd101FfiEngine {
         frames: usize,
         left: &mut [f32],
         right: &mut [f32],
+        events: Option<EventSource>,
     ) -> CosmoPd101FfiStatus {
         if self
             .render_active
@@ -619,7 +630,7 @@ impl CosmoPd101FfiEngine {
         {
             return CosmoPd101FfiStatus::ConcurrentRender;
         }
-        let status = unsafe { &mut *self.audio.get() }.render_to_scratch(self, frames);
+        let status = unsafe { &mut *self.audio.get() }.render_to_scratch(self, frames, events);
         if status == CosmoPd101FfiStatus::Ok {
             let audio = unsafe { &*self.audio.get() };
             left.copy_from_slice(&audio.scratch[..frames]);
@@ -751,6 +762,7 @@ unsafe fn output_slice_mut<'a, T>(
 }
 
 fn set_params_snapshot(engine: &CosmoPd101FfiEngine, params: SynthParams) -> CosmoPd101FfiStatus {
+    // Keep the render snapshot uniquely owned for in-place automation.
     let params = Arc::new(params);
     let mut published = engine
         .params
@@ -759,7 +771,7 @@ fn set_params_snapshot(engine: &CosmoPd101FfiEngine, params: SynthParams) -> Cos
     engine.drain_retired_params();
     if engine
         .commands
-        .push(EngineCommand::SetParams(Arc::clone(&params)))
+        .push(EngineCommand::SetParams(Arc::new((*params).clone())))
         .is_err()
     {
         return CosmoPd101FfiStatus::QueueFull;
@@ -1153,22 +1165,12 @@ pub extern "C" fn cosmo_pd101_ffi_set_parameter_value(
         .params
         .lock()
         .unwrap_or_else(|poison| poison.into_inner());
-    let mut params = (**published).clone();
-    if !set_parameter_value(&mut params, spec.key, value.clamp(spec.min, spec.max)) {
-        return CosmoPd101FfiStatus::InvalidArgument;
+    let value = value.clamp(spec.min, spec.max);
+    let status = engine.enqueue(EngineCommand::SetScalar(id, value));
+    if status == CosmoPd101FfiStatus::Ok {
+        set_parameter_value(Arc::make_mut(&mut published), spec.key, value);
     }
-    normalize_synth_params_envelopes_to_raw_if_human(&mut params);
-    let params = Arc::new(params);
-    engine.drain_retired_params();
-    if engine
-        .commands
-        .push(EngineCommand::SetParams(Arc::clone(&params)))
-        .is_err()
-    {
-        return CosmoPd101FfiStatus::QueueFull;
-    }
-    *published = params;
-    CosmoPd101FfiStatus::Ok
+    status
 }
 
 #[unsafe(no_mangle)]
@@ -1339,7 +1341,7 @@ pub unsafe extern "C" fn cosmo_pd101_ffi_render_stereo(
         let Ok(right) = output_slice_mut(output_right, frames) else {
             return CosmoPd101FfiStatus::NullPointer;
         };
-        engine.render_stereo(frames, left, right)
+        engine.render_stereo(frames, left, right, None)
     }
 }
 
