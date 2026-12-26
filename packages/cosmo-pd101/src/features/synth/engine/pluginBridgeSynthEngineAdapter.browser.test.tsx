@@ -71,13 +71,16 @@ describe("usePluginBridgeSynthEngine (browser FX smoke)", () => {
 			.spyOn(console, "error")
 			.mockImplementation(() => {});
 		const outboundJsons: string[] = [];
-		window.__czGetParams = undefined;
+		const hostParams = useSynthStore.getState().gatherState().params;
+		window.__czGetParams = async () => hostParams;
 		window.__czSetParams = async (params) => {
 			outboundJsons.push(JSON.stringify(params));
 			return null;
 		};
 
-		renderHook(() => usePluginBridgeSynthEngine());
+		const { result } = renderHook(() => usePluginBridgeSynthEngine());
+		await waitFor(() => expect(result.current.paramsReady).toBe(true));
+		expect(outboundJsons).toHaveLength(0);
 
 		for (const definition of FX_DEFINITIONS) {
 			for (const control of definition.controls) {
