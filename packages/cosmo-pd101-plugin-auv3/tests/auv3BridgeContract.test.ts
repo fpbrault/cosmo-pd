@@ -284,6 +284,20 @@ describe("AUv3 bridge contract", () => {
 		expect(hostAppSource).not.toContain("maxHeight:");
 	});
 
+	it("keeps the bridge open when webReady beats didFinish on a second editor", () => {
+		const session = readText(xcodeWebEditorSessionPath);
+		const finish = session
+			.split("didFinish navigation:")[1]
+			?.split("func webView")[0];
+		expect(finish).toContain("publishHostSize");
+		expect(finish).not.toContain("isReady = false");
+		expect(finish).not.toContain("setNavigationFinished(false)");
+		expect(session).toContain("dispatcher.setHostActive(true)");
+		expect(readText(xcodeControllerPath)).not.toContain(
+			'destroyEditorSession(reason: "documentRestore")',
+		);
+	});
+
 	it("publishes native AUv3 view bounds to the web renderer on layout", () => {
 		const swiftSource = readText(xcodeWebEditorSessionPath);
 

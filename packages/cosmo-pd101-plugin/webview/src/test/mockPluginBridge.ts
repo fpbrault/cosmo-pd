@@ -554,6 +554,10 @@ export function installMockPluginBridge(): void {
 				respondIpc(id, { result: {} });
 				return;
 			}
+			if (method === "getEditorState" || method === "setEditorState") {
+				respondIpc(id, { result: null });
+				return;
+			}
 			if (method === "getParams") {
 				respondIpc(id, { result: { ...virtualFullParams } });
 				return;
@@ -700,13 +704,19 @@ export function installMockPluginBridge(): void {
 				return;
 			}
 			if (method === "getPresetSession") {
-				respondIpc(id, {
-					result: {
-						activePresetId: null,
-						activePresetNameBase: virtualPresetName,
-						isDirty: false,
-					},
-				});
+				const pending = (
+					window as Window & { __testPresetReady?: Promise<void> }
+				).__testPresetReady;
+				const reply = () =>
+					respondIpc(id, {
+						result: {
+							loadedPresetId: null,
+							activePresetNameBase: virtualPresetName,
+							isDirty: false,
+						},
+					});
+				if (pending) void pending.then(reply);
+				else reply();
 				return;
 			}
 			if (method === "setPresetSession") {

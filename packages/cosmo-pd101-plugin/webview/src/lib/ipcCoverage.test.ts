@@ -35,28 +35,8 @@ const SWIFT_WEB_EDITOR_SESSION = resolve(
 
 // ─── Known-intentional AUv3 stubs ─────────────────────────────────────────────
 //
-// AUv3 preset management goes through the system AUAudioUnit preset mechanism,
-// not the plugin's own library editor. These methods are called by the JS
-// bridge but the Swift controller explicitly returns an error for them.
-//
-// Adding any NEW method to this list should be a deliberate, documented
-// decision.
-
-const AUV3_KNOWN_STUBS = new Set([
-	"addPreset",
-	"savePreset",
-	"deletePreset",
-	"renamePreset",
-	"setPresetAuthor",
-	"setPresetDescription",
-	"setPresetTags",
-	"toggleStarred",
-	"exportPreset",
-	"importPresetBank",
-	"listFxModulePresets",
-	"saveFxModulePreset",
-	"deleteFxModulePreset",
-]);
+// AUv3 sends savePreset with the complete sound instead of desktop addPreset.
+const AUV3_KNOWN_STUBS = new Set(["addPreset"]);
 
 // ─── Parsers ─────────────────────────────────────────────────────────────────
 
@@ -92,7 +72,10 @@ function extractSwiftMethods(source: string): {
 	function flush() {
 		if (currentNames === null) return;
 		const bodyText = bodyLines.join("\n");
-		if (bodyText.includes("sendResponse(")) {
+		if (
+			bodyText.includes("sendResponse(") ||
+			bodyText.includes("handleLibrary(")
+		) {
 			for (const name of currentNames) implemented.add(name);
 		} else {
 			for (const name of currentNames) stubbed.add(name);

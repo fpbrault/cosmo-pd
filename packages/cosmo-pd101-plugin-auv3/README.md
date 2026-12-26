@@ -120,3 +120,19 @@ with the corresponding entry using `shasum -a 256 <installer>`.
 - The audio unit owns this session across editor lifetimes. MIDI learn mode,
   the pending target, focus, popovers and telemetry subscriptions are temporary.
   Voice limit and standalone audio/MIDI settings stay in their existing user defaults.
+- The iOS app and hosted AUv3 use the App Group's `preset_library.sqlite3`.
+  Library work runs on a serial worker with a cross-process file lock. A Darwin
+  notification asks open editors to refresh after a committed change. Missing
+  App Group access fails the request instead of creating a private database.
+- Each old webview store is read before its first library request. Presets,
+  favorites, FX presets and import markers commit in one SQLite transaction.
+  An interrupted import can retry. Previously imported IDs stay marked after
+  deletion. IndexedDB remains intact for recovery. Launch each context that
+  held old presets to make its records available in the shared library.
+- macOS AUv3 retains its existing storage. There is no device synchronization.
+
+For device validation, save a new sound in the app, close it, and open two
+hosted instances. Load it in one and rename it in the other. Check that both
+lists refresh. Edit the sound and editor settings, save the DAW project,
+delete the library entry and reopen the project. Compare the sound, preset
+label, dirty state, MIDI assignments and editor settings before and after.

@@ -1128,6 +1128,7 @@
 		"sortTags": "Tags",
 		"emptyState": "No presets available.",
 		"loading": "Loading presets...",
+		"waitingForHost": "Still waiting for the plug-in to respond.",
 		"databaseErrorTitle": "Preset library database unavailable",
 		"databaseErrorDescription": "Factory presets remain available. User presets and library changes are disabled until the database is recovered. Rebuild resets the live library to factory presets; unreadable user data survives only in the backup.",
 		"errorDetails": "Technical details",
