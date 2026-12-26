@@ -674,6 +674,20 @@ private struct HostClock {
 	var transport: AUHostTransportStateBlock?
 	var sampleRate: Double = 0
 
+	// Swift imports the first AUHostTransportStateBlock argument as Int
+	// with Objective-C++ interoperability and as the option set otherwise.
+	private func readFlags(_ read: (UnsafeMutablePointer<Int>) -> Bool) -> AUHostTransportStateFlags? {
+		var bits = 0
+		guard read(&bits) else { return nil }
+		return AUHostTransportStateFlags(rawValue: UInt(bitPattern: bits))
+	}
+
+	private func readFlags(_ read: (UnsafeMutablePointer<AUHostTransportStateFlags>) -> Bool) -> AUHostTransportStateFlags? {
+		var flags: AUHostTransportStateFlags = []
+		guard read(&flags) else { return nil }
+		return flags
+	}
+
 	func read() -> HostTransport {
 		var value = HostTransport()
 		var tempo = 0.0, numerator = 4.0, denominator = 4
@@ -685,9 +699,8 @@ private struct HostClock {
 			if beats.isFinite { value.beats = beats }
 			if bar.isFinite { value.bar = bar }
 		}
-		var flags: AUHostTransportStateFlags = []
 		var samples = 0.0, start = 0.0, end = 0.0
-		if transport?(&flags, &samples, &start, &end) == true {
+		if let transport, let flags = readFlags({ transport($0, &samples, &start, &end) }) {
 			value.playing = flags.contains(.moving)
 			value.recording = flags.contains(.recording)
 			if samples.isFinite && sampleRate > 0 {
