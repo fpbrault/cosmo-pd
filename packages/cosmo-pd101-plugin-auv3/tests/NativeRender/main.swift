@@ -125,3 +125,25 @@ precondition(unit.transportInfo()["tempo"] as? Double == 111)
 precondition(unit.transportInfo()["loopActive"] as? Bool == false)
 unit.deallocateRenderResources()
 print("Host tempo, meter, loop, seek, stop and manual fallback passed")
+
+func checkMacros() throws {
+    let unit = try makeUnit()
+    precondition(!unit.setMacro(["index": 0, "value": 1]))
+    try unit.allocateRenderResources()
+    defer { unit.deallocateRenderResources() }
+    for invalid: [String: Any] in [[:], ["index": true, "value": 1], ["index": 0.5, "value": 0],
+        ["index": 4, "value": 1], ["index": 0, "value": -1], ["index": 1, "value": Double.nan]] {
+        precondition(!unit.setMacro(invalid))
+    }
+    for i in 0..<4 {
+        precondition(unit.setMacro(["index": i, "value": Double(i + 1) / 4]))
+    }
+    _ = render(unit, start: 0, frames: 128, events: [])
+    let sources = try JSONSerialization.jsonObject(with: Data(unit.runtimeModSourcesJson()!.utf8)) as! [String: Any]
+    for i in 0..<4 {
+        let expected = Float(i + 1) / 4
+        precondition(sources["macro\(i + 1)"] as? Float == expected)
+        precondition(unit.parameterTree?.parameter(withAddress: UInt64(i + 27))?.value == expected)
+    }
+}
+try checkMacros()

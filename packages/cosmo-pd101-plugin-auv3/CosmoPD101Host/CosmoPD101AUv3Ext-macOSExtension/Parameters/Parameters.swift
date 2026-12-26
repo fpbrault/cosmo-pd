@@ -39,6 +39,10 @@ let cosmoParameterSpecs: [CosmoParameterSpec] = [
 	.init(id: 24, key: "modEnvDecay", name: "Mod Env Decay", min: 0, max: 10, defaultValue: 0.2, unit: .seconds, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
 	.init(id: 25, key: "modEnvSustain", name: "Mod Env Sustain", min: 0, max: 1, defaultValue: 0.7, unit: .generic, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
 	.init(id: 26, key: "modEnvRelease", name: "Mod Env Release", min: 0, max: 10, defaultValue: 0.4, unit: .seconds, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
+	.init(id: 27, key: "macro1", name: "Macro 1", min: 0, max: 1, defaultValue: 0, unit: .generic, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
+	.init(id: 28, key: "macro2", name: "Macro 2", min: 0, max: 1, defaultValue: 0, unit: .generic, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
+	.init(id: 29, key: "macro3", name: "Macro 3", min: 0, max: 1, defaultValue: 0, unit: .generic, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
+	.init(id: 30, key: "macro4", name: "Macro 4", min: 0, max: 1, defaultValue: 0, unit: .generic, flags: [.flag_IsWritable, .flag_IsReadable, .flag_CanRamp]),
 ]
 
 func makeCosmoParameterTree() -> AUParameterTree {

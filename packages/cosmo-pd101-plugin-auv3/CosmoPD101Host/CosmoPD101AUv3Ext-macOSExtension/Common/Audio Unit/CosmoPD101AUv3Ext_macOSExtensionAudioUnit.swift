@@ -445,6 +445,24 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		} ?? ([], Float(outputBus.format.sampleRate), 0)
 	}
 
+	func setMacro(_ payload: [String: Any]) -> Bool {
+		guard let index = payload["index"] as? NSNumber,
+			CFGetTypeID(index) != CFBooleanGetTypeID(),
+			let slot = Int(exactly: index.doubleValue), (0..<4).contains(slot),
+			let value = payload["value"] as? NSNumber,
+			CFGetTypeID(value) != CFBooleanGetTypeID(),
+			(0...1).contains(value.doubleValue),
+			let spec = cosmoParameterSpecs.first(where: { $0.key == "macro\(slot + 1)" })
+		else { return false }
+		return withRetainedEngine { engine in
+			guard cosmo_pd101_ffi_set_parameter_value(engine, UInt32(spec.id), value.floatValue)
+				== CosmoPd101FfiStatus.ok.rawValue else { return false }
+			internalParameterTree?.parameter(withAddress: spec.id)?
+				.setValue(value.floatValue, originator: parameterObserverToken)
+			return true
+		} ?? false
+	}
+
 	public func handleEngineEvent(type: String, payload: [String: Any]) {
 		withRetainedEngine { engine in
 			handleEngineEvent(type: type, payload: payload, engine: engine)
