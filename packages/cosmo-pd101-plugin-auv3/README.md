@@ -82,3 +82,30 @@ The extension target should:
 - Link `Artifacts/libcosmo_pd101_plugin.a` for macOS or `Artifacts/CosmoPd101Plugin.xcframework` for iOS/iPadOS.
 - Add `Artifacts/` to header search paths for `cosmo_pd101_ffi.h` if a C bridge is preferred.
 - Copy `CosmoPD101Host/CosmoPD101AUv3Ext-macOSExtension/UI` into the extension bundle resources.
+
+## Release versions
+
+Run release commands from the repository root. A workspace bump updates the
+Xcode marketing version to the numeric part of the release (for example,
+`0.15.0-rc.1` becomes `0.15.0`) and advances one shared Apple build number.
+All targets and configurations use the same number. The counter starts at 2
+for the 0.14.1 alignment and stops at 9999. Check the latest uploaded number
+before the first upload and reconcile any builds made outside Git.
+
+For each additional upload of the same version, start from the latest
+committed candidate, run `node scripts/bump-version.mjs --ios-build-only`,
+and commit the Xcode project before archiving. Serialize candidate commits
+to avoid reusing a number across branches. Local rebuilds keep their number.
+Exact desktop releases tag existing source and do not reserve Apple builds.
+
+Before exporting an iOS archive, check the built app and embedded extension
+against the checkout used to archive it. Stop on a nonzero exit.
+
+```sh
+node scripts/verify-apple-app.mjs "$ARCHIVE_PATH"/Products/Applications/*.app
+```
+
+The macOS bundle command runs this check before copying the app to Build.
+For desktop downloads, the GitHub release asset `SHA256SUMS-<commit>`
+identifies the source revision and lists the SHA-256 digest of each installer. Compare the downloaded file
+with the corresponding entry using `shasum -a 256 <installer>`.

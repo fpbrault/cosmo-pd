@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { appleVersion, nextProject, projectPath } from "./apple-version.mjs";
 
 const scriptDir = resolve(fileURLToPath(import.meta.url), "..");
 const rootDir = resolve(scriptDir, "..");
@@ -15,10 +17,6 @@ const PACKAGE_JSON_PATHS = [
 	"packages/cosmo-pd101-docs/package.json",
 	"packages/cosmo-synth-engine/package.json",
 ];
-const XCODE_PROJECT_PATHS = [
-	"packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj/project.pbxproj",
-];
-
 function readCurrentVersion() {
 	const cargoToml = readFileSync(resolve(rootDir, "Cargo.toml"), "utf8");
 	const match = cargoToml.match(
@@ -73,33 +71,18 @@ function updatePackageJson(filePath, newVersion) {
 	return oldVersion;
 }
 
-function updateXcodeMarketingVersion(filePath, newVersion) {
-	const fullPath = resolve(rootDir, filePath);
-	if (!existsSync(fullPath)) {
-		return false;
-	}
-
-	const content = readFileSync(fullPath, "utf8");
-	const updated = content.replaceAll(
-		/MARKETING_VERSION = [^;]+;/g,
-		`MARKETING_VERSION = ${newVersion};`,
-	);
-	if (updated === content) {
-		throw new Error(`Could not find MARKETING_VERSION in ${filePath}`);
-	}
-	writeFileSync(fullPath, updated);
-	return true;
-}
-
 function main() {
 	const args = process.argv.slice(2);
 	const printVersionOnly = args.includes("--print-version");
 	const dryRun = args.includes("--dry-run");
-	const versionArg = args.find((a) => !a.startsWith("--"));
+	const candidate = args.includes("--ios-build-only");
+	const versionArg = candidate
+		? readCurrentVersion()
+		: args.find((a) => !a.startsWith("--"));
 
 	if (!versionArg) {
 		console.error(
-			"Usage: bump-version.mjs <major|minor|patch|version> [--dry-run] [--print-version]",
+			"Usage: bump-version.mjs <major|minor|patch|version|--ios-build-only> [--dry-run] [--print-version]",
 		);
 		process.exit(1);
 	}
@@ -112,6 +95,16 @@ function main() {
 		return;
 	}
 
+	const path = resolve(rootDir, projectPath);
+	const updated = nextProject(readFileSync(path, "utf8"), newVersion);
+	const { marketing, build } = appleVersion(updated);
+	console.log(
+		`${dryRun ? "[dry-run] " : ""}${projectPath}: ${marketing} (${build})`,
+	);
+	if (candidate) {
+		if (!dryRun) writeFileSync(path, updated);
+		return;
+	}
 	console.log(`Bumping version: ${currentVersion} → ${newVersion}`);
 
 	if (dryRun) {
@@ -121,14 +114,6 @@ function main() {
 			const fullPath = resolve(rootDir, pkgPath);
 			const pkg = JSON.parse(readFileSync(fullPath, "utf8"));
 			console.log(`  ${pkgPath}: ${pkg.version} → ${newVersion}`);
-		}
-		for (const xcodePath of XCODE_PROJECT_PATHS) {
-			const fullPath = resolve(rootDir, xcodePath);
-			if (existsSync(fullPath)) {
-				console.log(`  ${xcodePath}: MARKETING_VERSION → ${newVersion}`);
-			} else {
-				console.log(`  ${xcodePath}: skipped (file not present)`);
-			}
 		}
 		return;
 	}
@@ -141,13 +126,7 @@ function main() {
 		console.log(`  ${pkgPath}: ${old} → ${newVersion}`);
 	}
 
-	for (const xcodePath of XCODE_PROJECT_PATHS) {
-		if (updateXcodeMarketingVersion(xcodePath, newVersion)) {
-			console.log(`  ${xcodePath}: MARKETING_VERSION → ${newVersion}`);
-		} else {
-			console.log(`  ${xcodePath}: skipped (file not present)`);
-		}
-	}
+	writeFileSync(path, updated);
 }
 
 main();
