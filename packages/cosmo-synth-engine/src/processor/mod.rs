@@ -512,6 +512,27 @@ impl CosmoProcessor {
             .map(|tail| frames.min(tail.remaining as usize))
             .sum()
     }
+
+    /// Apply a scalar to an exclusively owned render snapshot. This avoids
+    /// copy-on-write, route recompilation and FX setup at audio rate.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn try_set_render_parameter(&mut self, key: &str, value: f32) -> bool {
+        let Some(params) = Arc::get_mut(&mut self.params) else {
+            return false;
+        };
+        if !crate::params::set_parameter_value_by_key(params, key, value) {
+            return false;
+        }
+        match key {
+            "volume" => self.compiled_params.norm = crate::render_cache::compute_norm(params),
+            "macro1" => self.macro1 = value,
+            "macro2" => self.macro2 = value,
+            "macro3" => self.macro3 = value,
+            "macro4" => self.macro4 = value,
+            _ => {}
+        }
+        true
+    }
 }
 
 #[cfg(test)]

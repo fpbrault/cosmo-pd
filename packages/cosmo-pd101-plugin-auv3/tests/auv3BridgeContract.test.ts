@@ -202,7 +202,7 @@ describe("AUv3 bridge contract", () => {
 		);
 		expect(renderBlockMatch?.[0]).toContain("clearOutput(");
 		expect(renderBlockMatch?.[0]).toContain(
-			"consumeEvents(realtimeEventListHead, engine: engine)",
+			"RenderEvents(head: realtimeEventListHead",
 		);
 		expect(renderBlockMatch?.[0]).not.toContain("engineLock.lock()");
 	});

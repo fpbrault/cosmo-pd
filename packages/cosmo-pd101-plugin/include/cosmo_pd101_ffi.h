@@ -107,6 +107,15 @@ CosmoPd101FfiStatus cosmo_pd101_ffi_render_stereo(
     size_t frames
 );
 
+// The timeline is borrowed only for the synchronous callback. Submit in
+// chronological order using sample offsets relative to this render block.
+typedef struct CosmoTimeline CosmoTimeline;
+CosmoPd101FfiStatus cosmo_pd101_ffi_render_events(
+    CosmoPd101FfiEngine* engine, float* left, float* right, size_t frames,
+    void* context, void (*deliver)(void* context, CosmoTimeline* timeline));
+void cosmo_pd101_ffi_timed_parameter(CosmoTimeline*, size_t offset, uint32_t id, float value, uint32_t duration);
+void cosmo_pd101_ffi_timed_midi(CosmoTimeline*, size_t offset, uint8_t status, uint8_t data1, uint8_t data2);
+
 size_t cosmo_pd101_ffi_copy_scope_i8(
     const CosmoPd101FfiEngine* engine,
     int8_t* output,

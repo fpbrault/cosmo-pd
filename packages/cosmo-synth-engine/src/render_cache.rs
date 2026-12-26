@@ -128,7 +128,7 @@ impl CompiledAlgoSlot {
     }
 }
 
-fn compute_norm(params: &SynthParams) -> f32 {
+pub(crate) fn compute_norm(params: &SynthParams) -> f32 {
     let headroom_ratio = REFERENCE_LINE_HEADROOM / PER_LINE_HEADROOM.max(0.01);
     let headroom_makeup = headroom_ratio
         .powf(HEADROOM_MAKEUP_EXPONENT)
