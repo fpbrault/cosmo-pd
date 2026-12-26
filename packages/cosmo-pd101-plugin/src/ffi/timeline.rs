@@ -1,7 +1,7 @@
 //! Stream the ordered AU list synchronously under the engine's render guard.
 //! No fixed event limit, UI command queue or per-event telemetry copies.
 use super::*;
-use cosmo_synth_engine::processor::CosmoInputEvent;
+use cosmo_synth_engine::processor::{CosmoInputEvent, CosmoTransportState};
 use std::ffi::c_void;
 
 type Deliver = unsafe extern "C" fn(*mut c_void, *mut Timeline<'_>);
@@ -132,6 +132,31 @@ impl<'a> Timeline<'a> {
             self.audio.automation.active |= 1 << i;
         }
     }
+}
+
+/// Apply once, before the first event, so splitting a block never rewinds
+/// synchronized modulation. Return the effective BPM for editor telemetry.
+///
+/// # Safety
+/// Only call with the timeline supplied by the active render callback.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_transport(
+    timeline: &mut Timeline<'_>,
+    bpm: f64,
+    playing: bool,
+    beats: f64,
+) -> f64 {
+    let processor = &mut timeline.audio.processor;
+    let host = bpm as f32;
+    let tempo = (host.is_finite() && host > 0.0).then_some(host);
+    let effective = tempo.unwrap_or(processor.params.tempo_bpm);
+    processor.apply_transport_state(CosmoTransportState {
+        // Even a transport-only host must be able to stop held notes.
+        tempo_bpm: tempo.or_else(|| playing.then_some(effective)),
+        playing,
+        position_beats: beats,
+    });
+    f64::from(effective)
 }
 
 /// # Safety
@@ -302,5 +327,60 @@ mod tests {
         assert_eq!(engine.params.lock().unwrap().volume, 0.5);
         render(&mut left, &mut right, None);
         assert_eq!(engine.params.lock().unwrap().volume, 1.0);
+    }
+}
+
+#[cfg(test)]
+mod transport_tests {
+    use super::*;
+    use cosmo_synth_engine::params::{FxSlotConfig, LfoRateMode, TremoloParams};
+
+    fn synced(bpm: f64, manual: f32) -> (f32, Vec<f32>) {
+        let mut audio = FfiAudioState::new(48000.0, 2048);
+        let mut params = SynthParams {
+            tempo_bpm: manual,
+            ..SynthParams::default()
+        };
+        params.lfo.rate_mode = LfoRateMode::Sync;
+        params.fx_slots[0] = FxSlotConfig::Tremolo(TremoloParams {
+            enabled: true,
+            rate_mode: LfoRateMode::Sync,
+            depth: 1.0,
+            ..Default::default()
+        });
+        audio.processor.set_params(params);
+        let mut t = Timeline::new(&mut audio, 2048);
+        let tempo = unsafe { cosmo_pd101_ffi_transport(&mut t, bpm, false, f64::NAN) };
+        t.advance(2048);
+        assert!(
+            (audio.processor.lfo_phase - tempo as f32 / 60.0 * 2048.0 / 48000.0).abs() < 0.00001
+        );
+        let samples = (0..256).map(|_| audio.processor.fx.process(1.0)).collect();
+        (audio.processor.lfo_phase, samples)
+    }
+
+    #[test]
+    fn synced_lfo_and_tremolo_follow_host_or_manual_bpm() {
+        let slow = synced(60.0, 111.0);
+        let fast = synced(150.0, 111.0);
+        assert_ne!(slow.1, fast.1);
+        assert_eq!(slow, synced(0.0, 60.0));
+        assert_eq!(fast, synced(f64::NAN, 150.0));
+    }
+
+    #[test]
+    fn seeks_reanchor_lfo_and_stop_releases_notes() {
+        let mut audio = FfiAudioState::new(48000.0, 64);
+        audio.processor.params_mut().lfo.rate_mode = LfoRateMode::Sync;
+        for beat in [1.25, 18.5, 1.25] {
+            let mut t = Timeline::new(&mut audio, 1);
+            unsafe { cosmo_pd101_ffi_transport(&mut t, 90.0, true, beat) };
+            t.advance(1);
+            assert_eq!(audio.processor.lfo_phase, beat.fract() as f32);
+        }
+        audio.processor.note_on(60, midi_note_to_freq(60), 1.0);
+        let mut t = Timeline::new(&mut audio, 1);
+        unsafe { cosmo_pd101_ffi_transport(&mut t, 90.0, false, 1.25) };
+        assert!(audio.processor.voices.iter().any(|v| v.is_releasing));
     }
 }

@@ -113,6 +113,8 @@ typedef struct CosmoTimeline CosmoTimeline;
 CosmoPd101FfiStatus cosmo_pd101_ffi_render_events(
     CosmoPd101FfiEngine* engine, float* left, float* right, size_t frames,
     void* context, void (*deliver)(void* context, CosmoTimeline* timeline));
+// Call before events. Nonpositive BPM selects manual tempo. NaN beat means unknown.
+double cosmo_pd101_ffi_transport(CosmoTimeline*, double bpm, bool playing, double beats);
 void cosmo_pd101_ffi_timed_parameter(CosmoTimeline*, size_t offset, uint32_t id, float value, uint32_t duration);
 void cosmo_pd101_ffi_timed_midi(CosmoTimeline*, size_t offset, uint8_t status, uint8_t data1, uint8_t data2);
 

@@ -22,6 +22,14 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	private var maxFrames: Int = 1024
 	private var voiceLimit: Int = 8
 	private var midiChannel: Int = 0
+	private var clock = HostClock()
+	private let transportLock = NSLock()
+	private var lastTransport = HostTransport()
+
+	func transportInfo() -> [String: Any] {
+		let snapshot = transportLock.withLock { lastTransport }
+		return snapshot.payload
+	}
 	private var parameterObserverToken: AUParameterObserverToken?
 	/// Full-state JSON buffered when `fullStateForDocument` is set before `allocateRenderResources`.
 	private var pendingParamsJson: String?
@@ -181,7 +189,10 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		guard createdEngine != nil else {
 			throw NSError(domain: NSOSStatusErrorDomain, code: Int(kAudioUnitErr_FailedInitialization))
 		}
+		// AU host callback properties must be cached before rendering.
+		let hostClock = HostClock(music: musicalContextBlock, transport: transportStateBlock, sampleRate: Double(sampleRate))
 		let oldEngine = withEngineLock {
+			clock = hostClock
 			let oldEngine = engine
 			engine = createdEngine
 			return oldEngine
@@ -218,6 +229,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 
 	public override func deallocateRenderResources() {
 		let engineToDestroy = withEngineLock {
+			clock = HostClock()
 			let engineToDestroy = engine
 			engine = nil
 			return engineToDestroy
@@ -296,14 +308,21 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			}
 			cosmo_pd101_ffi_engine_retain(engine)
 			let channel = self.midiChannel
+			let clock = self.clock
 			self.engineLock.unlock()
 			defer { cosmo_pd101_ffi_engine_destroy(engine) }
 
-			var events = RenderEvents(head: realtimeEventListHead, start: timestamp.pointee.mSampleTime, frames: frames, midiChannel: channel)
+			var events = RenderEvents(head: realtimeEventListHead, start: timestamp.pointee.mSampleTime, frames: frames, midiChannel: channel, transport: clock.read())
 			let status = cosmo_pd101_ffi_render_events(engine, left, right, frames, &events) { context, timeline in
 				context.assumingMemoryBound(to: RenderEvents.self).pointee.deliver(to: timeline)
 			}
-			return status == CosmoPd101FfiStatus.ok.rawValue ? noErr : kAudioUnitErr_FailedInitialization
+			guard status == CosmoPd101FfiStatus.ok.rawValue else { return kAudioUnitErr_FailedInitialization }
+			// A busy editor may miss one snapshot but must never stall audio.
+			if self.transportLock.try() {
+				self.lastTransport = events.transport
+				self.transportLock.unlock()
+			}
+			return noErr
 		}
 	}
 
@@ -568,7 +587,10 @@ private struct RenderEvents {
 	let frames: Int
 	let midiChannel: Int
 
-	func deliver(to timeline: OpaquePointer) {
+	var transport: HostTransport
+
+	mutating func deliver(to timeline: OpaquePointer) {
+		transport.tempo = cosmo_pd101_ffi_transport(timeline, transport.tempo, transport.playing, transport.beats)
 		var current = head
 		while let event = current {
 			let time = event.pointee.head.eventSampleTime
@@ -644,5 +666,70 @@ private struct RenderEvents {
 		let channel = Int(status & 0x0F) + 1
 		guard midiChannel == 0 || channel == midiChannel else { return }
 		cosmo_pd101_ffi_timed_midi(timeline, offset, status, data1, data2)
+	}
+}
+
+private struct HostClock {
+	var music: AUHostMusicalContextBlock?
+	var transport: AUHostTransportStateBlock?
+	var sampleRate: Double = 0
+
+	// Swift imports the first AUHostTransportStateBlock argument as Int
+	// with Objective-C++ interoperability and as the option set otherwise.
+	private func readFlags(_ read: (UnsafeMutablePointer<Int>) -> Bool) -> AUHostTransportStateFlags? {
+		var bits = 0
+		guard read(&bits) else { return nil }
+		return AUHostTransportStateFlags(rawValue: UInt(bitPattern: bits))
+	}
+
+	private func readFlags(_ read: (UnsafeMutablePointer<AUHostTransportStateFlags>) -> Bool) -> AUHostTransportStateFlags? {
+		var flags: AUHostTransportStateFlags = []
+		guard read(&flags) else { return nil }
+		return flags
+	}
+
+	func read() -> HostTransport {
+		var value = HostTransport()
+		var tempo = 0.0, numerator = 4.0, denominator = 4
+		var beats = Double.nan, bar = 0.0
+		if music?(&tempo, &numerator, &denominator, &beats, nil, &bar) == true {
+			value.tempo = tempo.isFinite && tempo > 0 ? tempo : 0
+			if numerator.isFinite && (1...255).contains(numerator) { value.numerator = Int(numerator) }
+			if (1...255).contains(denominator) { value.denominator = denominator }
+			if beats.isFinite { value.beats = beats }
+			if bar.isFinite { value.bar = bar }
+		}
+		var samples = 0.0, start = 0.0, end = 0.0
+		if let transport, let flags = readFlags({ transport($0, &samples, &start, &end) }) {
+			value.playing = flags.contains(.moving)
+			value.recording = flags.contains(.recording)
+			if samples.isFinite && sampleRate > 0 {
+				value.samples = samples
+				value.seconds = samples / sampleRate
+			}
+			if flags.contains(.cycling) && start.isFinite && end.isFinite && end > start {
+				value.loopStart = start
+				value.loopEnd = end
+			}
+		}
+		return value
+	}
+}
+
+private struct HostTransport {
+	var tempo = 0.0
+	var playing = false, recording = false
+	var numerator = 4, denominator = 4
+	var samples = 0.0, seconds = 0.0, beats = Double.nan, bar = 0.0
+	var loopStart = 0.0, loopEnd = 0.0
+
+	var payload: [String: Any] {
+		[
+			"playing": playing, "recording": recording, "tempo": tempo,
+			"timeSigNum": numerator, "timeSigDen": denominator,
+			"positionSamples": samples, "positionSeconds": seconds,
+			"positionBeats": beats.isFinite ? beats : 0, "barStartBeats": bar,
+			"loopActive": loopEnd > loopStart, "loopStartBeats": loopStart, "loopEndBeats": loopEnd,
+		]
 	}
 }
