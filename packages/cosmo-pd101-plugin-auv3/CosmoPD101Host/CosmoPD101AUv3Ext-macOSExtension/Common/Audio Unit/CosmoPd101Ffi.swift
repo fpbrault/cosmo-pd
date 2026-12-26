@@ -112,3 +112,6 @@ func cosmo_pd101_ffi_timed_parameter(_ timeline: OpaquePointer, _ offset: Int, _
 
 @_silgen_name("cosmo_pd101_ffi_timed_midi")
 func cosmo_pd101_ffi_timed_midi(_ timeline: OpaquePointer, _ offset: Int, _ status: UInt8, _ a: UInt8, _ b: UInt8)
+
+@_silgen_name("cosmo_pd101_ffi_transport")
+func cosmo_pd101_ffi_transport(_ timeline: OpaquePointer, _ tempo: Double, _ playing: Bool, _ beats: Double) -> Double

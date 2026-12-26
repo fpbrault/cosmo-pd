@@ -298,7 +298,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				sendError(session: session, id: id, message: "invalid setParams payload")
 			}
 		case "getTransportInfo":
-			sendResponse(session: session, id: id, result: transportInfoResult())
+			sendResponse(session: session, id: id, result: audioUnit.transportInfo())
 		case "getScopeData":
 			let scope = audioUnit.scopeData()
 			sendResponse(session: session, id: id, result: [
@@ -866,7 +866,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			}
 		}
 
-		if telemetryController.hasChannel(.transport), let next = transportInfoJson() {
+		if telemetryController.hasChannel(.transport), let next = transportInfoJson(audioUnit) {
 			if telemetryController.shouldPush(channel: .transport, value: next, force: forceChannels.contains(.transport)) {
 				appendJavascriptJsonCallback(&script, functionName: "__czOnTransport", json: next)
 			}
@@ -887,8 +887,8 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		script += "window.\(functionName)?.(\(encoded).payload);"
 	}
 
-	private func transportInfoJson() -> String? {
-		guard let data = try? JSONSerialization.data(withJSONObject: transportInfoResult(), options: [.sortedKeys]),
+	private func transportInfoJson(_ audioUnit: CosmoPD101AUv3Ext_macOSExtensionAudioUnit) -> String? {
+		guard let data = try? JSONSerialization.data(withJSONObject: audioUnit.transportInfo(), options: [.sortedKeys]),
 			let json = String(data: data, encoding: .utf8) else {
 			return nil
 		}
@@ -936,23 +936,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private func presetId(for preset: AUAudioUnitPreset?) -> String? {
 		guard let preset else { return nil }
 		return String(Int(preset.number))
-	}
-
-	private func transportInfoResult() -> [String: Any] {
-		[
-			"playing": false,
-			"recording": false,
-			"tempo": 120,
-			"timeSigNum": 4,
-			"timeSigDen": 4,
-			"positionSamples": 0,
-			"positionSeconds": 0,
-			"positionBeats": 0,
-			"barStartBeats": 0,
-			"loopActive": false,
-			"loopStartBeats": 0,
-			"loopEndBeats": 0,
-		]
 	}
 }
 

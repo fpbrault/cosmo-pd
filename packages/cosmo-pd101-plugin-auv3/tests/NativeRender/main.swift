@@ -73,3 +73,55 @@ for size in [16, 64, 128, 512] {
     print("Offline block", size, "maximum difference", error)
     precondition(error < 0.000001)
 }
+
+// Exercise the actual AUHost blocks and the same snapshot read by the editor.
+final class Host: @unchecked Sendable {
+    var tempo = 90.0
+    var beat = 8.25
+    var moving = true
+    var available = true
+}
+let host = Host()
+let unit = try makeUnit()
+unit.musicalContextBlock = { tempo, numerator, denominator, beats, _, downbeat in
+    tempo?.pointee = host.tempo
+    numerator?.pointee = 3
+    denominator?.pointee = 4
+    beats?.pointee = host.beat
+    downbeat?.pointee = 6
+    return host.available
+}
+unit.transportStateBlock = { flags, samples, start, end in
+    flags?.pointee = host.moving ? [.moving, .cycling, .recording] : []
+    samples?.pointee = 48000
+    start?.pointee = 6
+    end?.pointee = 9
+    return host.available
+}
+try unit.allocateRenderResources()
+var patch = try JSONSerialization.jsonObject(with: Data(unit.paramsJson()!.utf8)) as! [String: Any]
+patch["tempoBpm"] = 111
+let json = String(decoding: try JSONSerialization.data(withJSONObject: patch), as: UTF8.self)
+precondition(unit.setParamsJson(json, isRaw: true))
+for (index, beat) in [8.25, 6.0, 37.5].enumerated() {
+    host.beat = beat
+    host.tempo = index == 0 ? 90 : 147
+    _ = render(unit, start: index * 64, frames: 64, events: [])
+    let info = unit.transportInfo()
+    precondition(info["tempo"] as? Double == host.tempo)
+    precondition(info["positionBeats"] as? Double == beat)
+    precondition(info["timeSigNum"] as? Int == 3)
+    precondition(info["recording"] as? Bool == true)
+    precondition(info["loopActive"] as? Bool == true)
+    precondition(info["loopStartBeats"] as? Double == 6)
+    precondition(info["positionSeconds"] as? Double == 48000 / unit.outputBusses[0].format.sampleRate)
+}
+host.moving = false
+_ = render(unit, start: 192, frames: 64, events: [])
+precondition(unit.transportInfo()["playing"] as? Bool == false)
+host.available = false
+_ = render(unit, start: 256, frames: 64, events: [])
+precondition(unit.transportInfo()["tempo"] as? Double == 111)
+precondition(unit.transportInfo()["loopActive"] as? Bool == false)
+unit.deallocateRenderResources()
+print("Host tempo, meter, loop, seek, stop and manual fallback passed")
