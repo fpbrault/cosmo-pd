@@ -326,7 +326,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
-	public func setParamsJson(_ json: String, notifyWebView: Bool = false, selectedPresetName: String? = nil, isRaw: Bool = false, cutVoices: Bool = false) -> Bool {
+	public func setParamsJson(_ json: String, notifyWebView: Bool = false, selectedPresetName: String? = nil, isRaw: Bool = false, cutVoices: Bool = false, editorBaseline: String? = nil) -> Bool {
 		os_log(.default, log: czAULog, "[CzAU] setParamsJson: engine=%@ len=%d notify=%@ isRaw=%@", hasAllocatedEngine ? "ok" : "NIL", json.count, notifyWebView ? "yes" : "no", isRaw ? "yes" : "no")
 		let didSet = withRetainedEngine { engine in
 			if cutVoices {
@@ -334,7 +334,9 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			}
 			let didSet = json.withCString { pointer in
 				let status: Int32
-				if isRaw {
+				if let editorBaseline {
+					status = editorBaseline.withCString { cosmo_pd101_ffi_edit_params_json(engine, pointer, $0) }
+				} else if isRaw {
 					status = cosmo_pd101_ffi_set_params_json_raw(engine, pointer)
 				} else {
 					status = cosmo_pd101_ffi_set_params_json(engine, pointer)
@@ -397,6 +399,10 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 
 	private func paramsJsonLocked(_ engine: CosmoPd101FfiEngineRef) -> String? {
 		ffiString(engine: engine, call: cosmo_pd101_ffi_get_params_json)
+	}
+
+	var paramsVersion: UInt64 {
+		withRetainedEngine { cosmo_pd101_ffi_params_revision($0) } ?? 0
 	}
 
 	public func paramsJson() -> String? {

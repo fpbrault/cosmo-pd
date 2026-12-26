@@ -32,6 +32,11 @@ pub(super) struct Automation {
 }
 
 impl Automation {
+    pub(super) fn retain(&mut self, mask: u32) {
+        self.active &= mask;
+        self.dirty &= mask;
+    }
+
     // A busy state reader defers publication until the next block. Never
     // overwrite a newer control snapshot waiting in the command queue.
     pub(super) fn publish(&mut self, engine: &CosmoPd101FfiEngine, source: &SynthParams) {
@@ -55,6 +60,7 @@ impl Automation {
                 set_parameter_value(params, key, value);
             }
         }
+        engine.revision.fetch_add(1, Ordering::Release);
     }
 }
 

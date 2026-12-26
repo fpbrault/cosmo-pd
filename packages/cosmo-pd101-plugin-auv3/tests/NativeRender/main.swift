@@ -147,3 +147,29 @@ func checkMacros() throws {
     }
 }
 try checkMacros()
+
+func checkEditorMerge() throws {
+    let unit = try makeUnit()
+    try unit.allocateRenderResources()
+    defer { unit.deallocateRenderResources() }
+    let baseline = unit.paramsJson()!
+    let revision = unit.paramsVersion
+    var event = AURenderEvent()
+    event.parameter.eventType = .parameter
+    event.parameter.parameterAddress = 1
+    event.parameter.value = 0.3125
+    _ = render(unit, start: 0, frames: 64, events: [event])
+    precondition(unit.paramsVersion > revision)
+    var edit = try JSONSerialization.jsonObject(with: Data(baseline.utf8)) as! [String: Any]
+    edit["macro2"] = 0.75
+    let json = String(decoding: try JSONSerialization.data(withJSONObject: edit), as: UTF8.self)
+    precondition(unit.setParamsJson(json, editorBaseline: baseline))
+    _ = render(unit, start: 64, frames: 64, events: [])
+    let restored = try makeUnit()
+    restored.fullStateForDocument = unit.fullStateForDocument
+    try restored.allocateRenderResources()
+    defer { restored.deallocateRenderResources() }
+    let state = try JSONSerialization.jsonObject(with: Data(restored.paramsJson()!.utf8)) as! [String: Any]
+    precondition(state["volume"] as? Float == 0.3125 && state["macro2"] as? Float == 0.75)
+}
+try checkEditorMerge()

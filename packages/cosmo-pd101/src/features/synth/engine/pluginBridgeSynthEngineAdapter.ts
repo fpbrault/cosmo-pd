@@ -148,8 +148,13 @@ export function usePluginBridgeSynthEngine(
 		const sanitized = sanitizeSynthParamsForEngine(params);
 		const json = JSON.stringify(sanitized);
 		if (sentParamsRef.current === json) return;
+		const baseline = sentParamsRef.current;
 		sentParamsRef.current = json;
-		void window.__czSetParams?.(sanitized);
+		const outgoing =
+			window.__czAuv3HostActive !== undefined && baseline
+				? { ...sanitized, __editorBaseline: baseline }
+				: sanitized;
+		void window.__czSetParams?.(outgoing);
 	}, []);
 
 	const applyHostParams = useCallback(
@@ -168,7 +173,10 @@ export function usePluginBridgeSynthEngine(
 			}
 			initialHydrationCompleteRef.current = true;
 			setParamsReady(true);
-			if (convertedRawEnvelopeValues) {
+			if (
+				convertedRawEnvelopeValues &&
+				window.__czAuv3HostActive === undefined
+			) {
 				void window.__czSetParams?.(sanitizeSynthParamsForEngine(uiParams));
 			}
 		},
@@ -324,16 +332,6 @@ export function usePluginBridgeSynthEngine(
 		let pollId = 0;
 		let lastParamsVersion = 0;
 
-		const applyResult = (result: unknown) => {
-			if (result && typeof result === "object") {
-				try {
-					applyHostParams(result as SynthPresetV1["params"]);
-				} catch {
-					// Partial/empty params — ignore, keep current UI state.
-				}
-			}
-		};
-
 		const tryGetParams = async () => {
 			if (cancelled || initialHydrationCompleteRef.current) return;
 			try {
@@ -364,21 +362,26 @@ export function usePluginBridgeSynthEngine(
 			const getParams = window.__czGetParams;
 			if (getParamsVersion && getParams) {
 				void getParamsVersion()
-					.then((version: number) => {
-						if (cancelled || paramsVersionPollingPaused) return;
-						if (version !== lastParamsVersion) {
-							lastParamsVersion = version;
-							if (!applyingHostParamsRef.current) {
-								void getParams()
-									.then((result) => {
-										if (cancelled || paramsVersionPollingPaused) return;
-										applyResult(result);
-									})
-									.catch(() => {
-										// native bridge may be unavailable during sleep/resume
-									});
-							}
-						}
+					.then(async (version: number) => {
+						if (
+							cancelled ||
+							paramsVersionPollingPaused ||
+							applyingHostParamsRef.current ||
+							version === lastParamsVersion
+						)
+							return;
+						const before = sentParamsRef.current;
+						const result = await getParams();
+						if (
+							cancelled ||
+							paramsVersionPollingPaused ||
+							before !== sentParamsRef.current ||
+							!result ||
+							!Object.keys(result).length
+						)
+							return;
+						applyHostParams(result);
+						lastParamsVersion = version;
 					})
 					.catch(() => {
 						// native bridge may be unavailable during sleep/resume

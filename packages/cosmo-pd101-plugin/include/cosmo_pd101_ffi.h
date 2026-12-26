@@ -60,6 +60,8 @@ size_t cosmo_pd101_ffi_get_runtime_mod_sources_json(
     size_t output_len
 );
 
+uint64_t cosmo_pd101_ffi_params_revision(const CosmoPd101FfiEngine* engine);
+CosmoPd101FfiStatus cosmo_pd101_ffi_edit_params_json(CosmoPd101FfiEngine* engine, const char* json, const char* baseline);
 size_t cosmo_pd101_ffi_get_parameter_count(void);
 CosmoPd101FfiStatus cosmo_pd101_ffi_get_parameter_info(
     size_t index,
