@@ -53,7 +53,7 @@ impl FxSlotProcessors {
             reverb: FdnReverb::new(sr),
             compressor: CompressorFx::new(sr),
             eq: EqFx::new(sr),
-            grain_delay: GrainDelayFx::new(sr),
+            grain_delay: GrainDelayFx::with_line(sr, None),
             bitcrusher: BitcrusherFx::new(),
             shimmer_verb: ShimmerVerbFx::new(sr),
             distortion: DistortionFx::new(sr),
@@ -87,6 +87,17 @@ impl FxSlotProcessors {
         self.flanger.clear_history();
     }
 
+    // These two processors are mutually exclusive and both use a two-second
+    // ring. Transfer it only on a change of owner, never on a parameter edit.
+    fn select_delay(&mut self, grain: bool) {
+        if grain == self.grain_delay.delay_line.is_some() {
+            return;
+        }
+        self.delay.clear_history();
+        self.grain_delay.clear_history();
+        core::mem::swap(&mut self.delay.delay_line, &mut self.grain_delay.delay_line);
+    }
+
     fn sync_from_config(&mut self, config: &FxSlotConfig) {
         match config {
             FxSlotConfig::Chorus(ch) => {
@@ -103,6 +114,7 @@ impl FxSlotProcessors {
                 self.phaser.feedback = ph.feedback;
             }
             FxSlotConfig::Delay(d) => {
+                self.select_delay(false);
                 self.delay.enabled = d.enabled;
                 self.delay.time = d.time;
                 self.delay.feedback = d.feedback;
@@ -141,6 +153,7 @@ impl FxSlotProcessors {
                 self.eq.set_gain(7, eq.gain_band8);
             }
             FxSlotConfig::GrainDelay(gd) => {
+                self.select_delay(true);
                 self.grain_delay.enabled = gd.enabled;
                 self.grain_delay.time = gd.time;
                 self.grain_delay.feedback = gd.feedback;
@@ -382,6 +395,86 @@ impl FxChain {
 mod tests {
     use super::*;
     use crate::params::{ChorusParams, DelayParams, ModDestination, ReverbParams};
+
+    #[test]
+    fn each_slot_has_one_long_ring_and_type_changes_cannot_replay_audio() {
+        let sr = 8000.;
+        let mut chain = FxChain::new(sr);
+        let mut params = SynthParams::default();
+        let delay = FxSlotConfig::Delay(DelayParams {
+            enabled: true,
+            mix: 0.45,
+            time: 0.3,
+            ..Default::default()
+        });
+        let grain = FxSlotConfig::GrainDelay(crate::params::GrainDelayParams {
+            enabled: true,
+            mix: 0.45,
+            time: 0.25,
+            ..Default::default()
+        });
+        // Each transition must behave like fresh processors, even after
+        // wrapping the old ring. Re-syncing the same type must retain tails.
+        for config in [&delay, &grain, &delay, &grain] {
+            params.fx_slots = core::array::from_fn(|_| config.clone());
+            // Standalone processors own their rings independently of the chain.
+            let mut delays: [DelayFx; 6] = core::array::from_fn(|_| {
+                let mut fx = DelayFx::new(sr);
+                fx.enabled = true;
+                fx.mix = 0.45;
+                fx
+            });
+            let mut grains: [GrainDelayFx; 6] = core::array::from_fn(|_| {
+                let mut fx = GrainDelayFx::new(sr);
+                fx.enabled = true;
+                fx.mix = 0.45;
+                fx
+            });
+            let mut render = || {
+                chain.sync_from_params(&params);
+                for slot in &chain.slots {
+                    assert_ne!(
+                        slot.delay.delay_line.is_some(),
+                        slot.grain_delay.delay_line.is_some()
+                    );
+                    assert_eq!(
+                        slot.delay.delay_line.is_some(),
+                        matches!(config, FxSlotConfig::Delay(_))
+                    );
+                }
+                let mut heard_tail = false;
+                for i in 0..18000 {
+                    if i == 4000 {
+                        chain.sync_from_params(&params);
+                    }
+                    let input = if (3000..3500).contains(&i) || i >= 15000 {
+                        0.125
+                    } else {
+                        0.
+                    };
+                    let output = chain.process(input);
+                    let expected = match config {
+                        FxSlotConfig::Delay(_) => {
+                            delays.iter_mut().fold(input, |x, fx| fx.process(x))
+                        }
+                        FxSlotConfig::GrainDelay(_) => {
+                            grains.iter_mut().fold(input, |x, fx| fx.process(x))
+                        }
+                        _ => unreachable!(),
+                    };
+                    assert_eq!(output, expected);
+                    if (4001..15000).contains(&i) && output.abs() > 0.0001 {
+                        heard_tail = true;
+                    }
+                }
+                assert!(heard_tail);
+            };
+            #[cfg(all(debug_assertions, feature = "std", not(target_arch = "wasm32")))]
+            assert_no_alloc::assert_no_alloc(&mut render);
+            #[cfg(not(all(debug_assertions, feature = "std", not(target_arch = "wasm32"))))]
+            render();
+        }
+    }
 
     #[test]
     fn returning_fx_macro_to_zero_restores_each_base_mix() {

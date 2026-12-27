@@ -60,3 +60,47 @@ Construction still makes 168 allocations. Reset went from 168 to zero at
 all three rates. The AU no longer queues a second chain for preset cuts.
 Delay lines track how many samples have been written since the last reset,
 so old audio is inaudible without filling the buffers with zeros.
+
+## One long delay buffer per slot (#426)
+
+Delay and Grain Delay each use two seconds of f32 samples. A slot runs only
+one of them at a time. Switching between the two transfers the ring and
+clears its history, including tape and grain state. Returning to the earlier
+type starts fresh. Editing the same effect keeps its tail. Different slots
+never share a ring.
+
+A native release probe compared the desktop editor branch at `0f1e7098b`
+with the shared ring. Counting allocator requests for one new FX chain gave
+the following results. The six saved allocations are each two seconds long.
+
+| Rate | Separate rings (168 allocations) | Shared ring (162 allocations) |
+| --- | ---: | ---: |
+| 44.1 kHz | 5,616,504 B | 3,499,704 B |
+| 48 kHz | 6,112,416 B | 3,808,416 B |
+| 96 kHz | 12,218,400 B | 7,610,400 B |
+
+The table below shows whole-process memory on Apple Silicon macOS in
+decimal MB (median of three paired runs). The probe kept 1, then 8, then
+16 processors alive at 48 kHz. At each step it ran 97,000 samples through
+all six slots with Delay and then with Grain Delay to touch both histories.
+Measurements use Mach `TASK_VM_INFO.phys_footprint`. They include the probe
+and allocator overhead. Fresh zeroed buffers may occupy fewer physical pages.
+
+| Engines | Separate rings | Shared ring |
+| ---: | ---: | ---: |
+| 1 | 10.22 MB | 7.85 MB |
+| 8 | 54.87 MB | 35.88 MB |
+| 16 | 106.96 MB | 69.01 MB |
+
+For 1,001 consecutive 32-sample blocks the probe reset all 16 processors,
+alternated prepared six-slot delay patches, started one note per processor
+and rendered serially. The median of three runs' p95 times changed from
+216.7 µs to 215.4 µs, with zero allocation requests in both timed loops.
+An additional run while compiling reached 1.18 ms for the slowest block,
+exceeding the nominal 0.67 ms budget. This is an offline stress case.
+It excludes host scheduling and cannot
+establish iPad memory usage or glitch-free playback in a DAW.
+
+Run `cargo test -p cosmo-synth-engine --lib each_slot_has_one` to compare
+the alternating chain sample for sample with standalone processors, including
+a parameter refresh during a tail and repeated changes after ring wrap.
