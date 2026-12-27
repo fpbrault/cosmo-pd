@@ -24,18 +24,23 @@ fn denorm_midi_7bit(value: f32) -> u8 {
     (value.clamp(0.0, 1.0) * 127.0).round() as u8
 }
 
-fn build_rt_synth_params(params: &SynthParams) -> SynthParams {
-    let mut rt_params = params.clone();
-    cosmo_synth_engine::envelope::normalize_synth_params_envelopes_to_raw_if_human(&mut rt_params);
-    rt_params
-}
-
 pub struct IpcContext {
     shared_state: Arc<PluginSharedState>,
     params: Arc<CzPluginParams>,
 }
 
 impl IpcContext {
+    fn publish_patch(&self, params: SynthParams, reset: bool) {
+        let rt = Arc::new(crate::plugin::build_rt_synth_params(&params));
+        let synth = &self.shared_state.synth;
+        self.shared_state.patches.publish(&rt, reset, || {
+            sync_all_daw_params_from_synth(&self.params, &params);
+            synth.synth_params.store(Arc::new(params));
+            synth.rt_synth_params.store(Arc::clone(&rt));
+        });
+        synth.synth_params_version.fetch_add(1, Ordering::Release);
+    }
+
     pub fn new(shared_state: Arc<PluginSharedState>, params: Arc<CzPluginParams>) -> Self {
         Self {
             shared_state,

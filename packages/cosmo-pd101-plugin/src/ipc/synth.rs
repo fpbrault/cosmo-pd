@@ -10,23 +10,14 @@ pub(super) fn handle(
     context.shared_state.telemetry.drain_latest();
 
     let synth_params = &context.shared_state.synth.synth_params;
-    let rt_synth_params = &context.shared_state.synth.rt_synth_params;
     let runtime_mod_sources = &context.shared_state.telemetry.runtime_mod_sources;
     let runtime_voice_states = &context.shared_state.telemetry.runtime_voice_states;
     let transport_snapshot = &context.shared_state.telemetry.transport_snapshot;
     let synth_params_version = &context.shared_state.synth.synth_params_version;
     let scope_buffer = &context.shared_state.telemetry.scope_buffer;
-    let params = context.params.as_ref();
     match req {
         PluginIpcRequest::SetParams(new_params) => {
-            let new_params = new_params.as_ref();
-
-            sync_all_daw_params_from_synth(params, new_params);
-
-            let rt_params = build_rt_synth_params(new_params);
-            synth_params.store(Arc::new(new_params.clone()));
-            rt_synth_params.store(Arc::new(rt_params));
-            synth_params_version.fetch_add(1, Ordering::Release);
+            context.publish_patch((**new_params).clone(), false);
             publish_state_snapshot(context.shared_state.as_ref());
 
             Ok(PluginIpcResponse::SetParams)
