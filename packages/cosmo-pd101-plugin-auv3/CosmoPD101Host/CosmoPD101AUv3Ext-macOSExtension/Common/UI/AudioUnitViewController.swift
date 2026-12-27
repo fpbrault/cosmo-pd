@@ -439,7 +439,13 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			let logMessage = logPayload?["message"] as? String ?? ""
 			os_log("%{public}@: %{public}@", log: czWebViewLog, type: .default, logLevel, logMessage)
 			sendResponse(session: session, id: id, result: NSNull())
-		case "noteOn", "noteOff", "sustain", "pitchBend", "modWheel", "aftertouch", "polyAftertouch", "macroValue", "panic":
+		case "macroValue":
+			guard let payload = methodPayload as? [String: Any], audioUnit.setMacro(payload) else {
+				sendError(session: session, id: id, message: "macroValue requires an available engine, index 0–3 and value 0–1")
+				return
+			}
+			sendResponse(session: session, id: id, result: NSNull())
+		case "noteOn", "noteOff", "sustain", "pitchBend", "modWheel", "aftertouch", "polyAftertouch", "panic":
 			audioUnit.handleEngineEvent(type: method, payload: methodPayload as? [String: Any] ?? [:])
 			sendResponse(session: session, id: id, result: NSNull())
 		default:
