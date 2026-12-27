@@ -1,6 +1,6 @@
 # cosmo-pd
 
-A monorepo for Casio CZ-101 phase distortion synthesis — including a preset manager web/desktop app, an in-browser phase distortion synthesizer, and a VST3/CLAP/AUv2 plugin.
+A monorepo for Casio CZ-101 phase distortion synthesis — including a preset manager web/desktop app, an in-browser phase distortion synthesizer, and a VST3/CLAP/AUv2/AUv3 plugin.
 
 Pre-built binaries can be obtained from the [Purr Audio store](https://store.purraudio.dev).
 Live Web version of the synth can be found here: [Cosmo PD-101](https://cosmo.purraudio.dev).
@@ -13,8 +13,8 @@ This is a **Bun monorepo** containing:
 |---------|-------------|
 | `packages/cosmo-synth-engine` | Rust WebAssembly phase distortion synth engine |
 | `packages/cosmo-pd101` | Reusable library: synth-specific React components, hooks, preset utilities, and SysEx utilities consumed by the plugin webview |
-| `packages/cosmo-pd101-plugin` | VST3/CLAP/AUv2 plugins with a thin React/Vite WebView shell |
-| `packages/cosmo-pd101-plugin-auv3` | AUv3 plugin, deprecated (will be replaced with truce AUv3 plugin) |
+| `packages/cosmo-pd101-plugin` | VST3/CLAP/AUv2/AUv3 plugins with a thin React/Vite WebView shell |
+| `packages/cosmo-pd101-plugin-auv3` | Separate Xcode host and extension for iPhone and iPad |
 | `packages/cosmo-pd101-docs` | Manual for Cosmo PD-101 |
 
 ## Setup
@@ -49,8 +49,10 @@ cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev
 
 ```bash
 bun run build            # Full build: plugin + desktop
-bun run build:plugin     # Build VST3/CLAP/AUv2 plugin (macOS, current arch)
+bun run build:plugin     # Build desktop plugins for the current architecture
 ```
+
+Run `bun run package:plugin:macos` to build the macOS installer for Gumroad. Choose **AU3 + Standalone** in the installer and keep `Cosmo PD-101.app` installed. It contains the Truce desktop AUv3 extension. The installer excludes the separate iPhone and iPad build.
 
 ### Install
 
@@ -86,7 +88,7 @@ bun run lint:fix         # Biome auto-fix + cargo fmt
 
 ### Plugin (`packages/cosmo-pd101-plugin`)
 
-- Built using [**truce**](https://truce.audio) framework: VST3 + CLAP + AUv2 from a single Rust codebase.
+- Built using [**truce**](https://truce.audio) framework: VST3, CLAP, AUv2 and desktop AUv3 from a single Rust codebase.
 - Embeds the cosmo-synth-engine and a thin React/Vite WebView app via WebView IPC.
 - The plugin `webview/` stays as a direct child of the Rust crate for plugin webview integration and imports reusable UI from `@cosmo/cosmo-pd101`.
 
