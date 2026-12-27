@@ -791,7 +791,7 @@ fn host_side_midi_learn_captures_in_cc_side_effects() {
 
     let state = plugin.shared_state.midi_learn.snapshot();
     assert!(state.learn_mode);
-    assert_eq!(state.pending_param_key.as_deref(), Some("macro1"));
+    assert!(state.pending_param_key.is_none());
     assert!(state.bindings.iter().any(|binding| {
         binding.param_key == "macro1" && binding.channel == 0 && binding.cc == 74
     }));
