@@ -157,7 +157,7 @@ fn program_change_does_not_allocate() {
 }
 
 #[test]
-fn midi_learn_currently_writes_settings_from_the_callback() {
+fn midi_learn_defers_settings_until_worker_runs() {
     use crate::global_settings::{PluginGlobalSettings, get_global_settings_path};
 
     with_test_data_dir(|_| {
@@ -181,6 +181,16 @@ fn midi_learn_currently_writes_settings_from_the_callback() {
         )]);
         process_test_block(&mut plugin, &events);
 
+        assert_eq!(fs::read(&settings_path).unwrap(), before);
+        assert!(plugin.shared_state.midi_learn.has_capture());
+        assert!(
+            !plugin
+                .shared_state
+                .midi_learn
+                .capture_pending_binding(1, 22)
+        );
+        PublishStateSnapshot.run(plugin.test_params().as_ref());
+        assert!(!plugin.shared_state.midi_learn.has_capture());
         let after = fs::read(settings_path).unwrap();
         assert_ne!(before, after);
         let settings: PluginGlobalSettings = serde_json::from_slice(&after).unwrap();

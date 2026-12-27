@@ -31,10 +31,9 @@ cargo test -p cosmo-pd101-plugin --lib program_change_does_not_allocate -- --ign
 ## Blocking and file access
 
 The allocation guard has no visibility into mutex waits or filesystem calls.
-The separate `midi_learn_currently_writes_settings_from_the_callback` test
+The separate `midi_learn_defers_settings_until_worker_runs` test
 sends a CC with MIDI Learn armed and reads the temporary settings file
-immediately after the callback returns to confirm the synchronous write.
-This behavioral test runs in debug and release. Code inspection also finds
-that `MidiLearnService::capture_pending_binding` takes the editor state mutex
-and that binding updates take the bindings mutex. Issue #410 tracks removing
-those callback dependencies and verifying their absence.
+before and after running the host worker. Only the worker should change the file.
+This behavioral test runs in debug and release. The audio callback records
+the first CC in an atomic slot. The host worker consumes it, with a fallback
+when the editor reads or changes the learning state before the worker runs.

@@ -63,8 +63,14 @@ fn global_midi_bindings(initial: Vec<MidiLearnBinding>) -> Arc<SharedMidiBinding
         .clone()
 }
 
+// The editor owns the target string. Only a single CC crosses the audio
+// boundary, so learning never depends on available space in the UI queue.
+const ARMED: u32 = 1 << 31;
+const CAPTURED: u32 = 1 << 30;
+
 #[derive(Clone)]
 pub struct MidiLearnService {
+    capture: Arc<AtomicU32>,
     editor_state: SharedMidiMappings,
     bindings: Arc<SharedMidiBindings>,
 }
@@ -73,12 +79,20 @@ impl MidiLearnService {
     pub fn new(mut state: MidiLearnState) -> Self {
         let bindings = global_midi_bindings(std::mem::take(&mut state.bindings));
         Self {
+            capture: Arc::new(AtomicU32::new(
+                if state.learn_mode && state.pending_param_key.is_some() {
+                    ARMED
+                } else {
+                    0
+                },
+            )),
             editor_state: Arc::new(Mutex::new(state)),
             bindings,
         }
     }
 
     pub fn snapshot(&self) -> MidiLearnState {
+        self.finish_capture();
         let mut state = self
             .editor_state
             .lock()
@@ -96,6 +110,7 @@ impl MidiLearnService {
     }
 
     pub fn version(&self) -> u32 {
+        self.finish_capture();
         let editor_version = self
             .editor_state
             .lock()
@@ -104,54 +119,93 @@ impl MidiLearnService {
         editor_version.wrapping_add(self.bindings.version.load(Ordering::Acquire))
     }
 
-    pub fn set_learn_mode(&self, mode: bool) {
-        if let Ok(mut state) = self.editor_state.lock() {
-            state.learn_mode = mode;
-            state.version = state.version.wrapping_add(1);
+    fn edit_target(&self, edit: impl FnOnce(&mut MidiLearnState)) {
+        let mut state = self.editor_state.lock().unwrap();
+        // Serialize a captured CC against retargeting or leaving learn mode.
+        let old = self.capture.swap(0, Ordering::AcqRel);
+        self.commit_capture(&mut state, old);
+        edit(&mut state);
+        state.version = state.version.wrapping_add(1);
+        if state.learn_mode && state.pending_param_key.is_some() {
+            self.capture.store(ARMED, Ordering::Release);
         }
+    }
+
+    pub fn set_learn_mode(&self, mode: bool) {
+        self.edit_target(|state| {
+            state.learn_mode = mode;
+            if !mode {
+                state.pending_param_key = None;
+            }
+        });
     }
 
     pub fn set_pending_param_key(&self, param_key: Option<String>) {
-        if let Ok(mut state) = self.editor_state.lock() {
-            state.pending_param_key = param_key;
-            state.version = state.version.wrapping_add(1);
-        }
+        self.edit_target(|state| state.pending_param_key = param_key);
     }
 
     pub fn replace_binding(&self, binding: MidiLearnBinding) {
+        self.finish_capture();
+        self.store_binding(binding);
+    }
+
+    fn store_binding(&self, binding: MidiLearnBinding) {
         if self.bindings.replace_binding(binding) {
             self.persist();
         }
     }
 
     pub fn remove_binding(&self, binding: &MidiLearnBinding) {
+        self.finish_capture();
         if self.bindings.remove_binding(binding) {
             self.persist();
         }
     }
 
     pub fn clear_bindings(&self) {
+        self.set_pending_param_key(None);
         if self.bindings.clear() {
             self.persist();
         }
     }
 
     pub fn capture_pending_binding(&self, channel: u8, cc: u8) -> bool {
-        let pending = self.editor_state.lock().ok().and_then(|state| {
-            state
-                .learn_mode
-                .then(|| state.pending_param_key.clone())
-                .flatten()
-        });
-        let Some(param_key) = pending else {
-            return false;
+        let event = CAPTURED | (u32::from(channel) << 8) | u32::from(cc);
+        self.capture
+            .compare_exchange(ARMED, event, Ordering::AcqRel, Ordering::Relaxed)
+            .is_ok()
+    }
+
+    pub(crate) fn has_capture(&self) -> bool {
+        self.capture.load(Ordering::Acquire) & CAPTURED != 0
+    }
+
+    // Called by the host worker, or a control-side read if the host does
+    // not provide a task executor. Never called by process().
+    pub(crate) fn finish_capture(&self) {
+        if !self.has_capture() {
+            return;
+        }
+        let mut state = self.editor_state.lock().unwrap();
+        if self.has_capture() {
+            let event = self.capture.swap(0, Ordering::AcqRel);
+            self.commit_capture(&mut state, event);
+        }
+    }
+
+    fn commit_capture(&self, state: &mut MidiLearnState, event: u32) {
+        if event & CAPTURED == 0 {
+            return;
+        }
+        let Some(param_key) = state.pending_param_key.take() else {
+            return;
         };
-        self.replace_binding(MidiLearnBinding {
+        state.version = state.version.wrapping_add(1);
+        self.store_binding(MidiLearnBinding {
             param_key,
-            channel: i32::from(channel),
-            cc: i32::from(cc),
+            channel: ((event >> 8) & 255) as i32,
+            cc: (event & 255) as i32,
         });
-        true
     }
 
     fn persist(&self) {

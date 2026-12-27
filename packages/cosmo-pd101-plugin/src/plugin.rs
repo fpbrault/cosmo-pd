@@ -92,6 +92,7 @@ impl BackgroundTask for PublishStateSnapshot {
 
     fn run(self, params: &Self::Params) {
         if let Some(shared_state) = params.shared_state() {
+            shared_state.midi_learn.finish_capture();
             publish_state_snapshot(shared_state.as_ref());
         }
     }
@@ -444,7 +445,7 @@ impl PluginLogic for CzPlugin {
             .shared_state
             .state_snapshot_synth_version
             .load(Ordering::Acquire);
-        if synth_version != snapshot_synth_version
+        if (synth_version != snapshot_synth_version || state.shared_state.midi_learn.has_capture())
             && let Some(tasks) = context.tasks::<PublishStateSnapshot>()
         {
             tasks.spawn_coalescing(PublishStateSnapshot);
