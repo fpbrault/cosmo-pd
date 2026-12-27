@@ -9,7 +9,58 @@ use crate::session_state::{MidiLearnBinding, MidiLearnState};
 
 static GLOBAL_MIDI_BINDINGS: RwLock<Option<Arc<SharedMidiBindings>>> = RwLock::new(None);
 
+use crate::params::{DAW_PARAM_IDS, daw_param_key_by_id};
+
+// Relative octave controls are resolved to their absolute DAW parameters.
+// The remaining targets are stored as raw CC values for snapshot readers.
+pub(crate) const EXTRA_KEYS: &[&str] = &[
+    "lfoSymmetry",
+    "lfo2Symmetry",
+    "tempoBpm",
+    "line1AlgoControl1",
+    "line1AlgoControl2",
+    "line1AlgoControl3",
+    "line1AlgoControl4",
+    "line1AlgoControl5",
+    "line1AlgoControl6",
+    "line1AlgoControl7",
+    "line1AlgoControl8",
+    "line2AlgoControl1",
+    "line2AlgoControl2",
+    "line2AlgoControl3",
+    "line2AlgoControl4",
+    "line2AlgoControl5",
+    "line2AlgoControl6",
+    "line2AlgoControl7",
+    "line2AlgoControl8",
+];
+const ALIASES: &[&str] = &["lineOctave", "line2DetuneOctave"];
+pub(crate) const ROUTES: usize = DAW_PARAM_IDS.len() + ALIASES.len() + EXTRA_KEYS.len();
+
+fn key_at(i: usize) -> &'static str {
+    if let Some(id) = DAW_PARAM_IDS.get(i) {
+        return daw_param_key_by_id(*id).expect("DAW mapping");
+    }
+    let offset = i - DAW_PARAM_IDS.len();
+    ALIASES
+        .get(offset)
+        .copied()
+        .unwrap_or_else(|| EXTRA_KEYS[offset - ALIASES.len()])
+}
+
+fn arm(state: &MidiLearnState) -> u32 {
+    if !state.learn_mode {
+        return 0;
+    }
+    let Some(key) = state.pending_param_key.as_deref() else {
+        return 0;
+    };
+    let slot = (0..ROUTES).find(|&i| key_at(i) == key).unwrap_or(ROUTES);
+    ARMED | ((slot as u32) << 16)
+}
+
 struct SharedMidiBindings {
+    routes: [AtomicU32; ROUTES],
     values: Mutex<Vec<MidiLearnBinding>>,
     snapshot: ArcSwap<Vec<MidiLearnBinding>>,
     version: AtomicU32,
@@ -17,10 +68,26 @@ struct SharedMidiBindings {
 
 impl SharedMidiBindings {
     fn new(bindings: Vec<MidiLearnBinding>) -> Self {
-        Self {
+        let shared = Self {
+            routes: std::array::from_fn(|_| AtomicU32::new(0)),
             values: Mutex::new(bindings.clone()),
             snapshot: ArcSwap::from_pointee(bindings),
             version: AtomicU32::new(0),
+        };
+        shared.publish_routes(&shared.snapshot.load());
+        shared
+    }
+
+    fn publish_routes(&self, bindings: &[MidiLearnBinding]) {
+        for (i, slot) in self.routes.iter().enumerate() {
+            let key = key_at(i);
+            let route = bindings.iter().rev().find(|b| {
+                b.param_key == key && (-1..=15).contains(&b.channel) && (0..=127).contains(&b.cc)
+            });
+            slot.store(
+                route.map_or(0, |b| (((b.channel + 2) as u32) << 8) | b.cc as u32),
+                Ordering::Release,
+            );
         }
     }
 
@@ -46,6 +113,7 @@ impl SharedMidiBindings {
         if *bindings == previous {
             return false;
         }
+        self.publish_routes(&bindings);
         self.snapshot.store(Arc::new(bindings.clone()));
         self.version.fetch_add(1, Ordering::Release);
         true
@@ -79,13 +147,7 @@ impl MidiLearnService {
     pub fn new(mut state: MidiLearnState) -> Self {
         let bindings = global_midi_bindings(std::mem::take(&mut state.bindings));
         Self {
-            capture: Arc::new(AtomicU32::new(
-                if state.learn_mode && state.pending_param_key.is_some() {
-                    ARMED
-                } else {
-                    0
-                },
-            )),
+            capture: Arc::new(AtomicU32::new(arm(&state))),
             editor_state: Arc::new(Mutex::new(state)),
             bindings,
         }
@@ -105,8 +167,17 @@ impl MidiLearnService {
         state
     }
 
-    pub fn bindings_snapshot(&self) -> Arc<Vec<MidiLearnBinding>> {
-        self.bindings.snapshot.load_full()
+    pub(crate) fn mapped_key(&self, i: usize, channel: u8, cc: u8) -> Option<&'static str> {
+        // The first gesture drives the target even if the worker hasn't run.
+        let event = self.capture.load(Ordering::Acquire);
+        let matches = if event & CAPTURED != 0 && ((event >> 16) & 255) as usize == i {
+            event & 0xffff == (u32::from(channel) << 8 | u32::from(cc))
+        } else {
+            let route = self.bindings.routes[i].load(Ordering::Acquire);
+            let ch = route >> 8;
+            (ch == 1 || ch == u32::from(channel) + 2) && route as u8 == cc
+        };
+        matches.then(|| key_at(i))
     }
 
     pub fn version(&self) -> u32 {
@@ -126,9 +197,7 @@ impl MidiLearnService {
         self.commit_capture(&mut state, old);
         edit(&mut state);
         state.version = state.version.wrapping_add(1);
-        if state.learn_mode && state.pending_param_key.is_some() {
-            self.capture.store(ARMED, Ordering::Release);
-        }
+        self.capture.store(arm(&state), Ordering::Release);
     }
 
     pub fn set_learn_mode(&self, mode: bool) {
@@ -170,9 +239,13 @@ impl MidiLearnService {
     }
 
     pub fn capture_pending_binding(&self, channel: u8, cc: u8) -> bool {
-        let event = CAPTURED | (u32::from(channel) << 8) | u32::from(cc);
+        let armed = self.capture.load(Ordering::Acquire);
+        if armed & ARMED == 0 {
+            return false;
+        }
+        let event = (armed & !ARMED) | CAPTURED | (u32::from(channel) << 8) | u32::from(cc);
         self.capture
-            .compare_exchange(ARMED, event, Ordering::AcqRel, Ordering::Relaxed)
+            .compare_exchange(armed, event, Ordering::AcqRel, Ordering::Relaxed)
             .is_ok()
     }
 
@@ -188,8 +261,9 @@ impl MidiLearnService {
         }
         let mut state = self.editor_state.lock().unwrap();
         if self.has_capture() {
-            let event = self.capture.swap(0, Ordering::AcqRel);
+            let event = self.capture.load(Ordering::Acquire);
             self.commit_capture(&mut state, event);
+            self.capture.store(0, Ordering::Release);
         }
     }
 

@@ -27,15 +27,9 @@ pub type ScopeBuffer = Arc<Mutex<ScopeFrame>>;
 pub type UiInputQueue = Arc<ArrayQueue<CosmoInputEvent>>;
 pub type MidiCcQueue = Arc<ArrayQueue<(u8, u8, u8)>>;
 #[derive(Debug)]
-pub enum NativeUiParamKey {
-    Static(&'static str),
-    Owned(String),
-}
-
-#[derive(Debug)]
 pub enum NativeUiParamChange {
     Scalar {
-        key: NativeUiParamKey,
+        key: &'static str,
         value: f32,
     },
     AlgoControl {
@@ -148,11 +142,7 @@ pub fn drain_and_coalesce_ui_param_changes(queue: &UiParamChangeQueue) -> Vec<Ui
     while let Some(change) = queue.pop() {
         match change {
             NativeUiParamChange::Scalar { key, value } => {
-                let key = match key {
-                    NativeUiParamKey::Static(key) => key.to_string(),
-                    NativeUiParamKey::Owned(key) => key,
-                };
-                scalar_changes.insert(key, value);
+                scalar_changes.insert(key.to_string(), value);
             }
             NativeUiParamChange::AlgoControl {
                 line,

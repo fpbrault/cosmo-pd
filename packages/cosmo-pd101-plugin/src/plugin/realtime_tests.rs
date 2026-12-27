@@ -179,7 +179,11 @@ fn midi_learn_defers_settings_until_worker_runs() {
                 value: 64,
             },
         )]);
+        #[cfg(debug_assertions)]
+        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
+        #[cfg(not(debug_assertions))]
         process_test_block(&mut plugin, &events);
+        assert!((plugin.audio.cached_rt_synth_params.macro1 - 64.0 / 127.0).abs() < 1e-6);
 
         assert_eq!(fs::read(&settings_path).unwrap(), before);
         assert!(plugin.shared_state.midi_learn.has_capture());
@@ -304,5 +308,60 @@ fn scheduled_volume_change_is_sample_accurate_and_instance_local() {
             automated.shared_state.presets.session.load().is_dirty,
             reference.shared_state.presets.session.load().is_dirty
         );
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn mapped_cc_drives_multiple_targets_on_a_fresh_render_thread() {
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let params = Arc::new(CzPluginParams::new());
+        let mut plugin = CzPlugin::new(params.clone());
+        plugin.reset(48_000.0, 64);
+        let mut patch = plugin.audio.cached_rt_synth_params.clone();
+        patch.line1.algo = cosmo_synth_engine::params::Algo::Bend;
+        plugin.apply_preset_state(&params, None, None, patch, false);
+        plugin.shared_state.midi_learn.replace_bindings_for_test(
+            ["macro1", "line1AlgoControl2", "lfoSymmetry", "lineOctave"]
+                .into_iter()
+                .map(|key| MidiLearnBinding {
+                    param_key: key.into(),
+                    channel: -1,
+                    cc: 74,
+                })
+                .collect(),
+        );
+        let events = host_events([
+            (0, note_on()),
+            (
+                24,
+                EventBody::ControlChange {
+                    group: 0,
+                    channel: 2,
+                    cc: 74,
+                    value: 127,
+                },
+            ),
+        ]);
+        std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events))
+                })
+                .join()
+                .unwrap();
+        });
+        let saved = plugin.shared_state.synth.synth_params.load_full();
+        assert_eq!(saved.macro1, 1.0);
+        assert_eq!(params.macro1.value(), 1.0);
+        assert_eq!(saved.line1.octave, 2.0);
+        assert_eq!(
+            saved.lfo.symmetry,
+            plugin.audio.processor.as_ref().unwrap().params.lfo.symmetry
+        );
+        assert!(saved.line1.algo_controls_a.iter().flatten().any(|v| v.id
+            == cosmo_synth_engine::params::AlgoControlId::BendBias
+            && v.value == 1.0));
     });
 }

@@ -495,6 +495,13 @@ fn midi_mapping_applies_virtual_algo_control_and_publishes_full_params() {
 
     let mut synth_params = (*plugin.shared_state.synth.synth_params.load_full()).clone();
     synth_params.line1.algo = cosmo_synth_engine::params::Algo::Bend;
+    plugin.audio.cached_rt_synth_params = synth_params.clone();
+    plugin
+        .audio
+        .processor
+        .as_mut()
+        .unwrap()
+        .set_params_raw(synth_params.clone());
     plugin
         .shared_state
         .synth
