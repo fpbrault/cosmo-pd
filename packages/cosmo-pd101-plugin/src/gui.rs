@@ -2030,7 +2030,48 @@ fn has_embedded_web_assets() -> bool {
     EMBEDDED_WEBVIEW_DIST.get_file("index.html").is_some()
 }
 
+// Truce loads the plugin framework from outside the .appex. Check the process
+// executable instead. The sandbox can stat the checkout but cannot read its UI.
+#[cfg(target_os = "macos")]
+fn extension_asset_source(exe: &std::path::Path) -> Option<WebAssetSource> {
+    exe.ancestors()
+        .any(|path| path.extension().is_some_and(|ext| ext == "appex"))
+        .then_some(WebAssetSource::Embedded)
+}
+
+#[cfg(all(test, target_os = "macos"))]
+#[test]
+fn auv3_serves_embedded_editor_at_root() {
+    let exe = std::path::Path::new("Cosmo.app/Contents/PlugIns/AUExt.appex/Contents/MacOS/AUExt");
+    let source = extension_asset_source(exe).unwrap();
+    assert!(matches!(source, WebAssetSource::Embedded));
+    let request = wry::http::Request::builder()
+        .uri("cz-test://localhost/")
+        .body(Vec::new())
+        .unwrap();
+    let response = serve_file(&source, request);
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["Content-Type"],
+        "text/html; charset=utf-8"
+    );
+    assert!(!response.body().is_empty());
+    assert!(
+        extension_asset_source(std::path::Path::new(
+            "Logic Pro.app/Contents/MacOS/Logic Pro"
+        ))
+        .is_none()
+    );
+}
+
 fn plugin_asset_source() -> Option<WebAssetSource> {
+    #[cfg(target_os = "macos")]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(source) = extension_asset_source(&exe)
+    {
+        return Some(source);
+    }
+
     // Returns the webview dist path relative to the repo root (for development).
     // Called by debug_gui and as a fallback for standalone.
     fn webview_dist_path() -> Option<std::path::PathBuf> {
