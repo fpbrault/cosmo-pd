@@ -5,6 +5,12 @@ import {
 } from "@/features/synth/midiLearnRegistry";
 import { useMidiLearnStore } from "@/features/synth/midiLearnStore";
 
+declare global {
+	interface Window {
+		__czAuv3MidiTargets?: string[];
+	}
+}
+
 type UseMidiLearnTargetOptions = {
 	targetKey?: MidiLearnTargetKey;
 	label?: string;
@@ -16,12 +22,18 @@ type UseMidiLearnTargetOptions = {
 type MidiLearnVisualState = "available" | "mapped" | "targeted" | null;
 
 export function useMidiLearnTarget({
-	targetKey,
+	targetKey: requested,
 	label,
 	apply,
 	mode,
 	threshold,
 }: UseMidiLearnTargetOptions) {
+	const targets =
+		typeof window !== "undefined" ? window.__czAuv3MidiTargets : undefined;
+	const targetKey =
+		requested && targets && !targets.includes(requested)
+			? undefined
+			: requested;
 	const learnMode = useMidiLearnStore((state) => state.learnMode);
 	const pendingLearnParam = useMidiLearnStore((state) =>
 		targetKey ? state.pendingLearnParam : null,

@@ -173,3 +173,40 @@ func checkEditorMerge() throws {
     precondition(state["volume"] as? Float == 0.3125 && state["macro2"] as? Float == 0.75)
 }
 try checkEditorMerge()
+
+func checkMidiLearn() throws {
+    let unit = try makeUnit()
+    try unit.allocateRenderResources()
+    defer { unit.deallocateRenderResources() }
+    func cc(_ target: Instrument, _ channel: UInt8, _ number: UInt8, _ value: UInt8) throws -> Float {
+        var event = AURenderEvent()
+        event.MIDI.eventType = .MIDI
+        event.MIDI.eventSampleTime = 13
+        event.MIDI.length = 3
+        event.MIDI.data = (0xb0 | channel, number, value)
+        _ = render(target, start: 0, frames: 64, events: [event])
+        let sources = try JSONSerialization.jsonObject(with: Data(target.runtimeModSourcesJson()!.utf8)) as! [String: Any]
+        return sources["macro3"] as! Float
+    }
+    precondition(!unit.armMidiLearn("unknown"))
+    precondition(unit.armMidiLearn("macro3"))
+    let first = try cc(unit, 3, 71, 127)
+    precondition(first == 1 && unit.collectMidiBindings() == nil)
+    let other = try cc(unit, 2, 71, 0)
+    precondition(other == 1)
+    let restored = try makeUnit()
+    restored.fullStateForDocument = unit.fullStateForDocument
+    try restored.allocateRenderResources()
+    defer { restored.deallocateRenderResources() }
+    let afterRestore = try cc(restored, 3, 71, 0)
+    precondition(afterRestore == 0)
+    precondition(restored.armMidiLearn("macro3"))
+    let rebound = try cc(restored, 1, 22, 127)
+    let stale = try cc(restored, 3, 71, 0)
+    precondition(rebound == 1 && stale == 1)
+    precondition(restored.installMidiBindings([]))
+    let removed = try cc(restored, 1, 22, 0)
+    precondition(removed == 1 && restored.instrumentSession.midiBindings.isEmpty)
+    print("MIDI learn, channel isolation, document restore, rebind and removal passed")
+}
+try checkMidiLearn()

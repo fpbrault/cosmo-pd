@@ -21,6 +21,36 @@ type UseMidiLearnBindingsOptions = {
 export function useMidiLearnBindings({
 	applyBindings = true,
 }: UseMidiLearnBindingsOptions = {}) {
+	const pending = useMidiLearnStore((state) => state.pendingLearnParam);
+	useEffect(() => {
+		if (!pending || !window.__czAuv3MidiTargets) return;
+		let stopped = false;
+		let timer: number;
+		const poll = async () => {
+			try {
+				const next = await window.__czGetMidiLearnState?.();
+				const store = useMidiLearnStore.getState();
+				if (
+					!stopped &&
+					next &&
+					store.pendingLearnParam === pending &&
+					!next.pendingParamKey
+				) {
+					store.initFromEngineState(next);
+					return;
+				}
+			} catch {
+				// Retry on resume while learning remains armed.
+			}
+			if (!stopped) timer = window.setTimeout(poll, 150);
+		};
+		timer = window.setTimeout(poll, 150);
+		return () => {
+			stopped = true;
+			window.clearTimeout(timer);
+		};
+	}, [pending]);
+
 	const edgeTriggeredStates = useRef<Record<string, boolean>>({});
 	const edgeTriggerCooldowns = useRef<Record<string, number>>({});
 	const learnBindingFromWebMidi = useCallback((channel: number, cc: number) => {
