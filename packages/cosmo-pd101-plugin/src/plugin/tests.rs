@@ -68,7 +68,6 @@ fn debug_logs_follow_global_settings_log_level() {
 #[allow(clippy::type_complexity)]
 fn make_handler_state() -> (
     SharedSynthParams,
-    SharedRtSynthParams,
     SharedRuntimeModSources,
     SharedRuntimeVoiceStates,
     SharedTransportSnapshot,
@@ -82,9 +81,6 @@ fn make_handler_state() -> (
     SharedMidiMappings,
 ) {
     let sp = Arc::new(crate::runtime_state::ParamSnapshots::new(
-        SynthParams::default(),
-    ));
-    let rsp = Arc::new(crate::runtime_state::ParamSnapshots::new(
         SynthParams::default(),
     ));
     let rms: SharedRuntimeModSources =
@@ -105,7 +101,7 @@ fn make_handler_state() -> (
     let es: SharedEditorState = Arc::new(arc_swap::ArcSwapOption::empty());
     let mm: SharedMidiMappings =
         Arc::new(Mutex::new(crate::session_state::MidiLearnState::default()));
-    (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm)
+    (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm)
 }
 
 #[test]
@@ -123,46 +119,12 @@ fn scope_frame_keeps_samples_in_chronological_order_after_wrap() {
     assert_eq!(frame.hz(), 220.0);
 }
 
-#[test]
-fn set_params_rpc_updates_synth_params() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
-
-    let new_params = SynthParams {
-        volume: 0.42,
-        ..Default::default()
-    };
-    let result = handle_ipc_invoke(
-        PluginIpcRequest::SetParams(Box::new(new_params)),
-        &sp,
-        &rsp,
-        &rms,
-        &rvs,
-        &ts,
-        &ver,
-        &sc,
-        &q,
-        &params,
-        &ps,
-        &pl,
-        &es,
-        &mm,
-    );
-    assert!(result.is_ok());
-    let current = sp.load();
-    assert_eq!(current.volume, 0.42);
-    let rt_current = rsp.load();
-    assert_eq!(rt_current.volume, 0.42);
-}
-
 #[allow(clippy::field_reassign_with_default)]
 #[test]
 fn get_params_rpc_returns_current_synth_params() {
     let mut initial = SynthParams::default();
     initial.volume = 0.77;
     let sp: SharedSynthParams = Arc::new(crate::runtime_state::ParamSnapshots::new(initial));
-    let rsp = Arc::new(crate::runtime_state::ParamSnapshots::new(
-        SynthParams::default(),
-    ));
     let rms: SharedRuntimeModSources =
         Arc::new(ArcSwap::from_pointee(RuntimeModSources::default()));
     let rvs: SharedRuntimeVoiceStates = Arc::new(ArcSwap::from_pointee(Vec::new()));
@@ -185,7 +147,6 @@ fn get_params_rpc_returns_current_synth_params() {
     let result = handle_ipc_invoke(
         PluginIpcRequest::GetParams,
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -206,7 +167,7 @@ fn get_params_rpc_returns_current_synth_params() {
 
 #[test]
 fn note_on_rpc_enqueues_ui_input_event() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+    let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
 
     let result = handle_ipc_invoke(
         PluginIpcRequest::NoteOn {
@@ -214,7 +175,6 @@ fn note_on_rpc_enqueues_ui_input_event() {
             velocity: 0.75,
         },
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -241,7 +201,7 @@ fn note_on_rpc_enqueues_ui_input_event() {
 #[allow(clippy::field_reassign_with_default)]
 #[test]
 fn set_params_rpc_syncs_daw_float_params() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+    let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
     assert_eq!(params.volume.value(), 1.0); // default
 
     let mut new_params = SynthParams::default();
@@ -250,7 +210,6 @@ fn set_params_rpc_syncs_daw_float_params() {
     let result = handle_ipc_invoke(
         PluginIpcRequest::SetParams(Box::new(new_params)),
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -305,7 +264,7 @@ fn transport_snapshot_round_trips_values() {
 
 #[test]
 fn get_transport_info_rpc_returns_current_snapshot() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+    let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
     ts.store(&TransportInfo {
         playing: true,
         recording: true,
@@ -324,7 +283,6 @@ fn get_transport_info_rpc_returns_current_snapshot() {
     let result = handle_ipc_invoke(
         PluginIpcRequest::GetTransportInfo,
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -834,7 +792,7 @@ fn host_side_midi_learn_capture_does_not_require_queue_drain() {
 #[test]
 fn save_preset_defaults_new_user_author_to_user() {
     with_test_data_dir(|_| {
-        let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, _pl, es, mm) = make_handler_state();
+        let (sp, rms, rvs, ts, ver, sc, q, params, ps, _pl, es, mm) = make_handler_state();
         let factory_json = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
         let pl = Arc::new(Mutex::new(
             PresetLibrary::load_or_init(factory_json).unwrap(),
@@ -848,7 +806,6 @@ fn save_preset_defaults_new_user_author_to_user() {
                 ..Default::default()
             }),
             &sp,
-            &rsp,
             &rms,
             &rvs,
             &ts,
@@ -907,12 +864,11 @@ fn param_change_applies_at_event_offset() {
 
 #[test]
 fn set_preset_name_rpc_stores_name() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+    let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
 
     let result = handle_ipc_invoke(
         PluginIpcRequest::SetPresetName("Warm Pad".to_string()),
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -932,7 +888,7 @@ fn set_preset_name_rpc_stores_name() {
 
 #[test]
 fn get_preset_name_rpc_returns_current_name() {
-    let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+    let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
     let mut stored = (*ps.load_full()).clone();
     stored.active_preset_name_base = "Factory Brass".to_string();
     ps.store(Arc::new(stored));
@@ -940,7 +896,6 @@ fn get_preset_name_rpc_returns_current_name() {
     let result = handle_ipc_invoke(
         PluginIpcRequest::GetPresetName,
         &sp,
-        &rsp,
         &rms,
         &rvs,
         &ts,
@@ -1135,7 +1090,7 @@ fn load_state_does_not_leave_a_deferred_reset_pending() {
     plugin
         .shared_state
         .patches
-        .publish(&SynthParams::default(), true, || {});
+        .publish(SynthParams::default(), true, || {});
     assert!(plugin.shared_state.patches.is_pending());
     plugin.load_state(&state).unwrap();
 
@@ -1424,7 +1379,7 @@ fn plugin_global_midi_settings_persist_across_instances() {
         let plugin2 = CzPlugin::new(Arc::clone(&params2));
         let plugin2_version_before = plugin2.shared_state.midi_learn.version();
 
-        let (sp, rsp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
+        let (sp, rms, rvs, ts, ver, sc, q, params, ps, pl, es, mm) = make_handler_state();
         {
             let mut state = mm.lock().unwrap();
             state.bindings = plugin.shared_state.midi_learn.snapshot().bindings;
@@ -1437,7 +1392,6 @@ fn plugin_global_midi_settings_persist_across_instances() {
                 cc: 74,
             },
             &sp,
-            &rsp,
             &rms,
             &rvs,
             &ts,
@@ -1468,7 +1422,6 @@ fn plugin_global_midi_settings_persist_across_instances() {
                 cc: 74,
             }),
             &sp,
-            &rsp,
             &rms,
             &rvs,
             &ts,
@@ -1493,7 +1446,6 @@ fn plugin_global_midi_settings_persist_across_instances() {
         let clear_result = handle_ipc_invoke(
             PluginIpcRequest::ClearMidiLearnBindings,
             &sp,
-            &rsp,
             &rms,
             &rvs,
             &ts,

@@ -45,7 +45,6 @@ mod automation;
 mod patches;
 pub use automation::{ParamSnapshots, PresetSnapshots};
 pub type SharedSynthParams = Arc<ParamSnapshots>;
-pub type SharedRtSynthParams = Arc<ParamSnapshots>;
 pub type SharedRuntimeModSources = Arc<ArcSwap<RuntimeModSources>>;
 pub type SharedRuntimeVoiceStates = Arc<ArcSwap<Vec<RuntimeVoiceDebugState>>>;
 pub type SharedTransportSnapshot = Arc<TransportSnapshot>;
@@ -361,7 +360,6 @@ impl TransportSnapshot {
 #[derive(Clone)]
 pub struct SynthParamState {
     pub synth_params: SharedSynthParams,
-    pub rt_synth_params: SharedRtSynthParams,
     pub synth_params_version: SynthParamsVersion,
 }
 
@@ -433,7 +431,6 @@ pub struct PluginSharedState {
 impl PluginSharedState {
     pub fn new(
         default_params: SynthParams,
-        default_rt_params: SynthParams,
         preset_library: Arc<Mutex<PresetLibrary>>,
         midi_learn_state: MidiLearnState,
         voice_limit: u8,
@@ -442,7 +439,6 @@ impl PluginSharedState {
         Self {
             synth: SynthParamState {
                 synth_params: Arc::new(ParamSnapshots::new(default_params)),
-                rt_synth_params: Arc::new(ParamSnapshots::new_raw(default_rt_params)),
                 synth_params_version: Arc::new(AtomicU64::new(0)),
             },
             telemetry: RuntimeTelemetry {
@@ -481,7 +477,6 @@ mod tests {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
         let state = PluginSharedState::new(
-            params.clone(),
             params,
             library,
             MidiLearnState::default(),
@@ -524,7 +519,6 @@ mod tests {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
         let state = PluginSharedState::new(
-            params.clone(),
             params,
             library,
             MidiLearnState::default(),

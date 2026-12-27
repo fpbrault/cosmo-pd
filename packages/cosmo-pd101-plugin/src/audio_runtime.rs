@@ -113,10 +113,6 @@ impl CzPluginDspState {
         }
         write_daw_param_by_id(&mut self.audio.cached_rt_synth_params, id, f64::from(value));
         self.shared_state.synth.synth_params.automate(index, value);
-        self.shared_state
-            .synth
-            .rt_synth_params
-            .automate(index, value);
         self.shared_state.presets.session.mark_dirty();
         self.audio.cached_synth_params_version += 1;
         self.shared_state
@@ -187,7 +183,6 @@ impl CzPluginDspState {
             }
             let synth = &self.shared_state.synth;
             synth.synth_params.map_cc(slot, value);
-            synth.rt_synth_params.map_cc(slot, value);
             self.shared_state.presets.session.mark_dirty();
             self.audio.cached_synth_params_version += 1;
             synth.synth_params_version.fetch_add(1, Ordering::Release);

@@ -10,7 +10,6 @@ const NO_PROGRAM: usize = usize::MAX;
 
 pub struct ParamSnapshots {
     base: ArcSwap<SynthParams>,
-    raw: bool,
     program: AtomicUsize,
     values: [AtomicU32; DAW_PARAM_IDS.len()],
     changed: AtomicU32,
@@ -18,18 +17,11 @@ pub struct ParamSnapshots {
 }
 
 impl ParamSnapshots {
-    pub(crate) fn new_raw(base: SynthParams) -> Self {
-        Self {
-            raw: true,
-            ..Self::new(base)
-        }
-    }
     pub fn new(base: SynthParams) -> Self {
         const { assert!(DAW_PARAM_IDS.len() <= u32::BITS as usize) };
         Self {
             base: ArcSwap::from_pointee(base),
             program: AtomicUsize::new(NO_PROGRAM),
-            raw: false,
             values: Default::default(),
             changed: AtomicU32::new(0),
             midi: std::array::from_fn(|_| AtomicU8::new(u8::MAX)),
@@ -64,11 +56,7 @@ impl ParamSnapshots {
             self.base.load_full()
         } else {
             let params = crate::ffi::factory_preset_params(index).expect("selected program");
-            Arc::new(if self.raw {
-                crate::plugin::build_rt_synth_params(params)
-            } else {
-                params.clone()
-            })
+            Arc::new(params.clone())
         };
         let mut mask = self.changed.load(Ordering::Acquire);
         if mask != 0 {

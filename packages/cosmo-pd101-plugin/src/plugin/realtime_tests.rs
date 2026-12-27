@@ -472,6 +472,63 @@ fn mapped_cc_drives_multiple_targets_on_a_fresh_render_thread() {
     });
 }
 
+#[test]
+fn editor_params_keep_human_envelopes_across_render_and_restore() {
+    use cosmo_pd101_bridge_types::PluginIpcEnvelope;
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let mut plugin = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        plugin.reset(48_000.0, 64);
+        let ipc = crate::ipc::IpcContext::new(plugin.shared_state.clone(), plugin.test_params());
+        let mut patch = SynthParams {
+            volume: 0.42,
+            ..Default::default()
+        };
+        patch.line1.dcw_env.steps[0].level = 99;
+        ipc.invoke_envelope(&PluginIpcEnvelope {
+            id: 0,
+            request: PluginIpcRequest::SetParams(Box::new(patch)),
+        })
+        .unwrap();
+        let events = host_events([(0, note_on())]);
+        process_test_block(&mut plugin, &events);
+
+        // The editor and saved state use human units. Only the private render
+        // copies use raw CZ values, including after the host restores a session.
+        let check = |plugin: &CzPluginDspState| {
+            let current = plugin.shared_state.synth.synth_params.load();
+            assert_eq!(current.volume, 0.42);
+            assert_eq!(current.line1.dcw_env.steps[0].level, 99);
+            let processor = plugin.audio.processor.as_ref().unwrap();
+            assert_eq!(processor.params.volume, 0.42);
+            assert_eq!(processor.params.line1.dcw_env.steps[0].level, 127);
+            assert_eq!(
+                plugin.audio.cached_rt_synth_params.line1.dcw_env.steps[0].level,
+                127
+            );
+        };
+        check(&plugin);
+        let saved = plugin.save_state();
+        let mut restored = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        restored.reset(48_000.0, 64);
+        let (ids, values) = plugin.test_params().collect_values();
+        restored
+            .test_params()
+            .restore_values(&ids.into_iter().zip(values).collect::<Vec<_>>());
+        restored.load_state(&saved).unwrap();
+        process_test_block(&mut restored, &events);
+        check(&restored);
+        assert!(
+            plugin
+                .audio
+                .mono_output
+                .iter()
+                .any(|sample| sample.abs() > 1e-5)
+        );
+        assert_eq!(plugin.audio.mono_output, restored.audio.mono_output);
+    });
+}
+
 #[cfg(debug_assertions)]
 #[test]
 fn editor_load_and_coalesced_edits_do_not_allocate_in_process() {
