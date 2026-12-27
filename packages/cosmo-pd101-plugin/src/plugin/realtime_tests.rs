@@ -106,7 +106,6 @@ fn midi_notes_and_telemetry_do_not_allocate() {
 
 #[cfg(debug_assertions)]
 #[test]
-#[ignore = "host automation currently allocates; see issue #410"]
 fn automation_does_not_allocate() {
     with_test_data_dir(|_| {
         clear_test_global_settings();
@@ -125,6 +124,11 @@ fn automation_does_not_allocate() {
 
         assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
         assert_eq!(plugin.audio.cached_rt_synth_params.volume, 0.25);
+        assert!(plugin.shared_state.presets.session.load().is_dirty);
+        let saved: crate::session_state::PluginSessionState =
+            serde_json::from_slice(&session_state_bytes(&plugin.shared_state)).unwrap();
+        assert_eq!(saved.synth_params.volume, 0.25);
+        assert!(saved.preset_session.is_dirty);
     });
 }
 
@@ -184,5 +188,111 @@ fn midi_learn_currently_writes_settings_from_the_callback() {
             binding.param_key == "macro1" && binding.channel == 0 && binding.cc == 74
         }));
         clear_test_global_settings();
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn dense_automation_preserves_note_off_without_allocating() {
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let mut plugin = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        plugin.reset(48_000.0, 64);
+        let changes = (0..256).map(|i| {
+            (
+                1 + i / 5,
+                EventBody::ParamChange {
+                    id: CzPluginParamsParamId::Volume as u32,
+                    value: i as f64 / 255.0,
+                },
+            )
+        });
+        let events = host_events(std::iter::once((0, note_on())).chain(changes).chain([(
+            62,
+            EventBody::NoteOff {
+                group: 0,
+                channel: 0,
+                note: 60,
+                velocity: 0,
+            },
+        )]));
+        std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events))
+                })
+                .join()
+                .unwrap();
+        });
+        assert!(
+            plugin
+                .audio
+                .processor
+                .as_ref()
+                .unwrap()
+                .active_notes
+                .is_empty()
+        );
+        assert_eq!(plugin.shared_state.synth.synth_params.load().volume, 1.0);
+        assert_eq!(
+            drain_and_coalesce_ui_param_changes(&plugin.shared_state.ui.ui_param_change_queue),
+            vec![UiParamChange::Scalar {
+                key: "volume".into(),
+                value: 1.0
+            }]
+        );
+        assert!(plugin.audio.mono_output.iter().any(|v| v.abs() > 1e-5));
+    });
+}
+
+#[test]
+fn scheduled_volume_change_is_sample_accurate_and_instance_local() {
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let mut automated = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        let mut reference = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        for plugin in [&mut automated, &mut reference] {
+            plugin.reset(48_000.0, 64);
+        }
+        let initial = automated.audio.cached_rt_synth_params.volume;
+        automated.test_params().volume.set_value(0.0);
+        let events = host_events([
+            (0, note_on()),
+            (
+                32,
+                EventBody::ParamChange {
+                    id: CzPluginParamsParamId::Volume as u32,
+                    value: 0.0,
+                },
+            ),
+        ]);
+        process_test_block(&mut automated, &events);
+        process_test_block(&mut reference, &host_events([(0, note_on())]));
+        assert_eq!(
+            &automated.audio.mono_output[..32],
+            &reference.audio.mono_output[..32]
+        );
+        assert!(
+            reference.audio.mono_output[32..]
+                .iter()
+                .any(|v| v.abs() > 1e-5)
+        );
+        assert!(automated.audio.mono_output[32..].iter().all(|v| *v == 0.0));
+        assert_eq!(
+            reference.shared_state.synth.synth_params.load().volume,
+            initial
+        );
+        assert_eq!(automated.shared_state.synth.synth_params.load().volume, 0.0);
+        let restored = reference.save_state();
+        // Inspect the patch before Truce reapplies its own host envelope.
+        <CzPlugin as PluginLogic>::load_state(&mut automated, &restored).unwrap();
+        assert_eq!(
+            automated.shared_state.synth.synth_params.load().volume,
+            initial
+        );
+        assert_eq!(
+            automated.shared_state.presets.session.load().is_dirty,
+            reference.shared_state.presets.session.load().is_dirty
+        );
     });
 }

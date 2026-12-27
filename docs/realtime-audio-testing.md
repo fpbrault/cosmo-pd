@@ -10,7 +10,7 @@ failure from a deliberate 4096-byte allocation.
 | --- | --- |
 | Native debug | The engine renders a timed MIDI block under the guard. The plugin runs its full processing callback with note-on and note-off events and publishes telemetry under the guard. The negative control runs by default. |
 | Native release (`cargo test --release`) | The allocation tests and checking allocator are compiled out with the standard release profile. Behavioral tests still run. |
-| Linux CI | The Rust Tests job runs both native debug suites, including the negative control. Its diagnostic step runs the strict automation and factory program change checks separately so either abort leaves the other scenario runnable. |
+| Linux CI | The Rust Tests job runs both native debug suites, including the negative control. Host automation is required. Factory program changes run separately as a diagnostic. |
 
 Run the default checks with `cargo test -p cosmo-synth-engine` and
 `cargo test -p cosmo-pd101-plugin -- --test-threads=1`. Both of these
@@ -19,14 +19,12 @@ WASM are outside the allocation coverage of these tests.
 
 ## Known callback allocations
 
-Run these strict checks separately. Both currently abort on allocation, so
-they are ignored by the default suite and run in a non-blocking diagnostic
-step in CI. When [issue #410](https://github.com/fpbrault/cosmo-pd/issues/410)
-fixes these paths, remove the ignore attributes and the diagnostic step to
-make them required in the default suite.
+The desktop tests cover a scheduled volume change and 256 automation points
+between note-on and note-off in a 64-sample block on a fresh audio thread.
+They check the final UI value, saved state and note release. Factory program
+changes still allocate and remain a separate diagnostic under [#410](https://github.com/fpbrault/cosmo-pd/issues/410).
 
 ```sh
-cargo test -p cosmo-pd101-plugin --lib automation_does_not_allocate -- --ignored --nocapture
 cargo test -p cosmo-pd101-plugin --lib program_change_does_not_allocate -- --ignored --nocapture
 ```
 

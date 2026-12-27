@@ -21,7 +21,6 @@ use std::{
     hash::{Hash, Hasher},
 };
 
-use arc_swap::ArcSwap;
 use include_dir::{Dir, include_dir};
 use truce_core::PluginContext;
 use truce_core::editor::{Editor, RawWindowHandle};
@@ -41,7 +40,6 @@ use crate::runtime_state::drain_and_coalesce_ui_param_changes;
 use crate::runtime_state::{PluginSharedState, ScopeBuffer};
 use crate::{append_log, append_log_debug, append_log_error, append_log_warn};
 use cosmo_pd101_bridge_types::{PluginIpcEnvelope, UiParamChange};
-use cosmo_synth_engine::params::SynthParams;
 
 // ─── Size constants ──────────────────────────────────────────────────────────
 
@@ -737,7 +735,7 @@ impl Editor for CzEditor {
 
 fn push_params_to_webview(
     webview_state: &Arc<Mutex<WebViewContainer>>,
-    synth_params: &Arc<ArcSwap<SynthParams>>,
+    synth_params: &crate::runtime_state::SharedSynthParams,
     last_sent_params_json: &Mutex<String>,
 ) {
     let sp = synth_params.load();
