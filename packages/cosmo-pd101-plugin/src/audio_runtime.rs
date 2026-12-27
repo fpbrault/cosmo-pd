@@ -10,8 +10,8 @@ use truce_core::events::TransportInfo;
 use truce_core::midi::{norm_7bit, norm_pitch_bend};
 
 use crate::params::{
-    CzPluginParamsParamId, DAW_PARAM_IDS, daw_param, daw_param_key_by_id,
-    read_current_daw_param_by_id, read_daw_param_by_id, write_daw_param_by_id,
+    CzPluginParamsParamId, DAW_PARAM_IDS, daw_param_key_by_id, read_current_daw_param_by_id,
+    read_daw_param_by_id, write_daw_param_by_id,
 };
 use crate::plugin::CzPluginDspState;
 use crate::runtime_state::{NativeUiParamChange, ScopeFrame};
@@ -141,9 +141,7 @@ impl CzPluginDspState {
 
     fn mapped_scalar(&mut self, params: &crate::params::CzPluginParams, i: usize, value: f32) {
         self.automate(i, value);
-        if let Some(param) = daw_param(params, DAW_PARAM_IDS[i]) {
-            param.set_value(f64::from(value));
-        }
+        params.set_plain(DAW_PARAM_IDS[i], f64::from(value));
     }
 
     fn apply_midi_mapping(
