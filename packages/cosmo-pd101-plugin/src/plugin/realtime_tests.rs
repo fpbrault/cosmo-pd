@@ -25,7 +25,6 @@ fn host_events(events: impl IntoIterator<Item = (u32, EventBody)>) -> EventList 
     list
 }
 
-#[cfg(debug_assertions)]
 fn note_on() -> EventBody {
     EventBody::NoteOn {
         group: 0,
