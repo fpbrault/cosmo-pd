@@ -4,6 +4,16 @@ import Foundation
 
 typealias Instrument = CosmoPD101AUv3Ext_macOSExtensionAudioUnit
 
+// Check the tree before a factory preset or document overrides its initial values.
+let tree = makeCosmoParameterTree()
+precondition(tree.allParameters.count == cosmoParameterSpecs.count)
+for spec in cosmoParameterSpecs {
+    let parameter = tree.parameter(withAddress: spec.id)!
+    precondition(parameter.identifier == spec.key && parameter.value == spec.defaultValue)
+    precondition(parameter.minValue == spec.min && parameter.maxValue == spec.max)
+    precondition(parameter.flags.contains(.flag_CanRamp) == spec.flags.contains(.flag_CanRamp))
+}
+
 func makeUnit() throws -> Instrument {
     try Instrument(componentDescription: AudioComponentDescription(
         componentType: kAudioUnitType_MusicDevice, componentSubType: 0x43706433,
@@ -147,6 +157,36 @@ func checkMacros() throws {
     }
 }
 try checkMacros()
+
+func checkHostAutomationLanes() throws {
+    let unit = try makeUnit()
+    try unit.allocateRenderResources()
+    defer { unit.deallocateRenderResources() }
+    var expected = [AUParameterAddress: AUValue]()
+    for (index, spec) in cosmoParameterSpecs.enumerated() {
+        let parameter = unit.parameterTree!.parameter(withAddress: spec.id)!
+        let target = parameter.value == spec.max ? spec.min : spec.max
+        let start = index * 64
+        var event = AURenderEvent()
+        event.parameter.eventType = .parameter
+        event.parameter.eventSampleTime = Int64(start)
+        event.parameter.parameterAddress = spec.id
+        event.parameter.value = target
+        _ = render(unit, start: start, frames: 64, events: [event])
+        expected[spec.id] = target
+    }
+
+    // Replay the captured document in a different instance to exercise persisted addresses.
+    let restored = try makeUnit()
+    restored.fullStateForDocument = unit.fullStateForDocument
+    try restored.allocateRenderResources()
+    defer { restored.deallocateRenderResources() }
+    for spec in cosmoParameterSpecs {
+        let parameter = restored.parameterTree!.parameter(withAddress: spec.id)!
+        precondition(parameter.value == expected[spec.id], "Automation did not restore \(spec.key)")
+    }
+}
+try checkHostAutomationLanes()
 
 func checkEditorMerge() throws {
     let unit = try makeUnit()

@@ -12,22 +12,22 @@ pub struct CzPluginParams {
     #[param(name = "Volume", range = "linear(0.0, 1.0)", default = 1.0, unit = "%")]
     pub volume: FloatParam,
 
-    #[param(name = "Warp A Amount", range = "linear(0.0, 1.0)", default = 0.0)]
+    #[param(name = "Line 1 DCW", range = "linear(0.0, 1.0)", default = 1.0)]
     pub warp_a_amount: FloatParam,
 
-    #[param(name = "Warp B Amount", range = "linear(0.0, 1.0)", default = 0.0)]
+    #[param(name = "Line 2 DCW", range = "linear(0.0, 1.0)", default = 1.0)]
     pub warp_b_amount: FloatParam,
 
-    #[param(name = "Algo Blend A", range = "linear(0.0, 1.0)", default = 0.5)]
+    #[param(name = "Line 1 Blend", range = "linear(0.0, 1.0)", default = 0.0)]
     pub algo_blend_a: FloatParam,
 
-    #[param(name = "Algo Blend B", range = "linear(0.0, 1.0)", default = 0.5)]
+    #[param(name = "Line 2 Blend", range = "linear(0.0, 1.0)", default = 0.0)]
     pub algo_blend_b: FloatParam,
 
-    #[param(name = "Line 1 Level", range = "linear(0.0, 1.0)", default = 0.8)]
+    #[param(name = "Line 1 Level", range = "linear(0.0, 1.0)", default = 1.0)]
     pub line1_level: FloatParam,
 
-    #[param(name = "Line 2 Level", range = "linear(0.0, 1.0)", default = 0.8)]
+    #[param(name = "Line 2 Level", range = "linear(0.0, 1.0)", default = 1.0)]
     pub line2_level: FloatParam,
 
     #[param(name = "Line 1 Octave", range = "linear(-2.0, 2.0)", default = 0.0)]
@@ -54,19 +54,19 @@ pub struct CzPluginParams {
     #[param(name = "Portamento Time", range = "linear(0.0, 5.0)", default = 0.1)]
     pub portamento_time: FloatParam,
 
-    #[param(name = "LFO Rate", range = "linear(0.01, 30.0)", default = 5.0)]
+    #[param(name = "LFO Rate", range = "linear(0.01, 30.0)", default = 2.0)]
     pub lfo_rate: FloatParam,
 
-    #[param(name = "LFO Depth", range = "linear(0.0, 1.0)", default = 0.2)]
+    #[param(name = "LFO Depth", range = "linear(0.0, 1.0)", default = 1.0)]
     pub lfo_depth: FloatParam,
 
     #[param(name = "LFO Offset", range = "linear(-1.0, 1.0)", default = 0.0)]
     pub lfo_offset: FloatParam,
 
-    #[param(name = "LFO 2 Rate", range = "linear(0.01, 30.0)", default = 3.0)]
+    #[param(name = "LFO 2 Rate", range = "linear(0.01, 30.0)", default = 2.0)]
     pub lfo2_rate: FloatParam,
 
-    #[param(name = "LFO 2 Depth", range = "linear(0.0, 1.0)", default = 0.0)]
+    #[param(name = "LFO 2 Depth", range = "linear(0.0, 1.0)", default = 1.0)]
     pub lfo2_depth: FloatParam,
 
     #[param(name = "LFO 2 Offset", range = "linear(-1.0, 1.0)", default = 0.0)]
@@ -75,16 +75,16 @@ pub struct CzPluginParams {
     #[param(name = "Random Rate", range = "linear(0.01, 30.0)", default = 2.0)]
     pub random_rate: FloatParam,
 
-    #[param(name = "Mod Env Attack", range = "linear(0.0, 10.0)", default = 0.1)]
+    #[param(name = "Mod Env Attack", range = "linear(0.0, 10.0)", default = 0.01)]
     pub mod_env_attack: FloatParam,
 
-    #[param(name = "Mod Env Decay", range = "linear(0.0, 10.0)", default = 0.5)]
+    #[param(name = "Mod Env Decay", range = "linear(0.0, 10.0)", default = 0.1)]
     pub mod_env_decay: FloatParam,
 
     #[param(name = "Mod Env Sustain", range = "linear(0.0, 1.0)", default = 0.5)]
     pub mod_env_sustain: FloatParam,
 
-    #[param(name = "Mod Env Release", range = "linear(0.0, 10.0)", default = 2.0)]
+    #[param(name = "Mod Env Release", range = "linear(0.0, 10.0)", default = 0.2)]
     pub mod_env_release: FloatParam,
 
     #[param(name = "Macro 1", range = "linear(0.0, 1.0)", default = 0.0)]
