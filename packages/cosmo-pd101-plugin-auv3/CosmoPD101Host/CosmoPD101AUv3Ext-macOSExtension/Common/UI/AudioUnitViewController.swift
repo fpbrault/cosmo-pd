@@ -87,7 +87,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private static let isSizingDebugEnabled = false
 	#endif
 	private var midiLearnState = MidiLearnState()
-	private var paramsVersion = 0
 	private let instanceID = UUID().uuidString
 	private var cachedVoiceLimit: Int = 0
 	private var voiceLimit: Int {
@@ -129,13 +128,10 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	public override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 	#endif
 
-	nonisolated(unsafe) private var observation: NSKeyValueObservation?
 
 	deinit {
 		if libraryToken >= 0 { notify_cancel(libraryToken) }
 		currentSession?.destroy(reason: "deinit")
-		observation?.invalidate()
-		observation = nil
 		#if os(iOS)
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.NSExtensionHostDidBecomeActive, object: nil)
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.NSExtensionHostWillResignActive, object: nil)
@@ -236,7 +232,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			self.applyStandaloneAppSettings(StandaloneAppSettings.load(), to: unit)
 		}
 		audioUnit = unit
-		observation = unit.observe(\.allParameterValues, options: [.new]) { _, _ in }
 		unit.documentRestored = { [weak self] in
 			DispatchQueue.main.async { [weak self] in
 				self?.currentSession?.documentRestored()
@@ -283,15 +278,14 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			}
 			sendResponse(session: session, id: id, result: json)
 		case "getParamsVersion":
-			sendResponse(session: session, id: id, result: paramsVersion)
+			sendResponse(session: session, id: id, result: audioUnit.paramsVersion)
 		case "setParams":
 			if
 				let params = methodPayload as? [String: Any],
 				let data = try? JSONSerialization.data(withJSONObject: params),
 				let json = String(data: data, encoding: .utf8),
-				audioUnit.setParamsJson(json)
+				audioUnit.setParamsJson(json, editorBaseline: params["__editorBaseline"] as? String)
 			{
-				paramsVersion += 1
 				sendResponse(session: session, id: id, result: NSNull())
 			} else {
 				os_log("setParams FAILED: invalid object payload", log: czVCLog, type: .error)
@@ -355,7 +349,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				return
 			}
 			audioUnit.currentPreset = preset
-			paramsVersion += 1
 			sendResponse(session: session, id: id, result: ["presetName": preset.name])
 			#endif
 		case "setEditorState":
@@ -495,7 +488,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 					}
 					unit.currentPreset = nil
 					unit.instrumentSession.presetSession = ["loadedPresetId": entry["id"] ?? NSNull(), "activePresetNameBase": name, "isDirty": false]
-					self.paramsVersion += 1
 					self.sendResponse(session: session, id: id, result: ["presetName": name])
 				} else {
 					self.sendResponse(session: session, id: id, result: result)

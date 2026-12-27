@@ -202,6 +202,24 @@ describe("usePluginBridgeSynthEngine", () => {
 		unmount();
 	});
 
+	it("retries a missed AU revision and applies it without echoing raw envelopes", async () => {
+		window.__czAuv3HostActive = true;
+		const automated = structuredClone(makeParams(0.37));
+		automated.line1.dcoEnv.steps[0].rate = 127;
+		window.__czGetParams = vi
+			.fn()
+			.mockResolvedValueOnce(makeParams(0.8))
+			.mockRejectedValueOnce(new Error("asleep"))
+			.mockResolvedValue(automated);
+		window.__czGetParamsVersion = vi.fn(async () => 2);
+		const outgoing: string[] = [];
+		captureSetParams(outgoing);
+		const { unmount } = renderHook(() => usePluginBridgeSynthEngine());
+		await waitFor(() => expect(useSynthStore.getState().volume).toBe(0.37));
+		expect(outgoing).toEqual([]);
+		unmount();
+	});
+
 	it("pauses params-version polling while the AUv3 host is inactive", async () => {
 		vi.useFakeTimers();
 		window.__czAuv3HostActive = false;

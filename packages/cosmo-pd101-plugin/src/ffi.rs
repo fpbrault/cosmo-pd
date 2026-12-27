@@ -3,7 +3,7 @@ use std::ffi::CStr;
 use std::os::raw::c_char;
 use std::ptr;
 use std::slice;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use cosmo_synth_engine::envelope::{
@@ -410,7 +410,7 @@ impl ScopeRing {
 enum EngineCommand {
     ResetAudioState,
     SetVoiceLimit(usize),
-    SetParams(Arc<SynthParams>),
+    SetParams(Arc<SynthParams>, u32),
     SetScalar(u32, f32),
     NoteOn {
         note: u8,
@@ -468,9 +468,17 @@ impl FfiAudioState {
             EngineCommand::ResetAudioState => self.processor.reset_audio_state(),
             EngineCommand::SetVoiceLimit(limit) => self.processor.set_voice_limit(limit),
             EngineCommand::SetScalar(id, value) => Timeline::new(self, 0).parameter(id, value, 0),
-            EngineCommand::SetParams(params) => {
+            EngineCommand::SetParams(mut params, preserve) => {
                 let previous = Arc::clone(&self.processor.params);
-                self.automation = Automation::default();
+                // A render event can arrive after the editor submitted its snapshot.
+                self.automation.retain(preserve);
+                if preserve != 0 {
+                    copy_scalars(
+                        Arc::get_mut(&mut params).expect("private render snapshot"),
+                        &previous,
+                        preserve,
+                    );
+                }
                 self.processor.set_shared_params(params);
                 if let Err(previous) = engine.retired_params.push(previous) {
                     std::mem::forget(previous);
@@ -557,6 +565,7 @@ pub struct CosmoPd101FfiEngine {
     prepared_fx: ArrayQueue<Box<FxChain>>,
     retired_fx: ArrayQueue<Box<FxChain>>,
     retired_params: ArrayQueue<Arc<SynthParams>>,
+    revision: AtomicU64,
     params: Mutex<Arc<SynthParams>>,
     scope_snapshot: Mutex<ScopeRing>,
     voice_snapshot: Mutex<Vec<RuntimeVoiceDebugState>>,
@@ -580,6 +589,7 @@ impl CosmoPd101FfiEngine {
             // One swap may be in flight while the control thread prepares the next.
             retired_fx: ArrayQueue::new(2),
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
+            revision: AtomicU64::new(0),
             params: Mutex::new(params),
             scope_snapshot: Mutex::new(ScopeRing::new(sample_rate)),
             voice_snapshot: Mutex::new(Vec::with_capacity(cosmo_synth_engine::params::MAX_VOICES)),
@@ -761,22 +771,73 @@ unsafe fn output_slice_mut<'a, T>(
     }
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn cosmo_pd101_ffi_params_revision(engine: *const CosmoPd101FfiEngine) -> u64 {
+    engine_ref(engine).map_or(0, |e| e.revision.load(Ordering::Acquire))
+}
+
+/// # Safety
+/// Both strings must be valid NUL-terminated editor snapshots for a live engine.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_edit_params_json(
+    engine: *mut CosmoPd101FfiEngine,
+    json: *const c_char,
+    baseline: *const c_char,
+) -> CosmoPd101FfiStatus {
+    let Ok(engine) = engine_ref(engine) else {
+        return CosmoPd101FfiStatus::NullPointer;
+    };
+    if json.is_null() || baseline.is_null() {
+        return CosmoPd101FfiStatus::NullPointer;
+    }
+    let parse = |s| serde_json::from_slice::<SynthParams>(unsafe { CStr::from_ptr(s) }.to_bytes());
+    let (Ok(mut next), Ok(before)) = (parse(json), parse(baseline)) else {
+        return CosmoPd101FfiStatus::JsonError;
+    };
+    let mut preserve = 0;
+    for (i, spec) in AUTOMATABLE_PARAMS.iter().enumerate() {
+        if parameter_value(&next, spec.key) == parameter_value(&before, spec.key) {
+            preserve |= 1 << i;
+        }
+    }
+    normalize_synth_params_envelopes_to_raw_if_human(&mut next);
+    submit_snapshot(engine, next, preserve)
+}
+
 fn set_params_snapshot(engine: &CosmoPd101FfiEngine, params: SynthParams) -> CosmoPd101FfiStatus {
-    // Keep the render snapshot uniquely owned for in-place automation.
-    let params = Arc::new(params);
+    submit_snapshot(engine, params, 0)
+}
+
+fn copy_scalars(dest: &mut SynthParams, src: &SynthParams, mask: u32) {
+    for (i, spec) in AUTOMATABLE_PARAMS.iter().enumerate() {
+        if mask & (1 << i) != 0
+            && let Some(value) = parameter_value(src, spec.key)
+        {
+            set_parameter_value(dest, spec.key, value);
+        }
+    }
+}
+
+fn submit_snapshot(
+    engine: &CosmoPd101FfiEngine,
+    mut params: SynthParams,
+    preserve: u32,
+) -> CosmoPd101FfiStatus {
     let mut published = engine
         .params
         .lock()
         .unwrap_or_else(|poison| poison.into_inner());
+    copy_scalars(&mut params, &published, preserve);
     engine.drain_retired_params();
     if engine
         .commands
-        .push(EngineCommand::SetParams(Arc::new((*params).clone())))
+        .push(EngineCommand::SetParams(Arc::new(params.clone()), preserve))
         .is_err()
     {
         return CosmoPd101FfiStatus::QueueFull;
     }
-    *published = params;
+    *published = Arc::new(params);
+    engine.revision.fetch_add(1, Ordering::Release);
     CosmoPd101FfiStatus::Ok
 }
 
@@ -1169,6 +1230,7 @@ pub extern "C" fn cosmo_pd101_ffi_set_parameter_value(
     let status = engine.enqueue(EngineCommand::SetScalar(id, value));
     if status == CosmoPd101FfiStatus::Ok {
         set_parameter_value(Arc::make_mut(&mut published), spec.key, value);
+        engine.revision.fetch_add(1, Ordering::Release);
     }
     status
 }
