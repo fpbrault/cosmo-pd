@@ -81,8 +81,12 @@ fn make_handler_state() -> (
     SharedEditorState,
     SharedMidiMappings,
 ) {
-    let sp = Arc::new(ArcSwap::from_pointee(SynthParams::default()));
-    let rsp = Arc::new(ArcSwap::from_pointee(SynthParams::default()));
+    let sp = Arc::new(crate::runtime_state::ParamSnapshots::new(
+        SynthParams::default(),
+    ));
+    let rsp = Arc::new(crate::runtime_state::ParamSnapshots::new(
+        SynthParams::default(),
+    ));
     let rms: SharedRuntimeModSources =
         Arc::new(ArcSwap::from_pointee(RuntimeModSources::default()));
     let rvs: SharedRuntimeVoiceStates = Arc::new(ArcSwap::from_pointee(Vec::new()));
@@ -91,7 +95,7 @@ fn make_handler_state() -> (
     let sc: ScopeBuffer = Arc::new(Mutex::new(ScopeFrame::default()));
     let q: UiInputQueue = Arc::new(ArrayQueue::new(UI_INPUT_QUEUE_CAPACITY));
     let params = Arc::new(CzPluginParams::new());
-    let ps: SharedPresetSession = Arc::new(ArcSwap::from_pointee(
+    let ps: SharedPresetSession = Arc::new(crate::runtime_state::PresetSnapshots::new(
         crate::session_state::PresetSession::default(),
     ));
     let factory_json = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
@@ -155,8 +159,10 @@ fn set_params_rpc_updates_synth_params() {
 fn get_params_rpc_returns_current_synth_params() {
     let mut initial = SynthParams::default();
     initial.volume = 0.77;
-    let sp: SharedSynthParams = Arc::new(ArcSwap::new(Arc::new(initial)));
-    let rsp = Arc::new(ArcSwap::from_pointee(SynthParams::default()));
+    let sp: SharedSynthParams = Arc::new(crate::runtime_state::ParamSnapshots::new(initial));
+    let rsp = Arc::new(crate::runtime_state::ParamSnapshots::new(
+        SynthParams::default(),
+    ));
     let rms: SharedRuntimeModSources =
         Arc::new(ArcSwap::from_pointee(RuntimeModSources::default()));
     let rvs: SharedRuntimeVoiceStates = Arc::new(ArcSwap::from_pointee(Vec::new()));
@@ -165,7 +171,7 @@ fn get_params_rpc_returns_current_synth_params() {
     let sc: ScopeBuffer = Arc::new(Mutex::new(ScopeFrame::default()));
     let q: UiInputQueue = Arc::new(ArrayQueue::new(UI_INPUT_QUEUE_CAPACITY));
     let params = Arc::new(CzPluginParams::new());
-    let ps: SharedPresetSession = Arc::new(ArcSwap::from_pointee(
+    let ps: SharedPresetSession = Arc::new(crate::runtime_state::PresetSnapshots::new(
         crate::session_state::PresetSession::default(),
     ));
     let factory_json = include_str!(concat!(env!("OUT_DIR"), "/minified_presets.json"));
@@ -660,9 +666,6 @@ fn host_param_value_drift_updates_runtime_snapshot_and_version() {
         .load(Ordering::Acquire);
     params.line1_level.set_value(0.37);
 
-    // Simulate the dirty state that handle_host_event_side_effects sets
-    // during real process() when a ParamChange event arrives.
-    plugin.audio.daw_params_dirty = true;
     plugin.sync_runtime_params_from_host(&EventList::default());
 
     assert!(
@@ -886,30 +889,8 @@ fn param_change_applies_at_event_offset() {
             },
         });
 
-        let ids = CzPlugin::changed_param_ids(&events);
-        assert_eq!(ids, vec![CzPluginParamsParamId::Volume as u32]);
-
-        let params_version = plugin
-            .shared_state
-            .synth
-            .synth_params_version
-            .load(Ordering::Acquire);
-        let previous_rt = (*plugin.audio.cached_rt_synth_params).clone();
-        let mut merged = (*plugin.audio.cached_rt_synth_params).clone();
-        apply_daw_params(&mut merged, &params);
-        for &id in &ids {
-            if let Some(prev_value) = read_daw_param_by_id(&previous_rt, id) {
-                let _ = write_daw_param_by_id(&mut merged, id, f64::from(prev_value));
-            }
-        }
-
-        let rt_merged = Arc::new(merged);
-        plugin.audio.cached_rt_synth_params = Arc::clone(&rt_merged);
-        if let Some(proc) = plugin.audio.processor.as_mut() {
-            proc.set_shared_params(rt_merged);
-        }
-        plugin.audio.cached_synth_params_version = params_version;
-
+        plugin.sync_runtime_params_from_host(&events);
+        assert_eq!(plugin.audio.cached_rt_synth_params.volume, previous_volume);
         plugin.process_host_events_into_buffer(&events, 64);
 
         let volume_before = plugin.audio.cached_rt_synth_params.volume;

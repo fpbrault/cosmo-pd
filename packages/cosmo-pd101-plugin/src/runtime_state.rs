@@ -47,13 +47,15 @@ pub enum NativeUiParamChange {
 }
 
 pub type UiParamChangeQueue = Arc<ArrayQueue<NativeUiParamChange>>;
-pub type SharedSynthParams = Arc<ArcSwap<SynthParams>>;
-pub type SharedRtSynthParams = Arc<ArcSwap<SynthParams>>;
+mod automation;
+pub use automation::{ParamSnapshots, PresetSnapshots};
+pub type SharedSynthParams = Arc<ParamSnapshots>;
+pub type SharedRtSynthParams = Arc<ParamSnapshots>;
 pub type SharedRuntimeModSources = Arc<ArcSwap<RuntimeModSources>>;
 pub type SharedRuntimeVoiceStates = Arc<ArcSwap<Vec<RuntimeVoiceDebugState>>>;
 pub type SharedTransportSnapshot = Arc<TransportSnapshot>;
 pub type SynthParamsVersion = Arc<AtomicU64>;
-pub type SharedPresetSession = Arc<ArcSwap<PresetSession>>;
+pub type SharedPresetSession = Arc<PresetSnapshots>;
 pub type SharedEditorState = Arc<ArcSwapOption<EditorState>>;
 pub type SharedMidiMappings = Arc<Mutex<MidiLearnState>>;
 pub type SharedStateSnapshot = Arc<ArcSwap<Vec<u8>>>;
@@ -449,11 +451,11 @@ impl PluginSharedState {
         midi_learn_state: MidiLearnState,
         voice_limit: u8,
     ) -> Self {
-        let preset_session = Arc::new(ArcSwap::from_pointee(PresetSession::default()));
+        let preset_session = Arc::new(PresetSnapshots::new(PresetSession::default()));
         Self {
             synth: SynthParamState {
-                synth_params: Arc::new(ArcSwap::new(Arc::new(default_params))),
-                rt_synth_params: Arc::new(ArcSwap::new(Arc::new(default_rt_params))),
+                synth_params: Arc::new(ParamSnapshots::new(default_params)),
+                rt_synth_params: Arc::new(ParamSnapshots::new(default_rt_params)),
                 synth_params_version: Arc::new(AtomicU64::new(0)),
             },
             telemetry: RuntimeTelemetry {

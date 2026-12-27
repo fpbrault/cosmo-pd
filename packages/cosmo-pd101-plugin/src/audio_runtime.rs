@@ -6,9 +6,7 @@ use cosmo_synth_engine::params::{
     AppliedMidiAlgoControlSection, AppliedMidiParamChange, AppliedMidiParamTarget, SynthParams,
     apply_midi_mapping_binding,
 };
-use cosmo_synth_engine::processor::{
-    CosmoInputEvent, CosmoProcessor, CosmoTimedInputEvent, CosmoTransportState,
-};
+use cosmo_synth_engine::processor::{CosmoInputEvent, CosmoProcessor, CosmoTransportState};
 use truce::prelude::*;
 use truce_core::events::TransportInfo;
 use truce_core::midi::{norm_7bit, norm_pitch_bend};
@@ -26,10 +24,9 @@ pub(crate) const MAX_UI_INPUT_EVENTS_PER_BLOCK: usize = 64;
 pub struct AudioRuntime {
     pub(crate) processor: Option<CosmoProcessor>,
     pub(crate) cached_synth_params_version: u64,
-    pub(crate) cached_rt_synth_params: Arc<SynthParams>,
-    pub(crate) block_input_events: Vec<CosmoTimedInputEvent>,
+    pub(crate) cached_rt_synth_params: SynthParams,
+    pending_ui: u32,
     pub(crate) mono_output: Vec<f32>,
-    pub(crate) daw_params_dirty: bool,
     pub(crate) last_scope_hz: f32,
     pub(crate) scope_frame: ScopeFrame,
     pub(crate) voice_limit: usize,
@@ -40,10 +37,9 @@ impl AudioRuntime {
         Self {
             processor: None,
             cached_synth_params_version: 0,
-            cached_rt_synth_params: Arc::new(default_rt_params),
-            block_input_events: Vec::with_capacity(MAX_UI_INPUT_EVENTS_PER_BLOCK),
+            cached_rt_synth_params: default_rt_params,
+            pending_ui: 0,
             mono_output: Vec::new(),
-            daw_params_dirty: true,
             last_scope_hz: 220.0,
             scope_frame: ScopeFrame::default(),
             voice_limit: crate::global_settings::DEFAULT_VOICE_LIMIT as usize,
@@ -96,37 +92,46 @@ impl CzPluginDspState {
         self.enqueue_static_ui_scalar(key, value);
     }
 
-    pub(crate) fn apply_rt_param_change(&mut self, id: u32, value: f64, update_processor: bool) {
-        let mut next_params = (*self.shared_state.synth.synth_params.load_full()).clone();
-        if !write_daw_param_by_id(&mut next_params, id, value) {
+    fn automate(&mut self, index: usize, value: f32) {
+        let id = DAW_PARAM_IDS[index];
+        let Some(key) = daw_param_key_by_id(id) else {
+            return;
+        };
+        if !value.is_finite() {
             return;
         }
-
-        let rt_params = Arc::new(build_rt_synth_params(&next_params));
-        self.shared_state
-            .synth
-            .synth_params
-            .store(Arc::new(next_params));
+        if let Some(processor) = &mut self.audio.processor {
+            let applied = processor.try_set_render_parameter(key, value);
+            debug_assert!(applied, "renderer must own its parameter snapshot");
+            if !applied {
+                return;
+            }
+        }
+        write_daw_param_by_id(&mut self.audio.cached_rt_synth_params, id, f64::from(value));
+        self.shared_state.synth.synth_params.automate(index, value);
         self.shared_state
             .synth
             .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        self.audio.cached_rt_synth_params = Arc::clone(&rt_params);
-        self.audio.cached_synth_params_version = self
-            .shared_state
+            .automate(index, value);
+        self.shared_state.presets.session.mark_dirty();
+        self.audio.cached_synth_params_version += 1;
+        self.shared_state
             .synth
             .synth_params_version
-            .fetch_add(1, Ordering::Release)
-            + 1;
-        self.audio.daw_params_dirty = false;
-        self.shared_state.presets.session.rcu(|current| {
-            let mut next = (**current).clone();
-            next.is_dirty = true;
-            next
-        });
+            .fetch_add(1, Ordering::Release);
+        self.audio.pending_ui |= 1 << index;
+    }
 
-        if update_processor && let Some(proc) = self.audio.processor.as_mut() {
-            proc.set_shared_params(rt_params);
+    fn flush_automation_ui(&mut self) {
+        // A sweep can contain more points than the UI queue can hold.
+        // Preserve every DSP event but publish only the final knob position.
+        while self.audio.pending_ui != 0 {
+            let index = self.audio.pending_ui.trailing_zeros() as usize;
+            self.audio.pending_ui &= self.audio.pending_ui - 1;
+            self.enqueue_daw_ui_param_changes(
+                DAW_PARAM_IDS[index],
+                &self.audio.cached_rt_synth_params,
+            );
         }
     }
 
@@ -173,33 +178,19 @@ impl CzPluginDspState {
             .synth
             .rt_synth_params
             .store(Arc::clone(&rt_params));
-        self.audio.cached_rt_synth_params = Arc::clone(&rt_params);
+        self.audio.cached_rt_synth_params = (*rt_params).clone();
         self.audio.cached_synth_params_version = self
             .shared_state
             .synth
             .synth_params_version
             .fetch_add(1, Ordering::Release)
             + 1;
-        self.audio.daw_params_dirty = false;
 
         if let Some(proc) = self.audio.processor.as_mut() {
-            proc.set_shared_params(rt_params);
+            proc.set_shared_params(Arc::new((*rt_params).clone()));
         }
 
         changes
-    }
-
-    pub(crate) fn changed_param_ids(events: &EventList) -> Vec<u32> {
-        let mut ids: Vec<u32> = Vec::new();
-        for event in events.iter() {
-            if let EventBody::ParamChange { id, .. } = event.body
-                && DAW_PARAM_IDS.contains(&id)
-                && !ids.contains(&id)
-            {
-                ids.push(id);
-            }
-        }
-        ids
     }
 
     pub(crate) fn current_transport_state(transport: &TransportInfo) -> CosmoTransportState {
@@ -216,83 +207,45 @@ impl CzPluginDspState {
         params: &crate::params::CzPluginParams,
         events: &EventList,
     ) {
-        let changed_param_ids = Self::changed_param_ids(events);
-        let has_param_change_events = !changed_param_ids.is_empty();
+        // Scheduled parameters retain their previous value until their event.
+        let mut scheduled = 0u32;
+        for event in events.iter() {
+            if let EventBody::ParamChange { id, .. } = event.body
+                && let Some(i) = DAW_PARAM_IDS.iter().position(|&key| key == id)
+            {
+                scheduled |= 1 << i;
+            }
+        }
         let params_version = self
             .shared_state
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        let mut host_param_changes: Vec<u32> = Vec::new();
         if params_version == self.audio.cached_synth_params_version {
-            for &param_id in DAW_PARAM_IDS {
-                if changed_param_ids.contains(&param_id) {
-                    continue;
-                }
-                let Some(current) = read_current_daw_param_by_id(params, param_id) else {
-                    continue;
-                };
-                let Some(cached) =
-                    read_daw_param_by_id(&self.audio.cached_rt_synth_params, param_id)
-                else {
-                    continue;
-                };
-                if (current - cached).abs() > 0.000_001 {
-                    host_param_changes.push(param_id);
+            for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
+                if scheduled & (1 << i) == 0
+                    && let Some(current) = read_current_daw_param_by_id(params, id)
+                    && let Some(cached) =
+                        read_daw_param_by_id(&self.audio.cached_rt_synth_params, id)
+                    && (current - cached).abs() > 0.000_001
+                {
+                    self.automate(i, current);
                 }
             }
-        }
-        let host_params_changed = !host_param_changes.is_empty();
-        let params_changed = params_version != self.audio.cached_synth_params_version
-            || self.audio.daw_params_dirty
-            || host_params_changed;
-
-        if !params_changed {
             return;
         }
 
-        // Start from the latest JS JSON params (or cached RT params).
-        // Both rt_synth_params and cached_rt_synth_params have already been
-        // normalized (envelope level/rate -> raw 0-127), and apply_daw_params
-        // only touches top-level float fields (no envelope steps), so we
-        // must NOT call build_rt_synth_params again - that would double-convert
-        // envelope values, corrupting levels and rates.
-        let previous_rt = (*self.audio.cached_rt_synth_params).clone();
-        let merged = if params_version != self.audio.cached_synth_params_version {
-            let mut merged_params = (*self.shared_state.synth.rt_synth_params.load_full()).clone();
-            apply_daw_params(&mut merged_params, params);
-            merged_params
-        } else {
-            let mut merged_params = (*self.audio.cached_rt_synth_params).clone();
-            apply_daw_params(&mut merged_params, params);
-            merged_params
-        };
-
-        let mut merged = merged;
-        if has_param_change_events {
-            for &id in &changed_param_ids {
-                let Some(prev_value) = read_daw_param_by_id(&previous_rt, id) else {
-                    continue;
-                };
-                let _ = write_daw_param_by_id(&mut merged, id, f64::from(prev_value));
+        // Only full patch changes need to rebuild the render snapshot.
+        let mut merged = (*self.shared_state.synth.rt_synth_params.load_full()).clone();
+        apply_daw_params(&mut merged, params);
+        for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
+            if scheduled & (1 << i) != 0
+                && let Some(prev) = read_daw_param_by_id(&self.audio.cached_rt_synth_params, id)
+            {
+                write_daw_param_by_id(&mut merged, id, f64::from(prev));
             }
         }
-
-        let published_params_version = if host_params_changed {
-            self.shared_state
-                .synth
-                .synth_params_version
-                .fetch_add(1, Ordering::Release)
-                + 1
-        } else {
-            params_version
-        };
-        for &id in &host_param_changes {
-            self.enqueue_daw_ui_param_changes(id, &merged);
-        }
-
-        let rt_merged = Arc::new(merged);
-        self.audio.cached_rt_synth_params = rt_merged.clone();
+        self.audio.cached_rt_synth_params = merged.clone();
         if self
             .shared_state
             .preset_reset_pending
@@ -307,26 +260,16 @@ impl CzPluginDspState {
             }
         }
         if let Some(ref mut proc) = self.audio.processor {
-            proc.set_shared_params(rt_merged);
+            proc.set_shared_params(Arc::new(merged));
         }
-        self.audio.cached_synth_params_version = published_params_version;
-        self.audio.daw_params_dirty = false;
-
-        // Push merged params to ArcSwaps so idle loop pushes to webview.
-        self.shared_state
-            .synth
-            .synth_params
-            .store(self.audio.cached_rt_synth_params.clone());
-        self.shared_state
-            .synth
-            .rt_synth_params
-            .store(self.audio.cached_rt_synth_params.clone());
+        self.audio.cached_synth_params_version = params_version;
     }
 
     #[cfg(test)]
     pub(crate) fn sync_runtime_params_from_host(&mut self, events: &EventList) {
         let params = self.test_params();
         self.sync_runtime_params_from_host_with_params(params.as_ref(), events);
+        self.flush_automation_ui();
     }
 
     pub(crate) fn handle_cc_side_effects(
@@ -386,10 +329,9 @@ impl CzPluginDspState {
                 self.handle_cc_side_effects(params, *channel, *cc, raw_value);
             }
             EventBody::ParamChange { id, value } => {
-                self.audio.daw_params_dirty = true;
-                self.apply_rt_param_change(*id, *value, false);
-                let synth_params = self.shared_state.synth.synth_params.load();
-                self.enqueue_daw_ui_param_changes(*id, synth_params.as_ref());
+                if let Some(i) = DAW_PARAM_IDS.iter().position(|key| key == id) {
+                    self.automate(i, *value as f32);
+                }
             }
             EventBody::ProgramChange { program, .. }
             | EventBody::ProgramChange2 { program, .. }
@@ -441,43 +383,49 @@ impl CzPluginDspState {
             EventBody::PitchBend2 { value, .. } => Some(CosmoInputEvent::PitchBend {
                 value: ((*value as f32 - 2_147_483_648.0) / 2_147_483_648.0).clamp(-1.0, 1.0),
             }),
-            EventBody::ParamChange { id, value } => {
-                daw_param_key_by_id(*id).map(|param_key| CosmoInputEvent::ParameterChange {
-                    param_key,
-                    value: *value as f32,
-                })
-            }
             _ => None,
         }
     }
 
-    pub(crate) fn collect_block_input_events(
+    fn process_events(
         &mut self,
         params: &crate::params::CzPluginParams,
         events: &EventList,
         num_samples: usize,
+        transport: CosmoTransportState,
     ) {
-        self.audio.block_input_events.clear();
-
+        let Some(proc) = self.audio.processor.as_mut() else {
+            return;
+        };
+        proc.apply_transport_state(transport);
         for _ in 0..MAX_UI_INPUT_EVENTS_PER_BLOCK {
             let Some(event) = self.shared_state.ui.ui_input_queue.pop() else {
                 break;
             };
-            self.audio.block_input_events.push(CosmoTimedInputEvent {
-                sample_offset: 0,
-                event,
-            });
+            proc.apply_input_event(event);
         }
-
+        // Stream the ordered host list. Dense automation must never grow a
+        // staging vector or displace a note-off at the end of a block.
+        let mut cursor = 0;
         for event in events.iter() {
-            let sample_offset = (event.sample_offset as usize).min(num_samples);
-            self.handle_host_event_side_effects(params, &event.body);
-            if let Some(engine_event) = Self::host_event_to_engine_event(&event.body) {
-                self.audio.block_input_events.push(CosmoTimedInputEvent {
-                    sample_offset,
-                    event: engine_event,
-                });
+            let end = (event.sample_offset as usize).min(num_samples);
+            if end > cursor {
+                self.audio
+                    .processor
+                    .as_mut()
+                    .unwrap()
+                    .process(&mut self.audio.mono_output[cursor..end]);
+                cursor = end;
             }
+            self.handle_host_event_with_params(params, &event.body);
+        }
+        self.flush_automation_ui();
+        if cursor < num_samples {
+            self.audio
+                .processor
+                .as_mut()
+                .unwrap()
+                .process(&mut self.audio.mono_output[cursor..num_samples]);
         }
     }
 
@@ -498,40 +446,35 @@ impl CzPluginDspState {
         events: &EventList,
         num_samples: usize,
     ) {
-        self.collect_block_input_events(params, events, num_samples);
-        if let Some(proc) = self.audio.processor.as_mut() {
-            proc.process_block(
-                &mut self.audio.mono_output[..num_samples],
-                &self.audio.block_input_events,
-                CosmoTransportState::default(),
-            );
-        }
+        self.process_events(params, events, num_samples, CosmoTransportState::default());
     }
 
     #[cfg(test)]
     pub(crate) fn handle_host_event(&mut self, body: &EventBody) {
         let params = self.test_params();
         self.handle_host_event_with_params(params.as_ref(), body);
+        self.flush_automation_ui();
     }
 
-    #[cfg(test)]
     pub(crate) fn handle_host_event_with_params(
         &mut self,
         params: &crate::params::CzPluginParams,
         body: &EventBody,
     ) {
+        if matches!(
+            body,
+            EventBody::ProgramChange { .. }
+                | EventBody::ProgramChange2 { .. }
+                | EventBody::ControlChange { .. }
+                | EventBody::ControlChange2 { .. }
+        ) {
+            self.flush_automation_ui();
+        }
         self.handle_host_event_side_effects(params, body);
         if let Some(engine_event) = Self::host_event_to_engine_event(body)
             && let Some(proc) = self.audio.processor.as_mut()
         {
-            proc.process_block(
-                &mut [],
-                &[CosmoTimedInputEvent {
-                    sample_offset: 0,
-                    event: engine_event,
-                }],
-                CosmoTransportState::default(),
-            );
+            proc.apply_input_event(engine_event);
         }
     }
 
@@ -559,14 +502,12 @@ impl CzPluginDspState {
             self.audio.set_voice_limit(shared_voice_limit);
         }
 
-        self.collect_block_input_events(params, events, num_samples);
-        if let Some(proc) = self.audio.processor.as_mut() {
-            proc.process_block(
-                &mut self.audio.mono_output[..num_samples],
-                &self.audio.block_input_events,
-                Self::current_transport_state(context.transport),
-            );
-        }
+        self.process_events(
+            params,
+            events,
+            num_samples,
+            Self::current_transport_state(context.transport),
+        );
 
         let mono_output = &mut self.audio.mono_output[..num_samples];
 
