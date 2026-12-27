@@ -10,23 +10,22 @@ failure from a deliberate 4096-byte allocation.
 | --- | --- |
 | Native debug | The engine renders a timed MIDI block under the guard. The plugin runs its full processing callback with note-on and note-off events and publishes telemetry under the guard. The negative control runs by default. |
 | Native release (`cargo test --release`) | The allocation tests and checking allocator are compiled out with the standard release profile. Behavioral tests still run. |
-| Linux CI | The Rust Tests job runs both native debug suites, including the negative control. Host automation is required. Factory program changes run separately as a diagnostic. |
+| Linux CI | The Rust Tests job runs both native debug suites, including the negative control. Host automation and MIDI factory program changes are required. |
 
 Run the default checks with `cargo test -p cosmo-synth-engine` and
 `cargo test -p cosmo-pd101-plugin -- --test-threads=1`. Both of these
 commands run a native harness directly. DAW wrappers, hosted audio timing and
 WASM are outside the allocation coverage of these tests.
 
-## Known callback allocations
+## Desktop callback coverage
 
 The desktop tests cover a scheduled volume change and 256 automation points
 between note-on and note-off in a 64-sample block on a fresh audio thread.
-They check the final UI value, saved state and note release. Factory program
-changes still allocate and remain a separate diagnostic under [#410](https://github.com/fpbrault/cosmo-pd/issues/410).
-
-```sh
-cargo test -p cosmo-pd101-plugin --lib program_change_does_not_allocate -- --ignored --nocapture
-```
+They check the final UI value, saved state and note release. The program change test
+switches twice within one block, checks that the second switch cuts the
+old note and verifies the saved name, ID and automation. A separate guard
+copies every factory patch and compares it with the control path.
+Full patch replacements from the editor still allocate under [#410](https://github.com/fpbrault/cosmo-pd/issues/410).
 
 ## Blocking and file access
 

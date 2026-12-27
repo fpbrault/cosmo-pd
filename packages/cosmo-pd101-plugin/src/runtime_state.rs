@@ -445,7 +445,7 @@ impl PluginSharedState {
         Self {
             synth: SynthParamState {
                 synth_params: Arc::new(ParamSnapshots::new(default_params)),
-                rt_synth_params: Arc::new(ParamSnapshots::new(default_rt_params)),
+                rt_synth_params: Arc::new(ParamSnapshots::new_raw(default_rt_params)),
                 synth_params_version: Arc::new(AtomicU64::new(0)),
             },
             telemetry: RuntimeTelemetry {
