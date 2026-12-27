@@ -37,3 +37,22 @@ before and after running the host worker. Only the worker should change the file
 This behavioral test runs in debug and release. The audio callback records
 the first CC in an atomic slot. The host worker consumes it, with a fallback
 when the editor reads or changes the learning state before the worker runs.
+
+## Effect reset measurement
+
+A local macOS release probe ran 201 hard resets after warm-up with the
+default patch. The probe counted requested allocator bytes and timed each
+reset with Rust's monotonic clock. These numbers describe one engine in a
+standalone process. They do not measure device memory pressure or host audio
+deadlines.
+
+| Sample rate | FX chain heap requests at construction | Previous median reset | Reused median reset |
+| --- | ---: | ---: | ---: |
+| 44.1 kHz | 5,616,504 B | 26.54 µs | 1.96 µs |
+| 48 kHz | 6,112,416 B | 27.75 µs | 1.75 µs |
+| 96 kHz | 12,218,400 B | 38.25 µs | 1.79 µs |
+
+Construction still makes 168 allocations. Reset went from 168 to zero at
+all three rates. The AU no longer queues a second chain for preset cuts.
+Delay lines track how many samples have been written since the last reset,
+so old audio is inaudible without filling the buffers with zeros.

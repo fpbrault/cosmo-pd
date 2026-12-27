@@ -38,6 +38,13 @@ impl JunoChorusFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.delay1.clear();
+        self.delay2.clear();
+        self.lfo1_phase = 0.0;
+        self.lfo2_phase = 0.25;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;

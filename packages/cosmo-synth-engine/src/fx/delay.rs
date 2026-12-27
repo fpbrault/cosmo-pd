@@ -51,6 +51,14 @@ impl DelayFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.delay_line.clear();
+        self.smooth_samples = (0.3 * self.sample_rate).round();
+        self.tape_filter_state = 0.0;
+        self.tape_wow_phase = 0.0;
+        self.tape_flutter_phase = 0.31;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;

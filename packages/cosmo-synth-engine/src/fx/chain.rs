@@ -67,6 +67,26 @@ impl FxSlotProcessors {
         }
     }
 
+    fn clear_history(&mut self, sr: f32) {
+        self.chorus.clear_history();
+        self.phaser = PhaserFx::new(sr);
+        self.delay.clear_history();
+        self.reverb.clear_history();
+        self.compressor = CompressorFx::new(sr);
+        self.eq = EqFx::new(sr);
+        self.grain_delay.clear_history();
+        self.bitcrusher = BitcrusherFx::new();
+        self.shimmer_verb.clear_history();
+        self.distortion = DistortionFx::new(sr);
+        self.juno_chorus.clear_history();
+        self.ring_mod = RingModFx::new(sr);
+        self.tremolo = TremoloFx::new(sr);
+        self.wavefolder = WavefolderFx::new();
+        self.lofi.clear_history();
+        self.multimode_filter = MultimodeFilterFx::new(sr);
+        self.flanger.clear_history();
+    }
+
     fn sync_from_config(&mut self, config: &FxSlotConfig) {
         match config {
             FxSlotConfig::Chorus(ch) => {
@@ -256,6 +276,13 @@ impl FxChain {
             slot_types: [FxSlotType::Empty; 6],
             active_slots: [0, 1, 2, 3, 4, 5],
             active_slot_count: 0,
+        }
+    }
+
+    pub(crate) fn clear_history(&mut self, sr: f32) {
+        // Inactive slots may still contain tails from an earlier patch.
+        for slot in &mut self.slots {
+            slot.clear_history(sr);
         }
     }
 

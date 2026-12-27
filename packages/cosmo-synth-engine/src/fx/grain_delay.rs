@@ -62,6 +62,13 @@ impl GrainDelayFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.delay_line.clear();
+        self.grains = [Grain::inactive(); GRAIN_COUNT];
+        self.spawn_counter = 0.0;
+        self.spawn_index = 0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             self.delay_line.write(sample);

@@ -39,6 +39,12 @@ impl FlangerFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.delay.clear();
+        self.phase = 0.0;
+        self.feedback_sample = 0.0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;
