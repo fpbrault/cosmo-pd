@@ -569,6 +569,14 @@ pub struct CosmoPd101FfiEngine {
 unsafe impl Send for CosmoPd101FfiEngine {}
 unsafe impl Sync for CosmoPd101FfiEngine {}
 
+// Apple targets lazily allocate pthread mutex storage on first lock, even
+// for an uncontended try_lock. Initialize every render-facing snapshot here.
+fn snapshot_mutex<T>(initial: T) -> Mutex<T> {
+    let snapshot = Mutex::new(initial);
+    drop(snapshot.lock().expect("new snapshot mutex"));
+    snapshot
+}
+
 impl CosmoPd101FfiEngine {
     fn new(sample_rate: f32, max_frames: usize) -> Self {
         let params = Arc::new(SynthParams::default());
@@ -579,10 +587,12 @@ impl CosmoPd101FfiEngine {
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
             midi: midi_learn::Mappings::new(),
             revision: AtomicU64::new(0),
-            params: Mutex::new(params),
-            scope_snapshot: Mutex::new(ScopeRing::new(sample_rate)),
-            voice_snapshot: Mutex::new(Vec::with_capacity(cosmo_synth_engine::params::MAX_VOICES)),
-            mod_snapshot: Mutex::new(RuntimeModSources::default()),
+            params: snapshot_mutex(params),
+            scope_snapshot: snapshot_mutex(ScopeRing::new(sample_rate)),
+            voice_snapshot: snapshot_mutex(Vec::with_capacity(
+                cosmo_synth_engine::params::MAX_VOICES,
+            )),
+            mod_snapshot: snapshot_mutex(RuntimeModSources::default()),
         }
     }
 
@@ -1537,13 +1547,9 @@ mod tests {
 
     #[cfg(debug_assertions)]
     #[test]
-    fn repeated_cuts_and_hard_resets_reuse_effect_storage() {
+    fn cold_render_and_repeated_resets_do_not_allocate() {
         let engine = cosmo_pd101_ffi_engine_create(48_000., 64);
         let mut block = [0.0; 64];
-        assert_eq!(
-            unsafe { cosmo_pd101_ffi_render_mono(engine, block.as_mut_ptr(), block.len()) },
-            CosmoPd101FfiStatus::Ok
-        );
         assert_no_alloc::assert_no_alloc(|| {
             for _ in 0..8 {
                 assert_eq!(cosmo_pd101_ffi_cut_voices(engine), CosmoPd101FfiStatus::Ok);

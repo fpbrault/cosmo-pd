@@ -355,6 +355,27 @@ mod tests {
         t.parameter(2, 0.5, 16);
     }
 
+    #[cfg(debug_assertions)]
+    #[test]
+    fn first_automated_block_publishes_without_allocating() {
+        let engine = CosmoPd101FfiEngine::new(48000.0, 128);
+        let mut left = [0.; 128];
+        let mut right = [0.; 128];
+        let status = assert_no_alloc::assert_no_alloc(|| {
+            engine.render_stereo(
+                128,
+                &mut left,
+                &mut right,
+                Some(EventSource {
+                    context: ptr::null_mut(),
+                    callback: ramp,
+                }),
+            )
+        });
+        assert_eq!(status, CosmoPd101FfiStatus::Ok);
+        assert_eq!(engine.revision.load(Ordering::Acquire), 1);
+    }
+
     #[test]
     fn simultaneous_ramps_survive_block_boundaries_and_unrelated_edits() {
         let engine = CosmoPd101FfiEngine::new(48000.0, 128);
