@@ -1,0 +1,59 @@
+name: iOS AUv3
+
+on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: AUv3 tests and iPad simulator build
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - name: Record build environment
+        run: |
+          git rev-parse HEAD
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          rustc --version
+          bun --version
+      - run: bun install --frozen-lockfile
+      - name: Run AUv3 bridge and Swift support tests
+        run: bun --filter @cosmo/cosmo-pd101-plugin-auv3 test
+      - name: Build unsigned app and extension
+        run: |
+          xcodebuild \
+            -project packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj \
+            -scheme CosmoPD101Host \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/CosmoDerivedData" \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+      - name: Verify embedded AUv3 and editor
+        run: |
+          app="$RUNNER_TEMP/CosmoDerivedData/Build/Products/Release-iphonesimulator/CosmoPD101AUv3Ext-macOS.app"
+          bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1])' "$app"
+          extension="$app/PlugIns/CosmoPD101AUv3Ext-macOSExtension.appex"
+          plutil -extract MinimumOSVersion raw "$extension/Info.plist"
+          test -s "$extension/index.html"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$extension/Info.plist")" = com.apple.AudioUnit-UI
+          # WebEditorSession accepts either assets/ or Xcode's flattened resources.
+          for asset in index.js index.css; do
+            test -s "$extension/assets/$asset" || test -s "$extension/$asset"
+          done

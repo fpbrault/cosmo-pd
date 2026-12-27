@@ -69,5 +69,10 @@ debug = true
 inherits = "release"
 lto = false
 
+# Xcode 27.2 can misalign LINKEDIT when stripping host proc-macro dylibs.
+# Keep these build tools loadable without changing the shipped iOS library.
+[profile.auv3.build-override]
+strip = "none"
+
 [profile.shell]
 inherits = "release"

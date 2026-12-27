@@ -11,6 +11,13 @@ permissions:
   pull-requests: write
 
 jobs:
+  ios-auv3:
+    uses: ./.github/workflows/ios-auv3.yml
+    permissions:
+      contents: read
+    with:
+      revision: ${{ github.sha }}
+
   semantic-pr-title:
     name: Validate PR title
     if: github.event_name == 'pull_request'
