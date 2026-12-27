@@ -1,10 +1,8 @@
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use cosmo_pd101_bridge_types::UiAlgoControlSection;
 use cosmo_synth_engine::params::{
-    AppliedMidiAlgoControlSection, AppliedMidiParamChange, AppliedMidiParamTarget, SynthParams,
-    apply_midi_mapping_binding,
+    AppliedMidiAlgoControlSection, AppliedMidiParamTarget, SynthParams, apply_midi_target,
 };
 use cosmo_synth_engine::processor::{CosmoInputEvent, CosmoProcessor, CosmoTransportState};
 use truce::prelude::*;
@@ -12,12 +10,12 @@ use truce_core::events::TransportInfo;
 use truce_core::midi::{norm_7bit, norm_pitch_bend};
 
 use crate::params::{
-    CzPluginParamsParamId, DAW_PARAM_IDS, apply_daw_params, daw_param_key_by_id,
-    read_current_daw_param_by_id, read_daw_param_by_id, sync_all_daw_params_from_synth,
-    write_daw_param_by_id,
+    CzPluginParamsParamId, DAW_PARAM_IDS, apply_daw_params, daw_param, daw_param_key_by_id,
+    read_current_daw_param_by_id, read_daw_param_by_id, write_daw_param_by_id,
 };
-use crate::plugin::{CzPluginDspState, build_rt_synth_params};
-use crate::runtime_state::{NativeUiParamChange, NativeUiParamKey, ScopeFrame};
+use crate::plugin::CzPluginDspState;
+use crate::runtime_state::{NativeUiParamChange, ScopeFrame};
+use std::sync::Arc;
 
 pub(crate) const MAX_UI_INPUT_EVENTS_PER_BLOCK: usize = 64;
 
@@ -63,10 +61,7 @@ impl CzPluginDspState {
             .shared_state
             .ui
             .ui_param_change_queue
-            .push(NativeUiParamChange::Scalar {
-                key: NativeUiParamKey::Static(key),
-                value,
-            });
+            .push(NativeUiParamChange::Scalar { key, value });
     }
 
     fn enqueue_daw_ui_param_changes(&self, id: u32, params: &SynthParams) {
@@ -135,62 +130,80 @@ impl CzPluginDspState {
         }
     }
 
-    pub(crate) fn apply_midi_mapping(
+    fn mapped_scalar(&mut self, params: &crate::params::CzPluginParams, i: usize, value: f32) {
+        self.automate(i, value);
+        if let Some(param) = daw_param(params, DAW_PARAM_IDS[i]) {
+            param.set_value(f64::from(value));
+        }
+    }
+
+    fn apply_midi_mapping(
         &mut self,
         params: &crate::params::CzPluginParams,
         channel: u8,
         cc: u8,
         value: u8,
-    ) -> Vec<AppliedMidiParamChange> {
-        let bindings = self.shared_state.midi_learn.bindings_snapshot();
-
-        if bindings.is_empty() {
-            return Vec::new();
-        }
-        let mut synth_params = (*self.shared_state.synth.synth_params.load_full()).clone();
+    ) {
+        use crate::midi_learn::{EXTRA_KEYS, ROUTES};
         let normalized = f32::from(value) / 127.0;
-        let mut changes = Vec::with_capacity(bindings.len());
-        for binding in bindings.iter() {
-            if let Some(change) = apply_midi_mapping_binding(
-                &mut synth_params,
-                &binding.param_key,
-                binding.channel,
-                binding.cc,
-                channel,
-                cc,
-                normalized,
-            ) {
-                changes.push(change);
+        for i in 0..ROUTES {
+            let Some(key) = self.shared_state.midi_learn.mapped_key(i, channel, cc) else {
+                continue;
+            };
+            let Some((mapped, target)) =
+                apply_midi_target(&mut self.audio.cached_rt_synth_params, key, normalized)
+            else {
+                continue;
+            };
+            if i < DAW_PARAM_IDS.len() {
+                self.mapped_scalar(params, i, mapped);
+                continue;
             }
+            if matches!(key, "lineOctave" | "line2DetuneOctave") {
+                // Resolve relative controls once, then publish absolute octaves
+                // so later host automation and document restore agree.
+                for id in [
+                    CzPluginParamsParamId::Line1Octave as u32,
+                    CzPluginParamsParamId::Line2Octave as u32,
+                ] {
+                    let index = DAW_PARAM_IDS.iter().position(|&k| k == id).unwrap();
+                    let octave =
+                        read_daw_param_by_id(&self.audio.cached_rt_synth_params, id).unwrap();
+                    self.mapped_scalar(params, index, octave);
+                }
+                continue;
+            }
+            let slot = i - (ROUTES - EXTRA_KEYS.len());
+            if let Some(proc) = self.audio.processor.as_mut() {
+                debug_assert_eq!(Arc::strong_count(&proc.params), 1);
+                apply_midi_target(proc.params_mut(), key, normalized);
+            }
+            let synth = &self.shared_state.synth;
+            synth.synth_params.map_cc(slot, value);
+            synth.rt_synth_params.map_cc(slot, value);
+            self.shared_state.presets.session.mark_dirty();
+            self.audio.cached_synth_params_version += 1;
+            synth.synth_params_version.fetch_add(1, Ordering::Release);
+            let change = match target {
+                AppliedMidiParamTarget::Scalar => {
+                    NativeUiParamChange::Scalar { key, value: mapped }
+                }
+                AppliedMidiParamTarget::AlgoControl {
+                    line,
+                    section,
+                    control_id,
+                } => NativeUiParamChange::AlgoControl {
+                    line,
+                    section: match section {
+                        AppliedMidiAlgoControlSection::A => UiAlgoControlSection::A,
+                        AppliedMidiAlgoControlSection::B => UiAlgoControlSection::B,
+                    },
+                    control_id,
+                    value: mapped,
+                },
+            };
+            let _ = self.shared_state.ui.ui_param_change_queue.push(change);
         }
-
-        if changes.is_empty() {
-            return Vec::new();
-        }
-
-        let rt_params = Arc::new(build_rt_synth_params(&synth_params));
-        sync_all_daw_params_from_synth(params, &synth_params);
-        self.shared_state
-            .synth
-            .synth_params
-            .store(Arc::new(synth_params));
-        self.shared_state
-            .synth
-            .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        self.audio.cached_rt_synth_params = (*rt_params).clone();
-        self.audio.cached_synth_params_version = self
-            .shared_state
-            .synth
-            .synth_params_version
-            .fetch_add(1, Ordering::Release)
-            + 1;
-
-        if let Some(proc) = self.audio.processor.as_mut() {
-            proc.set_shared_params(Arc::new((*rt_params).clone()));
-        }
-
-        changes
     }
 
     pub(crate) fn current_transport_state(transport: &TransportInfo) -> CosmoTransportState {
@@ -283,29 +296,7 @@ impl CzPluginDspState {
             .shared_state
             .midi_learn
             .capture_pending_binding(channel, cc);
-        let changes = self.apply_midi_mapping(params, channel, cc, value);
-        for change in changes {
-            let ui_change = match change.target {
-                AppliedMidiParamTarget::Scalar => NativeUiParamChange::Scalar {
-                    key: NativeUiParamKey::Owned(change.key),
-                    value: change.value,
-                },
-                AppliedMidiParamTarget::AlgoControl {
-                    line,
-                    section,
-                    control_id,
-                } => NativeUiParamChange::AlgoControl {
-                    line,
-                    section: match section {
-                        AppliedMidiAlgoControlSection::A => UiAlgoControlSection::A,
-                        AppliedMidiAlgoControlSection::B => UiAlgoControlSection::B,
-                    },
-                    control_id,
-                    value: change.value,
-                },
-            };
-            let _ = self.shared_state.ui.ui_param_change_queue.push(ui_change);
-        }
+        self.apply_midi_mapping(params, channel, cc, value);
         let _ = self
             .shared_state
             .ui

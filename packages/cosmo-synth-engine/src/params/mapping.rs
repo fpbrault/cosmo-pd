@@ -166,7 +166,7 @@ fn apply_virtual_algo_control_midi_mapping(
     params: &mut SynthParams,
     key: &str,
     normalized_value: f32,
-) -> Option<AppliedMidiParamChange> {
+) -> Option<(f32, AppliedMidiParamTarget)> {
     let slot = parse_algo_control_midi_slot(key)?;
     let target = resolve_algo_control_slot(params, slot)?;
     let mapped = target.min + normalized_value.clamp(0.0, 1.0) * (target.max - target.min);
@@ -182,10 +182,9 @@ fn apply_virtual_algo_control_midi_mapping(
     if !upsert_algo_control_value(controls, target.control_id, mapped) {
         return None;
     }
-    Some(AppliedMidiParamChange {
-        key: key.to_string(),
-        value: mapped,
-        target: AppliedMidiParamTarget::AlgoControl {
+    Some((
+        mapped,
+        AppliedMidiParamTarget::AlgoControl {
             line: target.line_index as u8 + 1,
             section: match target.section {
                 AlgoControlSection::A => AppliedMidiAlgoControlSection::A,
@@ -193,7 +192,7 @@ fn apply_virtual_algo_control_midi_mapping(
             },
             control_id: target.control_id,
         },
-    })
+    ))
 }
 
 const AUTOMATABLE_PARAMS: &[AutomatableParamSpec] = &[
@@ -554,6 +553,20 @@ pub fn apply_midi_mapping_binding(
     {
         return None;
     }
+    let (value, target) = apply_midi_target(params, param_key, normalized_value)?;
+    Some(AppliedMidiParamChange {
+        key: param_key.to_string(),
+        value,
+        target,
+    })
+}
+
+/// Apply an already matched route without constructing an owned UI key.
+pub fn apply_midi_target(
+    params: &mut SynthParams,
+    param_key: &str,
+    normalized_value: f32,
+) -> Option<(f32, AppliedMidiParamTarget)> {
     if let Some(change) =
         apply_virtual_algo_control_midi_mapping(params, param_key, normalized_value)
     {
@@ -564,11 +577,7 @@ pub fn apply_midi_mapping_binding(
     let step = parameter_step_for_key(param_key);
     let quantized = quantize_midi_mapped_value(mapped, step, min);
     if set_parameter_value_by_key(params, param_key, quantized) {
-        Some(AppliedMidiParamChange {
-            key: param_key.to_string(),
-            value: quantized,
-            target: AppliedMidiParamTarget::Scalar,
-        })
+        Some((quantized, AppliedMidiParamTarget::Scalar))
     } else {
         None
     }

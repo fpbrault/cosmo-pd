@@ -296,49 +296,41 @@ pub fn read_daw_param_by_id(synth: &SynthParams, id: u32) -> Option<f32> {
 }
 
 pub fn read_current_daw_param_by_id(params: &CzPluginParams, id: u32) -> Option<f32> {
+    daw_param(params, id).map(|param| param.value())
+}
+
+pub(crate) fn daw_param(params: &CzPluginParams, id: u32) -> Option<&FloatParam> {
     match id {
-        x if x == CzPluginParamsParamId::Volume as u32 => Some(params.volume.value()),
-        x if x == CzPluginParamsParamId::WarpAAmount as u32 => Some(params.warp_a_amount.value()),
-        x if x == CzPluginParamsParamId::WarpBAmount as u32 => Some(params.warp_b_amount.value()),
-        x if x == CzPluginParamsParamId::AlgoBlendA as u32 => Some(params.algo_blend_a.value()),
-        x if x == CzPluginParamsParamId::AlgoBlendB as u32 => Some(params.algo_blend_b.value()),
-        x if x == CzPluginParamsParamId::Line1Level as u32 => Some(params.line1_level.value()),
-        x if x == CzPluginParamsParamId::Line2Level as u32 => Some(params.line2_level.value()),
-        x if x == CzPluginParamsParamId::Line1Octave as u32 => Some(params.line1_octave.value()),
-        x if x == CzPluginParamsParamId::Line2Octave as u32 => Some(params.line2_octave.value()),
-        x if x == CzPluginParamsParamId::DetuneNote as u32 => Some(params.detune_note.value()),
-        x if x == CzPluginParamsParamId::DetuneFine as u32 => Some(params.detune_fine.value()),
-        x if x == CzPluginParamsParamId::VelocityCurve as u32 => {
-            Some(params.velocity_curve.value())
-        }
-        x if x == CzPluginParamsParamId::PitchBendRange as u32 => {
-            Some(params.pitch_bend_range.value())
-        }
-        x if x == CzPluginParamsParamId::PortamentoRate as u32 => {
-            Some(params.portamento_rate.value())
-        }
-        x if x == CzPluginParamsParamId::PortamentoTime as u32 => {
-            Some(params.portamento_time.value())
-        }
-        x if x == CzPluginParamsParamId::LfoRate as u32 => Some(params.lfo_rate.value()),
-        x if x == CzPluginParamsParamId::LfoDepth as u32 => Some(params.lfo_depth.value()),
-        x if x == CzPluginParamsParamId::LfoOffset as u32 => Some(params.lfo_offset.value()),
-        x if x == CzPluginParamsParamId::Lfo2Rate as u32 => Some(params.lfo2_rate.value()),
-        x if x == CzPluginParamsParamId::Lfo2Depth as u32 => Some(params.lfo2_depth.value()),
-        x if x == CzPluginParamsParamId::Lfo2Offset as u32 => Some(params.lfo2_offset.value()),
-        x if x == CzPluginParamsParamId::RandomRate as u32 => Some(params.random_rate.value()),
-        x if x == CzPluginParamsParamId::ModEnvAttack as u32 => Some(params.mod_env_attack.value()),
-        x if x == CzPluginParamsParamId::ModEnvDecay as u32 => Some(params.mod_env_decay.value()),
-        x if x == CzPluginParamsParamId::ModEnvSustain as u32 => {
-            Some(params.mod_env_sustain.value())
-        }
-        x if x == CzPluginParamsParamId::ModEnvRelease as u32 => {
-            Some(params.mod_env_release.value())
-        }
-        x if x == CzPluginParamsParamId::Macro1 as u32 => Some(params.macro1.value()),
-        x if x == CzPluginParamsParamId::Macro2 as u32 => Some(params.macro2.value()),
-        x if x == CzPluginParamsParamId::Macro3 as u32 => Some(params.macro3.value()),
-        x if x == CzPluginParamsParamId::Macro4 as u32 => Some(params.macro4.value()),
+        x if x == CzPluginParamsParamId::Volume as u32 => Some(&params.volume),
+        x if x == CzPluginParamsParamId::WarpAAmount as u32 => Some(&params.warp_a_amount),
+        x if x == CzPluginParamsParamId::WarpBAmount as u32 => Some(&params.warp_b_amount),
+        x if x == CzPluginParamsParamId::AlgoBlendA as u32 => Some(&params.algo_blend_a),
+        x if x == CzPluginParamsParamId::AlgoBlendB as u32 => Some(&params.algo_blend_b),
+        x if x == CzPluginParamsParamId::Line1Level as u32 => Some(&params.line1_level),
+        x if x == CzPluginParamsParamId::Line2Level as u32 => Some(&params.line2_level),
+        x if x == CzPluginParamsParamId::Line1Octave as u32 => Some(&params.line1_octave),
+        x if x == CzPluginParamsParamId::Line2Octave as u32 => Some(&params.line2_octave),
+        x if x == CzPluginParamsParamId::DetuneNote as u32 => Some(&params.detune_note),
+        x if x == CzPluginParamsParamId::DetuneFine as u32 => Some(&params.detune_fine),
+        x if x == CzPluginParamsParamId::VelocityCurve as u32 => Some(&params.velocity_curve),
+        x if x == CzPluginParamsParamId::PitchBendRange as u32 => Some(&params.pitch_bend_range),
+        x if x == CzPluginParamsParamId::PortamentoRate as u32 => Some(&params.portamento_rate),
+        x if x == CzPluginParamsParamId::PortamentoTime as u32 => Some(&params.portamento_time),
+        x if x == CzPluginParamsParamId::LfoRate as u32 => Some(&params.lfo_rate),
+        x if x == CzPluginParamsParamId::LfoDepth as u32 => Some(&params.lfo_depth),
+        x if x == CzPluginParamsParamId::LfoOffset as u32 => Some(&params.lfo_offset),
+        x if x == CzPluginParamsParamId::Lfo2Rate as u32 => Some(&params.lfo2_rate),
+        x if x == CzPluginParamsParamId::Lfo2Depth as u32 => Some(&params.lfo2_depth),
+        x if x == CzPluginParamsParamId::Lfo2Offset as u32 => Some(&params.lfo2_offset),
+        x if x == CzPluginParamsParamId::RandomRate as u32 => Some(&params.random_rate),
+        x if x == CzPluginParamsParamId::ModEnvAttack as u32 => Some(&params.mod_env_attack),
+        x if x == CzPluginParamsParamId::ModEnvDecay as u32 => Some(&params.mod_env_decay),
+        x if x == CzPluginParamsParamId::ModEnvSustain as u32 => Some(&params.mod_env_sustain),
+        x if x == CzPluginParamsParamId::ModEnvRelease as u32 => Some(&params.mod_env_release),
+        x if x == CzPluginParamsParamId::Macro1 as u32 => Some(&params.macro1),
+        x if x == CzPluginParamsParamId::Macro2 as u32 => Some(&params.macro2),
+        x if x == CzPluginParamsParamId::Macro3 as u32 => Some(&params.macro3),
+        x if x == CzPluginParamsParamId::Macro4 as u32 => Some(&params.macro4),
         _ => None,
     }
 }
