@@ -1025,6 +1025,48 @@ fn snapshot_into_publishes_prebuilt_session_state() {
 }
 
 #[test]
+fn pending_snapshot_worker_preserves_queued_host_restore() {
+    use truce_core::export::PluginExport;
+    use truce_core::plugin::PluginRuntime;
+    use truce_core::state::DeserializedState;
+    use truce_core::wrapper::{apply_queued_state, queue_host_state, save_extra};
+
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let mut plugin = <Plugin as PluginExport>::create();
+        plugin.reset(&AudioConfig::new(48_000.0, 64));
+        let slot = plugin.snapshot_slot();
+        let mut restored = crate::session_state::deserialize_state(&save_extra(&slot)).unwrap();
+        restored
+            .preset_session
+            .active_preset_name_base
+            .push_str(" restored");
+        let expected = serde_json::to_vec(&restored).unwrap();
+        let pending = crossbeam_queue::ArrayQueue::new(1);
+
+        // The host can save immediately, even if playback is stopped and the
+        // audio thread hasn't consumed the restore yet.
+        queue_host_state(
+            &slot,
+            &pending,
+            DeserializedState {
+                params: vec![],
+                extra: Some(expected.clone()),
+                persist: vec![],
+            },
+        );
+
+        // Run the preceding block's worker in this window without relying on
+        // thread timing. Direct SnapshotPublisher writes can undo the restore.
+        PublishStateSnapshot.run(plugin.params());
+        assert!(save_extra(&slot) == expected, "stale save before restore");
+
+        apply_queued_state(&mut plugin, &pending);
+        assert!(save_extra(&slot) == expected, "stale save after restore");
+    });
+}
+
+#[test]
 fn truce_envelope_restores_latest_host_parameter_value() {
     use truce_core::export::PluginExport;
     use truce_core::plugin::PluginRuntime;
