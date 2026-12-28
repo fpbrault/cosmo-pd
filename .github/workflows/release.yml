@@ -442,7 +442,11 @@ jobs:
             echo "bun=$(bun --version)"
             rustc -Vv
             cargo -V
-            shasum -a 256 Cargo.lock bun.lock
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum Cargo.lock bun.lock
+            else
+              shasum -a 256 Cargo.lock bun.lock
+            fi
             if [[ "$RUNNER_OS" == macOS ]]; then
               xcodebuild -version
               xcrun --show-sdk-version
