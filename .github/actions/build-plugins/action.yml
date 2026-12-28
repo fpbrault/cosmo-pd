@@ -1,9 +1,5 @@
-name: "Build Plugins"
-description: "Build plugins for a target platform"
-inputs:
-  buildCmd:
-    description: "Plugin build command"
-    required: true
+name: Set up native plugin build
+description: Prepare dependencies and Truce for native builds and packaging
 runs:
   using: composite
   steps:
@@ -28,6 +24,7 @@ runs:
       with:
         shared-key: plugin-build-${{ runner.os }}
         cache-workspace-crates: "true"
+        cache-bin: "false"
         workspaces: |
           . -> target
 
@@ -39,23 +36,10 @@ runs:
       id: cargo-truce-cache
       uses: actions/cache@v6
       with:
-        path: ~/.cargo/bin/cargo-truce
-        key: cargo-truce-${{ runner.os }}-5b322792
+        path: ~/.cargo/bin/cargo-truce${{ runner.os == 'Windows' && '.exe' || '' }}
+        key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
 
     - name: Install cargo-truce
       if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
       run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
-      shell: pwsh
-
-    - name: Build plugins
-      run: ${{ inputs.buildCmd }}
-      shell: pwsh
-
-    - name: Validate release plugin bundle exists
-      if: runner.os != 'Linux'
-      run: |
-        if (!(Test-Path "target/bundles/Cosmo PD-101.vst3")) {
-          Write-Error "Expected release plugin bundle not found at target/bundles/Cosmo PD-101.vst3"
-          exit 1
-        }
       shell: pwsh
