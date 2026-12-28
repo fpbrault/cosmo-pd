@@ -31,9 +31,8 @@ impl Default for EditorPatches {
 
 impl EditorPatches {
     /// Editor only. Reclaim old buffers and coalesce edits between callbacks.
-    pub fn publish(&self, params: &SynthParams, reset: bool, publish_controls: impl FnOnce()) {
-        let mut cached = params.clone();
-        let mut processor = params.clone();
+    pub fn publish(&self, mut cached: SynthParams, reset: bool, publish_controls: impl FnOnce()) {
+        let mut processor = cached.clone();
         reserve(&mut cached);
         reserve(&mut processor);
         while self.retired.pop().is_some() {}
@@ -97,7 +96,7 @@ fn concurrent_publications_deliver_the_last_patch_and_reset() {
             let mut params = SynthParams::default();
             for i in 1..=1024 {
                 params.frequency = i as f32;
-                patches.publish(&params, i == 512, || {});
+                patches.publish(params.clone(), i == 512, || {});
             }
             done.store(true, Ordering::Release);
         });

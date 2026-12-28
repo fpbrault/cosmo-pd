@@ -31,12 +31,11 @@ pub struct IpcContext {
 
 impl IpcContext {
     fn publish_patch(&self, params: SynthParams, reset: bool) {
-        let rt = Arc::new(crate::plugin::build_rt_synth_params(&params));
+        let rt = crate::plugin::build_rt_synth_params(&params);
         let synth = &self.shared_state.synth;
-        self.shared_state.patches.publish(&rt, reset, || {
+        self.shared_state.patches.publish(rt, reset, || {
             sync_all_daw_params_from_synth(&self.params, &params);
             synth.synth_params.store(Arc::new(params));
-            synth.rt_synth_params.store(Arc::clone(&rt));
         });
         synth.synth_params_version.fetch_add(1, Ordering::Release);
     }
