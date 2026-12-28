@@ -47,7 +47,6 @@ const QUALITY_WINDOW_MS = 2_000;
 const QUALITY_COOLDOWN_MS = 5_000;
 const QUALITY_DOWNSHIFT_WINDOWS = 2;
 const QUALITY_UPSHIFT_WINDOWS = 4;
-let performanceMeasureId = 0;
 
 function percentile(values: number[], fraction: number): number {
 	if (values.length === 0) return 0;
@@ -81,26 +80,6 @@ export function getPerformanceDisplayProfile(
 	tier: PerformanceQualityTier,
 ): PerformanceDisplayProfile {
 	return PERFORMANCE_DISPLAY_PROFILES[tier];
-}
-
-export function performanceDiagnosticsEnabled(): boolean {
-	return new URLSearchParams(window.location.search).get("perf") === "1";
-}
-
-export function recordPerformanceMeasure(
-	name: string,
-	startTime: number,
-	endTime: number,
-): void {
-	if (!performanceDiagnosticsEnabled()) return;
-	const id = performanceMeasureId++;
-	const startMark = `${name}-start-${id}`;
-	const endMark = `${name}-end-${id}`;
-	performance.mark(startMark, { startTime });
-	performance.mark(endMark, { startTime: endTime });
-	performance.measure(name, startMark, endMark);
-	performance.clearMarks(startMark);
-	performance.clearMarks(endMark);
 }
 
 export type PerformanceQualityObservation = {
