@@ -14,7 +14,7 @@ This is a **Bun monorepo** containing:
 | `packages/cosmo-synth-engine` | Rust WebAssembly phase distortion synth engine |
 | `packages/cosmo-pd101` | Reusable library: synth-specific React components, hooks, preset utilities, and SysEx utilities consumed by the plugin webview |
 | `packages/cosmo-pd101-plugin` | VST3/CLAP/AUv2/AUv3 plugins with a thin React/Vite WebView shell |
-| `packages/cosmo-pd101-plugin-auv3` | Separate Xcode host and extension for iPhone and iPad |
+| `packages/cosmo-pd101-plugin-auv3` | Dedicated iPad standalone app and AUv3 extension (Swift and Rust FFI) |
 | `packages/cosmo-pd101-docs` | Manual for Cosmo PD-101 |
 
 ## Setup
@@ -52,7 +52,7 @@ bun run build            # Full build: plugin + desktop
 bun run build:plugin     # Build desktop plugins for the current architecture
 ```
 
-Run `bun run package:plugin:macos` to build the macOS installer for Gumroad. Choose **AU3 + Standalone** in the installer and keep `Cosmo PD-101.app` installed. It contains the Truce desktop AUv3 extension. The installer excludes the separate iPhone and iPad build.
+Run `bun run package:plugin:macos` to build the macOS installer for Gumroad. Choose **AU3 + Standalone** in the installer and keep `Cosmo PD-101.app` installed. It contains the Truce desktop AUv3 extension. The installer excludes the dedicated iPad build. Both implementations are maintained. See the [release matrix](docs/release-matrix.md) for deployment targets and host checks.
 
 ### Install
 
