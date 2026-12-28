@@ -28,6 +28,7 @@ runs:
       with:
         shared-key: plugin-build-${{ runner.os }}
         cache-workspace-crates: "true"
+        cache-bin: "false"
         workspaces: |
           . -> target
 
@@ -39,16 +40,24 @@ runs:
       id: cargo-truce-cache
       uses: actions/cache@v6
       with:
-        path: ~/.cargo/bin/cargo-truce
-        key: cargo-truce-${{ runner.os }}-5b322792
+        path: ~/.cargo/bin/cargo-truce${{ runner.os == 'Windows' && '.exe' || '' }}
+        key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
 
     - name: Install cargo-truce
       if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
       run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
       shell: bash
 
+    - name: Cache clap-validator
+      id: clap-validator-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cargo/bin/clap-validator${{ runner.os == 'Windows' && '.exe' || '' }}
+        key: clap-validator-${{ runner.os }}-${{ runner.arch }}-1ca4c22f
+
     - name: Install clap-validator
-      run: cargo install --locked --git https://github.com/free-audio/clap-validator clap-validator
+      if: steps.clap-validator-cache.outputs.cache-hit != 'true'
+      run: cargo install --locked --git https://github.com/free-audio/clap-validator --rev 1ca4c22f3214089d8c422a8df096d977adfe7ce7 clap-validator
       shell: bash
 
     - name: Install pluginval (macOS)

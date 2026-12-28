@@ -134,7 +134,8 @@ jobs:
           default_branch="${{ github.event.repository.default_branch }}"
           git checkout -B "${default_branch}" "${{ steps.target.outputs.release_sha }}"
           node scripts/bump-version.mjs "${{ steps.resolve.outputs.version }}"
-          cargo generate-lockfile
+          # Refresh workspace versions without resolving unrelated dependency upgrades.
+          cargo tree --workspace --depth 0
 
       - uses: ./.github/actions/build-engine
         if: steps.resolve.outputs.version_source == 'bumped'
@@ -286,6 +287,9 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
+          shared-key: plugin-build-${{ runner.os }}
+          cache-workspace-crates: "true"
+          cache-bin: "false"
           workspaces: |
             . -> target
 
@@ -293,8 +297,8 @@ jobs:
         id: cargo-truce-cache
         uses: actions/cache@v6
         with:
-          path: ~/.cargo/bin/cargo-truce
-          key: cargo-truce-${{ runner.os }}-5b322792
+          path: ~/.cargo/bin/cargo-truce${{ runner.os == 'Windows' && '.exe' || '' }}
+          key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
 
       - name: Install cargo-truce
         if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
