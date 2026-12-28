@@ -1,9 +1,5 @@
 name: Replay installer validation
 on:
-  pull_request:
-    paths:
-      - ".github/actions/validate-plugins/**"
-      - ".github/workflows/installer-replay.yml"
   workflow_dispatch:
     inputs:
       run_id:
@@ -15,7 +11,6 @@ permissions:
   contents: read
 jobs:
   replay:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:

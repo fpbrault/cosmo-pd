@@ -63,6 +63,8 @@ test("both publishers require every validation and verify hashes before publishi
 		jobs["upload-to-gumroad"].if,
 		"needs.release-metadata.outputs.is_prerelease == 'false'",
 	);
+	const replay = yaml(".github/workflows/installer-replay.yml");
+	assert.deepEqual(Object.keys(replay.on), ["workflow_dispatch"]);
 });
 
 test("a failed validator withholds its record and changed bytes fail verification", (t) => {
