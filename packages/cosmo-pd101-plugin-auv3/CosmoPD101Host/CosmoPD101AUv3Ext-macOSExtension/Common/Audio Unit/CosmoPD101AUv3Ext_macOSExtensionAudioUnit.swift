@@ -722,24 +722,18 @@ private struct RenderEvents {
 			let wordCount = min(Int(packet.wordCount), 64)
 			withUnsafePointer(to: packet.words) { wordsPointer in
 				let words = UnsafeRawPointer(wordsPointer).assumingMemoryBound(to: UInt32.self)
-				for wordIndex in 0..<wordCount {
-					handleUniversalMidiPacket(words[wordIndex], offset: offset, timeline: timeline)
+				UniversalMidiPacketDecoder.decodeWords(words, count: wordCount) { message in
+					handleMidi(
+						status: message.status,
+						data1: message.data1,
+						data2: message.data2,
+						offset: offset,
+						timeline: timeline
+					)
 				}
 			}
 			packetPointer = MIDIEventPacketNext(packetPointer)
 		}
-	}
-
-	private func handleUniversalMidiPacket(_ word: UInt32, offset: Int, timeline: OpaquePointer) {
-		let messageType = (word >> 28) & 0xF
-		guard messageType == 0x2 else {
-			return
-		}
-
-		let status = UInt8((word >> 16) & 0xFF)
-		let data1 = UInt8((word >> 8) & 0x7F)
-		let data2 = UInt8(word & 0x7F)
-		handleMidi(status: status, data1: data1, data2: data2, offset: offset, timeline: timeline)
 	}
 
 	private func handleMidi(status: UInt8, data1: UInt8, data2: UInt8, offset: Int, timeline: OpaquePointer) {
