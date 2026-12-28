@@ -12,6 +12,7 @@
 use dispatch2::run_on_main;
 #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -21,10 +22,16 @@ use std::{
     hash::{Hash, Hasher},
 };
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 use include_dir::{Dir, include_dir};
 use truce_core::PluginContext;
 use truce_core::editor::{Editor, RawWindowHandle};
-#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
+#[cfg(any(
+    target_os = "macos",
+    target_os = "ios",
+    windows,
+    all(target_os = "linux", feature = "linux-editor")
+))]
 use wry::WebViewBuilder;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use wry::WebViewBuilderExtDarwin;
@@ -48,12 +55,16 @@ pub const DEFAULT_HEIGHT: u32 = 864;
 pub const MIN_WIDTH: u32 = 320;
 pub const MIN_HEIGHT: u32 = 240;
 
+// On Linux only the separate editor process serves the embedded UI.
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 static EMBEDDED_WEBVIEW_DIST: Dir<'_> = include_dir!("$OUT_DIR/embedded-webview");
 
 // ─── Per-format URL scheme ───────────────────────────────────────────────────
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 static WEBVIEW_SCHEME_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 fn get_instance_scheme() -> String {
     let id = WEBVIEW_SCHEME_COUNTER.fetch_add(1, Ordering::SeqCst);
     let now = std::time::SystemTime::now()
@@ -94,12 +105,15 @@ unsafe impl Send for WebViewContainer {}
 #[cfg(not(target_os = "linux"))]
 unsafe impl Sync for WebViewContainer {}
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 #[derive(Clone, Debug)]
 enum WebAssetSource {
+    #[cfg(not(target_os = "linux"))]
     Filesystem(std::path::PathBuf),
     Embedded,
 }
 
+#[cfg(not(target_os = "linux"))]
 impl WebAssetSource {
     fn describe(&self) -> String {
         match self {
@@ -209,7 +223,12 @@ impl CzEditor {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
+    #[cfg(any(
+        target_os = "macos",
+        target_os = "ios",
+        windows,
+        all(test, target_os = "linux")
+    ))]
     fn has_live_webview(&self) -> bool {
         self.webview_state
             .lock()
@@ -408,6 +427,7 @@ impl CzEditor {
         );
     }
 
+    #[cfg(any(target_os = "macos", target_os = "ios", windows))]
     fn apply_scale_normalization(&self) {
         #[cfg(target_os = "macos")]
         if !is_main_thread() {
@@ -1600,7 +1620,12 @@ fn is_standalone_mode() -> bool {
 
 // ─── WebView builder ─────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
+#[cfg(any(
+    target_os = "macos",
+    target_os = "ios",
+    windows,
+    all(target_os = "linux", feature = "linux-editor")
+))]
 struct NativeViewWrapper(pub *mut std::ffi::c_void);
 
 #[cfg(windows)]
@@ -1631,7 +1656,7 @@ mod wire;
 #[cfg(all(target_os = "linux", feature = "linux-editor"))]
 pub use linux_child::run_linux_editor;
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "linux-editor"))]
 impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
     fn window_handle(
         &self,
@@ -1912,6 +1937,7 @@ unsafe fn build_webview_from_ns_view(
 
 // ─── Protocol file server ────────────────────────────────────────────────────
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 struct WebAssetResponse {
     mime: &'static str,
     bytes: Vec<u8>,
@@ -1955,6 +1981,7 @@ fn serve_scope_buffer(
         .unwrap()
 }
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 fn serve_file(
     asset_source: &WebAssetSource,
     request: wry::http::Request<Vec<u8>>,
@@ -1981,11 +2008,13 @@ fn serve_file(
         .unwrap()
 }
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 fn read_web_asset(asset_source: &WebAssetSource, request_path: &str) -> Option<WebAssetResponse> {
     let rel = request_path.trim_start_matches('/');
     let rel = if rel.is_empty() { "index.html" } else { rel };
 
     match asset_source {
+        #[cfg(not(target_os = "linux"))]
         WebAssetSource::Filesystem(root) => {
             let file_path = root.join(rel);
             std::fs::read(&file_path)
@@ -2006,10 +2035,12 @@ fn read_web_asset(asset_source: &WebAssetSource, request_path: &str) -> Option<W
     }
 }
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 fn mime_from_rel_path(path: &str) -> &'static str {
     mime_from_path(std::path::Path::new(path))
 }
 
+#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
 fn mime_from_path(path: &std::path::Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()) {
         Some("html") => "text/html; charset=utf-8",
@@ -2026,6 +2057,7 @@ fn mime_from_path(path: &std::path::Path) -> &'static str {
 
 // ─── Plugin resource directory ────────────────────────────────────────────────
 
+#[cfg(not(target_os = "linux"))]
 fn has_embedded_web_assets() -> bool {
     EMBEDDED_WEBVIEW_DIST.get_file("index.html").is_some()
 }
@@ -2064,6 +2096,7 @@ fn auv3_serves_embedded_editor_at_root() {
     );
 }
 
+#[cfg(not(target_os = "linux"))]
 fn plugin_asset_source() -> Option<WebAssetSource> {
     #[cfg(target_os = "macos")]
     if let Ok(exe) = std::env::current_exe()
@@ -2146,6 +2179,7 @@ fn plugin_asset_source() -> Option<WebAssetSource> {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 #[cfg(not(feature = "debug_gui"))]
 fn binary_path() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "windows")]

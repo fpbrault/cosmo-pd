@@ -3,7 +3,11 @@ name = "cosmo-pd101-bridge-types"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+repository.workspace = true
 description = "Shared IPC bridge types between cosmo-pd101-plugin Rust and cosmo-pd101 TypeScript"
+
+[lints]
+workspace = true
 
 [lib]
 crate-type = ["rlib"]
