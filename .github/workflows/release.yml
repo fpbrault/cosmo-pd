@@ -125,6 +125,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      - uses: dtolnay/rust-toolchain@1.101.0
+        if: steps.resolve.outputs.version_source == 'bumped'
+
       - name: Bump release version
         if: steps.resolve.outputs.version_source == 'bumped'
         shell: bash
@@ -133,9 +136,9 @@ jobs:
 
           default_branch="${{ github.event.repository.default_branch }}"
           git checkout -B "${default_branch}" "${{ steps.target.outputs.release_sha }}"
-          node scripts/bump-version.mjs "${{ steps.resolve.outputs.version }}"
-          # Refresh workspace versions without resolving unrelated dependency upgrades.
-          cargo tree --workspace --depth 0
+          cargo metadata --locked --format-version 1 > /dev/null
+          node scripts/release-lock.mjs "${{ steps.resolve.outputs.version }}"
+          cp Cargo.lock "$RUNNER_TEMP/bumped.lock"
 
       - uses: ./.github/actions/build-engine
         if: steps.resolve.outputs.version_source == 'bumped'
@@ -143,6 +146,8 @@ jobs:
       - name: Commit release version and engine packages
         if: steps.resolve.outputs.version_source == 'bumped'
         run: |
+          cmp Cargo.lock "$RUNNER_TEMP/bumped.lock"
+          git diff --exit-code HEAD -- bun.lock
           git add packages/cosmo-pd101/site/public/cosmo-synth-engine-wasm packages/cosmo-pd101-plugin/webview/public/cosmo-synth-engine-wasm
           git add packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj/project.pbxproj
           git add Cargo.toml Cargo.lock package.json packages/cosmo-pd101/package.json packages/cosmo-pd101-plugin/package.json packages/cosmo-pd101-plugin-auv3/package.json packages/cosmo-pd101-docs/package.json packages/cosmo-synth-engine/package.json
@@ -267,6 +272,9 @@ jobs:
         run: bun install --frozen-lockfile
         shell: bash
 
+      - uses: dtolnay/rust-toolchain@1.101.0
+      - run: cargo metadata --locked --format-version 1 > /dev/null
+
       - name: Restore editor build dependencies
         uses: Swatinem/rust-cache@v2
         with:
@@ -277,6 +285,8 @@ jobs:
       - name: Build release editor from the tagged sources
         working-directory: packages/cosmo-pd101-plugin
         run: bun run build:web
+
+      - run: git diff --exit-code HEAD -- Cargo.lock bun.lock
 
       - uses: actions/upload-artifact@v7
         with:
@@ -312,9 +322,9 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.101.0
 
       - name: Cache Bun install cache
         uses: actions/cache@v6
@@ -334,19 +344,30 @@ jobs:
           workspaces: |
             . -> target
 
+      - name: Read the locked Truce revision from the candidate
+        id: truce
+        shell: bash
+        run: |
+          cargo metadata --locked --format-version 1 > /dev/null
+          bun -e '
+            const {truce} = Bun.TOML.parse(await Bun.file("Cargo.toml").text()).workspace.dependencies;
+            if (truce.git !== "https://github.com/fpbrault/truce.git" || !/^[0-9a-f]{40}$/.test(truce.rev)) throw Error("Expected pinned Truce fork");
+            console.log("rev=" + truce.rev);
+          ' >> "$GITHUB_OUTPUT"
+
       - name: Cache cargo-truce
         id: cargo-truce-cache
         uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-truce${{ runner.os == 'Windows' && '.exe' || '' }}
-          key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
+          key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-1.101.0-${{ steps.truce.outputs.rev }}
 
       - name: Install cargo-truce
         if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
-        run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
+        run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev ${{ steps.truce.outputs.rev }} cargo-truce
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - uses: actions/download-artifact@v8
         with:
@@ -361,7 +382,7 @@ jobs:
 
       - name: Install Inno Setup (Windows)
         if: matrix.platform == 'windows'
-        run: choco install innosetup --no-progress
+        run: choco upgrade innosetup --version=6.7.1 --allow-downgrade --no-progress -y
         shell: pwsh
 
       - name: Import certs
@@ -409,6 +430,30 @@ jobs:
       - name: Package plugins (truce)
         run: bun scripts/build-native-plugin.mjs package
 
+      - name: Reject lockfile changes and record the packaging environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- Cargo.lock bun.lock
+          {
+            git rev-parse HEAD
+            echo "workflow=${{ github.workflow_sha }}"
+            echo "truce=${{ steps.truce.outputs.rev }}"
+            echo "bun=$(bun --version)"
+            rustc -Vv
+            cargo -V
+            shasum -a 256 Cargo.lock bun.lock
+            if [[ "$RUNNER_OS" == macOS ]]; then
+              xcodebuild -version
+              xcrun --show-sdk-version
+            elif [[ "$RUNNER_OS" == Windows ]]; then
+              choco list --exact innosetup
+              sha256sum target/package/windows/plugin/*/MicrosoftEdgeWebview2Setup.exe
+            else
+              dpkg-query -W libgtk-3-dev libwebkit2gtk-4.1-dev
+            fi
+          } > "toolchain-${{ matrix.platform }}.txt"
+
       - name: Verify desktop AUv3 in the macOS installer
         if: matrix.platform == 'macos'
         run: bash scripts/check-macos-package.sh
@@ -441,6 +486,12 @@ jobs:
             target/dist/*.pkg
             target/dist/*.exe
             target/dist/*.tar.gz
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: toolchain-${{ matrix.platform }}
+          path: toolchain-*.txt
           if-no-files-found: error
 
   validate-plugins:
@@ -663,6 +714,12 @@ jobs:
           path: plugin-assets
           merge-multiple: true
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: toolchain-*
+          path: plugin-assets
+          merge-multiple: true
+
       - name: Record source revision and installer checksums
         working-directory: plugin-assets
         env:
@@ -675,5 +732,7 @@ jobs:
           tag_name: ${{ needs.release-metadata.outputs.tag }}
           name: ${{ needs.release-metadata.outputs.tag }}
           prerelease: ${{ needs.release-metadata.outputs.is_prerelease == 'true' }}
-          files: plugin-assets/SHA256SUMS-${{ needs.release-metadata.outputs.release_sha }}
+          files: |
+            plugin-assets/toolchain-*.txt
+            plugin-assets/SHA256SUMS-${{ needs.release-metadata.outputs.release_sha }}
           generate_release_notes: true
