@@ -182,6 +182,10 @@ jobs:
           app="$RUNNER_TEMP/CosmoDerivedData/Build/Products/Release-iphonesimulator/CosmoPD101AUv3Ext-macOS.app"
           bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1])' "$app"
           extension="$app/PlugIns/CosmoPD101AUv3Ext-macOSExtension.appex"
+          test -s "$app/PrivacyInfo.xcprivacy"
+          test -s "$extension/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          plutil -lint "$extension/PrivacyInfo.xcprivacy"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.purraudio.cosmo-pd101.ios
           test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = dev.purraudio.cosmo-pd101.ios.auv3
           plutil -extract MinimumOSVersion raw "$extension/Info.plist"

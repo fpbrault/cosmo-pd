@@ -176,6 +176,11 @@ export function verifySignedAppBundle(appPath, options = {}) {
 		["app", appPath],
 		["extension", extensionPath],
 	]) {
+		if (!hasNonEmptyFile(join(bundlePath, "PrivacyInfo.xcprivacy"))) {
+			throw new Error(
+				`Missing or empty PrivacyInfo.xcprivacy in ${label} bundle`,
+			);
+		}
 		if (!hasNonEmptyFile(join(bundlePath, "embedded.mobileprovision"))) {
 			throw new Error(`Missing embedded.mobileprovision in ${label} bundle`);
 		}
