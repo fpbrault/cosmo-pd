@@ -5,6 +5,7 @@ set -euo pipefail
 shopt -s nullglob
 name='Cosmo PD-101'
 installer="$RUNNER_TEMP/cosmo-installer"
+au_failed=0
 case "$RUNNER_OS" in
   macOS)
     files=("$installer"/*.pkg)
@@ -44,8 +45,12 @@ fatalError("Standalone app did not present a window")
 SWIFT
     pluginkit -a "$extension"
     for subtype in Copd Cpd3; do
-      auval -v aumu "$subtype" PurA | tee "$RUNNER_TEMP/$subtype.log"
-      grep -q 'AU VALIDATION SUCCEEDED' "$RUNNER_TEMP/$subtype.log"
+      # Keep testing independent formats after a failure, without retrying it.
+      if ! auval -v aumu "$subtype" PurA | tee "$RUNNER_TEMP/$subtype.log" ||
+         ! grep -q 'AU VALIDATION SUCCEEDED' "$RUNNER_TEMP/$subtype.log"; then
+        echo "::error::auval failed for $subtype"
+        au_failed=1
+      fi
     done
     ;;
   Linux)
@@ -83,3 +88,4 @@ for product in "${products[@]}"; do
   fi
   [[ ! -e "$product" ]]
 done
+exit "$au_failed"
