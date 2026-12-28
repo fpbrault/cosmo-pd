@@ -7,7 +7,7 @@ use cosmo_synth_engine::params::{
 use cosmo_synth_engine::processor::{CosmoInputEvent, CosmoProcessor, CosmoTransportState};
 use truce::prelude::*;
 use truce_core::events::TransportInfo;
-use truce_core::midi::{norm_7bit, norm_pitch_bend};
+use truce_core::midi::{downconvert_to_midi1, norm_7bit, norm_pitch_bend};
 
 use crate::params::{
     CzPluginParamsParamId, DAW_PARAM_IDS, daw_param_key_by_id, read_current_daw_param_by_id,
@@ -306,7 +306,7 @@ impl CzPluginDspState {
             .push((channel, cc, value));
     }
 
-    pub(crate) fn handle_host_event_side_effects(
+    fn handle_host_event_side_effects(
         &mut self,
         params: &crate::params::CzPluginParams,
         body: &EventBody,
@@ -315,12 +315,6 @@ impl CzPluginDspState {
             EventBody::ControlChange {
                 channel, cc, value, ..
             } => self.handle_cc_side_effects(params, *channel, *cc, *value),
-            EventBody::ControlChange2 {
-                channel, cc, value, ..
-            } => {
-                let raw_value = (*value / 128) as u8;
-                self.handle_cc_side_effects(params, *channel, *cc, raw_value);
-            }
             EventBody::ParamChange { id, value } => {
                 if let Some(i) = DAW_PARAM_IDS.iter().position(|key| key == id) {
                     self.automate(i, *value as f32);
@@ -336,7 +330,7 @@ impl CzPluginDspState {
         }
     }
 
-    pub(crate) fn host_event_to_engine_event(body: &EventBody) -> Option<CosmoInputEvent> {
+    fn host_event_to_engine_event(body: &EventBody) -> Option<CosmoInputEvent> {
         match body {
             EventBody::NoteOff { note, .. } | EventBody::NoteOff2 { note, .. } => {
                 Some(CosmoInputEvent::NoteOff { note: *note })
@@ -362,13 +356,6 @@ impl CzPluginDspState {
                 channel: *channel,
                 cc: *cc,
                 value: *value,
-            }),
-            EventBody::ControlChange2 {
-                channel, cc, value, ..
-            } => Some(CosmoInputEvent::ControlChange {
-                channel: *channel,
-                cc: *cc,
-                value: (*value / 128) as u8,
             }),
             EventBody::PitchBend { value, .. } => Some(CosmoInputEvent::PitchBend {
                 value: norm_pitch_bend(*value),
@@ -463,12 +450,23 @@ impl CzPluginDspState {
         params: &crate::params::CzPluginParams,
         body: &EventBody,
     ) {
+        // Only CCs use a 7-bit path. Keep full resolution for MIDI 2 notes,
+        // pressure and pitch bend. Reject invalid CCs before MIDI Learn.
+        let converted;
+        let body = if matches!(body, EventBody::ControlChange2 { .. }) {
+            let Some(cc) = downconvert_to_midi1(body) else {
+                return;
+            };
+            converted = cc;
+            &converted
+        } else {
+            body
+        };
         if matches!(
             body,
             EventBody::ProgramChange { .. }
                 | EventBody::ProgramChange2 { .. }
                 | EventBody::ControlChange { .. }
-                | EventBody::ControlChange2 { .. }
         ) {
             self.flush_automation_ui();
         }

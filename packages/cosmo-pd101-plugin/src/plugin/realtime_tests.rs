@@ -25,7 +25,6 @@ fn host_events(events: impl IntoIterator<Item = (u32, EventBody)>) -> EventList 
     list
 }
 
-#[cfg(debug_assertions)]
 fn note_on() -> EventBody {
     EventBody::NoteOn {
         group: 0,
@@ -199,6 +198,67 @@ fn program_change_does_not_allocate() {
             plugin.shared_state.synth.synth_params.load().volume,
             crate::ffi::factory_preset_params(0).unwrap().volume
         );
+    });
+}
+
+#[test]
+fn midi2_cc_reaches_the_engine_learned_target_and_editor_with_the_same_value() {
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let params = Arc::new(CzPluginParams::new());
+        let mut plugin = CzPlugin::new(params.clone());
+        plugin.reset(48_000.0, 64);
+        plugin
+            .shared_state
+            .midi_learn
+            .replace_bindings_for_test(vec![MidiLearnBinding {
+                param_key: "macro1".into(),
+                channel: 2,
+                cc: 1,
+            }]);
+        let cc2 = |cc, value| EventBody::ControlChange2 {
+            group: 0,
+            channel: 2,
+            cc,
+            value,
+        };
+        for (value, expected) in [
+            (0, 0),
+            (0x7fff_ffff, 63),
+            (0x8000_0000, 64),
+            (u32::MAX, 127),
+        ] {
+            let events = host_events([(16, cc2(1, value))]);
+            #[cfg(debug_assertions)]
+            assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
+            #[cfg(not(debug_assertions))]
+            process_test_block(&mut plugin, &events);
+            assert_eq!(
+                plugin.shared_state.ui.midi_cc_queue.pop(),
+                Some((2, 1, expected))
+            );
+            let normalized = f32::from(expected) / 127.0;
+            assert_eq!(
+                plugin.audio.processor.as_ref().unwrap().mod_wheel,
+                normalized
+            );
+            assert_eq!(params.macro1.value(), normalized);
+            assert_eq!(
+                plugin.shared_state.synth.synth_params.load().macro1,
+                normalized
+            );
+        }
+
+        // An invalid CC number cannot alias a real controller or bind a target.
+        plugin.shared_state.midi_learn.set_learn_mode(true);
+        plugin
+            .shared_state
+            .midi_learn
+            .set_pending_param_key(Some("macro2".into()));
+        plugin.handle_host_event(&cc2(129, 0));
+        assert!(plugin.shared_state.ui.midi_cc_queue.is_empty());
+        assert!(!plugin.shared_state.midi_learn.has_capture());
+        assert_eq!(plugin.audio.processor.as_ref().unwrap().mod_wheel, 1.0);
     });
 }
 
