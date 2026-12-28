@@ -6,7 +6,7 @@ runs:
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version-file: .bun-version
-    - uses: dtolnay/rust-toolchain@stable
+    - uses: dtolnay/rust-toolchain@1.101.0
       with:
         targets: wasm32-unknown-unknown
     - name: Cache Cargo checks and wasm-pack dependencies
@@ -25,5 +25,6 @@ runs:
         mv wasm-pack-v0.13.1-x86_64-unknown-linux-musl/wasm-pack ~/.cargo/bin/
     - shell: bash
       run: |
+        cargo metadata --locked --format-version 1 > /dev/null
         bun install --frozen-lockfile
         bun run build:engine
