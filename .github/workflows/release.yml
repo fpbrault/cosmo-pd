@@ -196,16 +196,12 @@ jobs:
           git diff --quiet "$head" "$sha" || { echo "Merged tree differs from release"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Tag verified release commit
+      - name: Record verified release commit
         id: publish
         env:
-          tag: ${{ steps.resolve.outputs.tag }}
           release_sha: ${{ steps.merge.outputs.sha || steps.target.outputs.release_sha }}
         run: |
           set -euo pipefail
-          git tag "${tag}" "${release_sha}"
-          git push origin "refs/tags/${tag}"
-
           echo "release_sha=${release_sha}" >> "$GITHUB_OUTPUT"
 
   release-metadata:
@@ -743,6 +739,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.release-metadata.outputs.tag }}
+          target_commitish: ${{ needs.release-metadata.outputs.release_sha }}
           name: ${{ needs.release-metadata.outputs.tag }}
           prerelease: ${{ needs.release-metadata.outputs.is_prerelease == 'true' }}
           files: |
