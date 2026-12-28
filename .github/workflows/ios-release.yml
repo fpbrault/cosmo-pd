@@ -1,0 +1,284 @@
+name: iOS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref (commit SHA, tag, or branch) to archive and export"
+        required: true
+        default: "main"
+        type: string
+      upload_to_testflight:
+        description: "Upload the verified .ipa to TestFlight after all checks pass"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-${{ inputs.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  archive-and-verify:
+    name: Build, sign and verify iOS candidate
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout selected revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Verify signing prerequisites
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: node scripts/verify-ios-ipa.mjs --check-signing-env
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - uses: dtolnay/rust-toolchain@1.101.0
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Verify locked metadata and resolve candidate identity
+        id: meta
+        run: |
+          set -euo pipefail
+          cargo metadata --locked --format-version 1 > /dev/null
+          commit_sha="$(git rev-parse HEAD)"
+          short_sha="${commit_sha:0:12}"
+          xcode_build="$(xcodebuild -version | awk '/Build version/ {print $3}')"
+          eval "$(bun -e '
+            import { readFileSync } from "node:fs";
+            import { appleVersion, projectPath } from "./scripts/apple-version.mjs";
+            const { marketing, build } = appleVersion(readFileSync(projectPath, "utf8"));
+            const pkgVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+            if (marketing !== pkgVersion.split("-")[0]) {
+              throw new Error(`Xcode marketing version (${marketing}) disagrees with package.json (${pkgVersion})`);
+            }
+            console.log(`marketing=${marketing}`);
+            console.log(`build=${build}`);
+            console.log(`pkg_version=${pkgVersion}`);
+          ')"
+          {
+            echo "commit_sha=$commit_sha"
+            echo "short_sha=$short_sha"
+            echo "marketing=$marketing"
+            echo "build=$build"
+            echo "pkg_version=$pkg_version"
+            echo "xcode_build=$xcode_build"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust and Xcode module artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-release-${{ steps.meta.outputs.xcode_build }}
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: |
+            packages/cosmo-pd101-plugin-auv3/Build/ClangModuleCache
+            ${{ runner.temp }}/CosmoDerivedData/ModuleCache.noindex
+            ${{ runner.temp }}/CosmoDerivedData/SDKExplicitPrecompiledModules
+
+      - name: Install locked JS dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run AUv3 bridge and Swift support tests
+        run: bun --filter @cosmo/cosmo-pd101-plugin-auv3 test
+
+      - name: Run unsigned iOS simulator check
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj \
+            -scheme CosmoPD101Host \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/CosmoDerivedData" \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+          app="$RUNNER_TEMP/CosmoDerivedData/Build/Products/Release-iphonesimulator/CosmoPD101AUv3Ext-macOS.app"
+          bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1])' "$app"
+          extension="$app/PlugIns/CosmoPD101AUv3Ext-macOSExtension.appex"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.purraudio.cosmo-pd101.ios
+          test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = dev.purraudio.cosmo-pd101.ios.auv3
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$extension/Info.plist")" = com.apple.AudioUnit-UI
+          test -s "$extension/index.html"
+          for asset in index.js index.css; do
+            test -s "$extension/assets/$asset" || test -s "$extension/$asset"
+          done
+
+      - name: Stage App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          chmod 700 "$HOME/.appstoreconnect/private_keys"
+          key_path="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+
+      - name: Archive signed iOS device app
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          key_path="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          archive_path="$RUNNER_TEMP/CosmoPD101-${{ steps.meta.outputs.marketing }}-b${{ steps.meta.outputs.build }}-${{ steps.meta.outputs.short_sha }}.xcarchive"
+          xcodebuild archive \
+            -project packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj \
+            -scheme CosmoPD101Host \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$archive_path" \
+            -derivedDataPath "$RUNNER_TEMP/CosmoDerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic
+
+      - name: Export signed IPA
+        id: export
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          key_path="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          archive_path="$RUNNER_TEMP/CosmoPD101-${{ steps.meta.outputs.marketing }}-b${{ steps.meta.outputs.build }}-${{ steps.meta.outputs.short_sha }}.xcarchive"
+          export_dir="$RUNNER_TEMP/ios-export"
+          export_plist="$RUNNER_TEMP/ExportOptions.plist"
+          rm -rf "$export_dir"
+          mkdir -p "$export_dir"
+          cat > "$export_plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$archive_path" \
+            -exportPath "$export_dir" \
+            -exportOptionsPlist "$export_plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+          shopt -s nullglob
+          ipas=("$export_dir"/*.ipa)
+          if [ "${#ipas[@]}" -ne 1 ]; then
+            echo "Expected exactly one exported .ipa, found ${#ipas[@]}" >&2
+            exit 1
+          fi
+          out_dir="$RUNNER_TEMP/ios-release-candidate"
+          mkdir -p "$out_dir"
+          ipa_name="Cosmo-PD-101-iOS-${{ steps.meta.outputs.marketing }}-build${{ steps.meta.outputs.build }}-${{ steps.meta.outputs.short_sha }}.ipa"
+          cp "${ipas[0]}" "$out_dir/$ipa_name"
+          echo "ipa_path=$out_dir/$ipa_name" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=$ipa_name" >> "$GITHUB_OUTPUT"
+          echo "out_dir=$out_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Verify exported IPA, lockfiles and record toolchain manifest
+        id: verify
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- Cargo.lock bun.lock
+          out_dir="${{ steps.export.outputs.out_dir }}"
+          ipa_path="${{ steps.export.outputs.ipa_path }}"
+          ipa_name="${{ steps.export.outputs.ipa_name }}"
+
+          node scripts/verify-ios-ipa.mjs --ipa "$ipa_path" --team-id "$TEAM_ID" > "$out_dir/verification.json"
+
+          (cd "$out_dir" && shasum -a 256 "$ipa_name" > SHA256SUMS.txt)
+
+          {
+            echo "commit=${{ steps.meta.outputs.commit_sha }}"
+            echo "ref=${{ inputs.ref }}"
+            echo "workflow_sha=${{ github.workflow_sha }}"
+            echo "workspace_version=${{ steps.meta.outputs.pkg_version }}"
+            echo "marketing_version=${{ steps.meta.outputs.marketing }}"
+            echo "build_number=${{ steps.meta.outputs.build }}"
+            echo "iphoneos_sdk=$(xcrun --sdk iphoneos --show-sdk-version)"
+            echo "iphonesimulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+            xcodebuild -version
+            echo "bun=$(bun --version)"
+            rustc -Vv
+            cargo -V
+            shasum -a 256 Cargo.lock bun.lock
+            echo "--- verification.json ---"
+            cat "$out_dir/verification.json"
+            echo "--- SHA256SUMS.txt ---"
+            cat "$out_dir/SHA256SUMS.txt"
+          } > "$out_dir/ios-release-manifest.txt"
+
+          {
+            echo "## iOS Release Candidate"
+            echo ""
+            echo "- **Commit:** \`${{ steps.meta.outputs.commit_sha }}\`"
+            echo "- **Marketing version:** \`${{ steps.meta.outputs.marketing }}\` (build \`${{ steps.meta.outputs.build }}\`)"
+            echo "- **Artifact:** \`${ipa_name}\`"
+            echo "- **SHA-256:** \`$(awk '{print $1}' "$out_dir/SHA256SUMS.txt")\`"
+            echo "- **Xcode:** $(xcodebuild -version | tr '\n' ' ')"
+            echo "- **iOS SDK:** \`$(xcrun --sdk iphoneos --show-sdk-version)\`"
+            echo "- **TestFlight upload requested:** \`${{ inputs.upload_to_testflight }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified iOS candidate artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-candidate-${{ steps.meta.outputs.marketing }}-b${{ steps.meta.outputs.build }}-${{ steps.meta.outputs.short_sha }}
+          path: ${{ steps.export.outputs.out_dir }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload verified IPA to TestFlight
+        if: ${{ inputs.upload_to_testflight }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcrun altool --upload-app \
+            --type ios \
+            --file "${{ steps.export.outputs.ipa_path }}" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up temporary API key
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect/private_keys"
