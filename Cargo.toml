@@ -16,14 +16,14 @@ repository = "https://github.com/fpbrault/cosmo-pd"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-truce = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6", default-features = false }
-truce-core = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-params = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-clap = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-vst3 = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-au = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-standalone = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
-truce-test = { git = "https://github.com/fpbrault/truce.git", rev = "5b3227926f6ab1587048214bef04f447522fa5f6" }
+truce = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c", default-features = false }
+truce-core = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-params = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-clap = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-vst3 = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-au = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-standalone = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
+truce-test = { git = "https://github.com/fpbrault/truce.git", rev = "ba37092bf5f12c0585c3db37ed232b4ca4f7536c" }
 wry = "0.58.0"
 raw-window-handle = "0.6"
 
