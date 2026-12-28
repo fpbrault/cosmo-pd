@@ -139,4 +139,19 @@ describe("checkForPluginUpdate", () => {
 		});
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
+
+	it("skips GitHub release checks on iOS hosts", async () => {
+		window.__czHostPlatform = "ios";
+		try {
+			mockLatestRelease({
+				tag_name: "v9.9.9",
+				html_url: "https://example.com/releases/v9.9.9",
+			});
+
+			await expect(checkForPluginUpdate()).resolves.toBeNull();
+			expect(fetchMock).not.toHaveBeenCalled();
+		} finally {
+			delete window.__czHostPlatform;
+		}
+	});
 });

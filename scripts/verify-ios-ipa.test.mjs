@@ -39,6 +39,8 @@ function createFakeAppBundle(rootDir, { flattenedAssets = false } = {}) {
 		"CosmoPD101AUv3Ext-macOSExtension.appex",
 	);
 	mkdirSync(extDir, { recursive: true });
+	writeFileSync(join(appDir, "PrivacyInfo.xcprivacy"), "<plist/>");
+	writeFileSync(join(extDir, "PrivacyInfo.xcprivacy"), "<plist/>");
 	writeFileSync(join(appDir, "embedded.mobileprovision"), "profile");
 	writeFileSync(join(extDir, "embedded.mobileprovision"), "profile");
 	writeFileSync(join(extDir, "index.html"), "<html></html>");
@@ -155,6 +157,13 @@ test("verifySignedAppBundle rejects missing editor assets, wrong entitlements, a
 			),
 		/inter-app-audio/,
 	);
+
+	rmSync(join(extDir, "PrivacyInfo.xcprivacy"));
+	assert.throws(
+		() => verifySignedAppBundle(appDir, stubOptions()),
+		/Missing or empty PrivacyInfo\.xcprivacy in extension bundle/,
+	);
+	writeFileSync(join(extDir, "PrivacyInfo.xcprivacy"), "<plist/>");
 
 	rmSync(join(extDir, "assets", "index.css"));
 	assert.throws(

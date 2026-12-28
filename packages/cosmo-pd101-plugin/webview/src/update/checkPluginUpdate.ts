@@ -15,6 +15,7 @@ interface GitHubLatestReleaseResponse {
 declare global {
 	interface Window {
 		__CZ_TEST_LATEST_RELEASE__?: GitHubLatestReleaseResponse | null;
+		__czHostPlatform?: "macos" | "ios";
 	}
 }
 
@@ -84,6 +85,10 @@ async function getLatestRelease(): Promise<GitHubLatestReleaseResponse | null> {
 export async function checkForPluginUpdate(
 	options: CheckOptions = {},
 ): Promise<PluginUpdateInfo | null> {
+	if (typeof window !== "undefined" && window.__czHostPlatform === "ios") {
+		return null;
+	}
+
 	const manual = options.manual === true;
 	const forceUpdateNotifier =
 		import.meta.env.VITE_FORCE_UPDATE_NOTIFIER === "1";
