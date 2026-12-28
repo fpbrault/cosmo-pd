@@ -40,7 +40,7 @@ A same-version reinstall tests the overwrite path. Before promoting a candidate,
 
 ## iOS release candidate
 
-The **iOS Release** workflow (`.github/workflows/ios-release.yml`) runs independently of desktop releases, GitHub Releases and Gumroad publishing. Dispatch it manually with a target `ref` (commit SHA, tag or branch) and optional `upload_to_testflight` flag (off by default).
+The **iOS Release** workflow (`.github/workflows/ios-release.yml`) runs independently of desktop releases, GitHub Releases and Gumroad publishing. Dispatch it manually with a target `ref` (must resolve to a commit contained in `origin/main`) and optional `upload_to_testflight` flag (off by default).
 
 ### Prerequisites
 
