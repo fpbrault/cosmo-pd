@@ -3,6 +3,7 @@ name = "cosmo-pd101-presets"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Factory preset code generation tool for cosmo-pd101"
 
 [lints]

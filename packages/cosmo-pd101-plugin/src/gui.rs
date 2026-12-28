@@ -223,7 +223,12 @@ impl CzEditor {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
+    #[cfg(any(
+        target_os = "macos",
+        target_os = "ios",
+        windows,
+        all(test, target_os = "linux")
+    ))]
     fn has_live_webview(&self) -> bool {
         self.webview_state
             .lock()
@@ -422,6 +427,7 @@ impl CzEditor {
         );
     }
 
+    #[cfg(any(target_os = "macos", target_os = "ios", windows))]
     fn apply_scale_normalization(&self) {
         #[cfg(target_os = "macos")]
         if !is_main_thread() {

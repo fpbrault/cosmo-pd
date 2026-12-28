@@ -3,6 +3,7 @@ name = "cosmo-pd101-plugin"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+repository.workspace = true
 description = "Cosmo PD-101 synthesizer CLAP/VST3/AU plugin"
 
 [lints]
