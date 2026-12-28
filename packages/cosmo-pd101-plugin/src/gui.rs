@@ -46,7 +46,9 @@ use crate::runtime_state::MidiCcQueue;
 use crate::runtime_state::drain_and_coalesce_ui_param_changes;
 use crate::runtime_state::{PluginSharedState, ScopeBuffer};
 use crate::{append_log, append_log_debug, append_log_error, append_log_warn};
-use cosmo_pd101_bridge_types::{PluginIpcEnvelope, UiParamChange};
+use cosmo_pd101_bridge_types::PluginIpcEnvelope;
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+use cosmo_pd101_bridge_types::UiParamChange;
 
 // ─── Size constants ──────────────────────────────────────────────────────────
 

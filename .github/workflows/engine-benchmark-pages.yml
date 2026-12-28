@@ -20,6 +20,13 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Restore engine and binding dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: engine-tools
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Run cargo bench on main
         run: cargo bench -p cosmo-synth-engine --bench render-bench -- --output-format bencher | tee output.txt
         shell: bash

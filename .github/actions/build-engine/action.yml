@@ -9,6 +9,15 @@ runs:
     - uses: dtolnay/rust-toolchain@stable
       with:
         targets: wasm32-unknown-unknown
+    - name: Cache Cargo checks and wasm-pack dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: engine-wasm
+        cache-bin: "false"
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+        workspaces: |
+          . -> target
+          . -> packages/cosmo-synth-engine/target
     - name: Install wasm-pack
       shell: bash
       run: |

@@ -47,6 +47,13 @@ jobs:
         with:
           bun-version-file: .bun-version
 
+      - name: Restore engine and binding dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: engine-tools
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
         shell: bash
