@@ -83,6 +83,20 @@ The extension target should:
 - Add `Artifacts/` to header search paths for `cosmo_pd101_ffi.h` if a C bridge is preferred.
 - Copy `CosmoPD101Host/CosmoPD101AUv3Ext-macOSExtension/UI` into the extension bundle resources.
 
+## Host automation
+
+Desktop and AUv3 share Truce parameter names, ranges and engine defaults.
+The published AU addresses and desktop IDs are paired by engine key in
+`cosmo-pd101-plugin/src/ffi/parameter_contract.rs`. Keep existing pairs stable
+when adding controls. Apple units and ramp flags follow the AU adapter.
+
+After editing the Truce definitions, regenerate the checked-in Swift and Rust
+tables from the repository root with
+`COSMO_UPDATE_AUTOMATION=1 cargo test -p cosmo-pd101-plugin --lib auv3_parameter_metadata`.
+Normal plugin tests check the tables without updating them. On macOS, run
+`bash packages/cosmo-pd101-plugin-auv3/tests/NativeRender/run.sh` to exercise
+the real parameter tree and render events.
+
 ## Release versions
 
 Run release commands from the repository root. A workspace bump updates the
