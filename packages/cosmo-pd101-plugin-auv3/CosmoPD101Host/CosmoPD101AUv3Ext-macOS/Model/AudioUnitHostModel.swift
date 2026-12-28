@@ -12,7 +12,7 @@ import AVFAudio
 import Combine
 
 private enum StandaloneHostSettings {
-    static let groupId = "group.ca.purraudio.CosmoPD101Host"
+    static let groupId = "group.dev.purraudio.cosmo-pd101"
     static let keepRunningInBackgroundKey = "com.cosmo.pd101.standalone.keepRunningInBackground"
     static let defaultKeepRunningInBackground = false
 
