@@ -22,4 +22,8 @@ test("release packaging uses the reviewed runtime revision for both CLI and cach
 	assert.match(workflow, /--rev \$\{\{ steps.truce.outputs.rev \}\}/);
 	assert.match(workflow, /cargo metadata --locked --format-version/);
 	assert.match(workflow, /git diff --exit-code HEAD -- Cargo.lock bun.lock/);
+	assert.match(
+		workflow,
+		/command -v sha256sum[\s\S]+sha256sum Cargo\.lock bun\.lock/,
+	);
 });
