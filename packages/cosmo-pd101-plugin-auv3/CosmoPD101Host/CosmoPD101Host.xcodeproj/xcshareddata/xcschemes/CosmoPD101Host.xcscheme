@@ -11,7 +11,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Check Rust framework before Xcode selects its slice"
-               scriptText = "set -eu&#10;cd &quot;$SRCROOT/../../..&quot;&#10;export PATH=&quot;$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:$PATH&quot;&#10;if [ -z &quot;${CC:-}&quot; ]; then unset CC; fi&#10;SDKROOT=$(xcrun --sdk &quot;$SDKROOT&quot; --show-sdk-path)&#10;export SDKROOT&#10;bun run ./scripts/xcode-build-auv3-ios-xcframework-if-needed.mjs&#10;">
+               scriptText = "set -eu&#10;cd &quot;$SRCROOT/../../..&quot;&#10;export PATH=&quot;$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:$PATH&quot;&#10;if [ -z &quot;${CC:-}&quot; ]; then unset CC; fi&#10;unset SWIFT_DEBUG_INFORMATION_FORMAT SWIFT_DEBUG_INFORMATION_VERSION&#10;SDKROOT=$(xcrun --sdk &quot;$SDKROOT&quot; --show-sdk-path)&#10;export SDKROOT&#10;bun run ./scripts/xcode-build-auv3-ios-xcframework-if-needed.mjs&#10;">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier = "primary"

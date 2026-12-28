@@ -46,6 +46,7 @@ jobs:
           cache-directories: |
             packages/cosmo-pd101-plugin-auv3/Build/ClangModuleCache
             ${{ runner.temp }}/CosmoDerivedData/ModuleCache.noindex
+            ${{ runner.temp }}/CosmoDerivedData/SDKExplicitPrecompiledModules
       - run: bun install --frozen-lockfile
       - name: Run AUv3 bridge and Swift support tests
         run: bun --filter @cosmo/cosmo-pd101-plugin-auv3 test
