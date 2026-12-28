@@ -1,5 +1,5 @@
 name: "Validate Plugins"
-description: "Build, install, and validate audio plugins using clap-validator, pluginval, and auval"
+description: "Validate the packaged Windows plugins or build and validate locally on macOS"
 inputs:
   pluginCrate:
     description: "Cargo crate name of the plugin to validate"
@@ -8,6 +8,7 @@ runs:
   using: composite
   steps:
     - name: Setup Bun
+      if: runner.os == 'macOS'
       uses: oven-sh/setup-bun@v2
       with:
         bun-version-file: .bun-version
@@ -16,6 +17,7 @@ runs:
       uses: dtolnay/rust-toolchain@stable
 
     - name: Cache Bun install cache
+      if: runner.os == 'macOS'
       uses: actions/cache@v6
       with:
         path: ~/.bun/install/cache
@@ -24,14 +26,17 @@ runs:
           bun-cache-${{ runner.os }}-
 
     - name: Cache Rust build artifacts
+      if: runner.os == 'macOS'
       uses: Swatinem/rust-cache@v2
       with:
         shared-key: plugin-build-${{ runner.os }}
         cache-workspace-crates: "true"
+        cache-bin: "false"
         workspaces: |
           . -> target
 
     - name: Install dependencies
+      if: runner.os == 'macOS'
       run: bun install --frozen-lockfile
       shell: bash
 
@@ -39,16 +44,24 @@ runs:
       id: cargo-truce-cache
       uses: actions/cache@v6
       with:
-        path: ~/.cargo/bin/cargo-truce
-        key: cargo-truce-${{ runner.os }}-5b322792
+        path: ~/.cargo/bin/cargo-truce${{ runner.os == 'Windows' && '.exe' || '' }}
+        key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
 
     - name: Install cargo-truce
       if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
       run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
       shell: bash
 
+    - name: Cache clap-validator
+      id: clap-validator-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cargo/bin/clap-validator${{ runner.os == 'Windows' && '.exe' || '' }}
+        key: clap-validator-${{ runner.os }}-${{ runner.arch }}-1ca4c22f
+
     - name: Install clap-validator
-      run: cargo install --locked --git https://github.com/free-audio/clap-validator clap-validator
+      if: steps.clap-validator-cache.outputs.cache-hit != 'true'
+      run: cargo install --locked --git https://github.com/free-audio/clap-validator --rev 1ca4c22f3214089d8c422a8df096d977adfe7ce7 clap-validator
       shell: bash
 
     - name: Install pluginval (macOS)
@@ -63,6 +76,33 @@ runs:
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       shell: bash
 
+    - name: Download packaged installer
+      if: runner.os == 'Windows'
+      uses: actions/download-artifact@v8
+      with:
+        name: plugins-windows
+        path: ${{ runner.temp }}/cosmo-installer
+
+    - name: Install the packaged VST3 and CLAP
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $files = @(Get-ChildItem "$env:RUNNER_TEMP/cosmo-installer" -Filter '*.exe' -File)
+        if ($files.Count -ne 1) { throw "Expected one Windows installer" }
+        # Truce skips missing installations. Require both files on a clean runner.
+        $roots = @("$env:LOCALAPPDATA/Programs/Common", $env:CommonProgramFiles)
+        $plugins = @("VST3/Cosmo PD-101.vst3", "CLAP/Cosmo PD-101.clap")
+        foreach ($plugin in $plugins) {
+          if ($roots | Where-Object { Test-Path "$_/$plugin" }) { throw "Already installed: $plugin" }
+        }
+        $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap'
+        $process = Start-Process -FilePath $files[0].FullName -ArgumentList $options -Wait -PassThru
+        if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
+
+        foreach ($plugin in $plugins) {
+          if (!($roots | Where-Object { Test-Path "$_/$plugin" })) { throw "Missing installed $plugin" }
+        }
+
     - name: Install pluginval (Windows)
       if: runner.os == 'Windows'
       shell: pwsh
@@ -75,11 +115,13 @@ runs:
         "$binDir" | Out-File -FilePath $env:GITHUB_PATH -Append
 
     - name: Build webview
+      if: runner.os == 'macOS'
       run: bun run build:web
       working-directory: packages/cosmo-pd101-plugin
       shell: bash
 
     - name: Install plugin
+      if: runner.os == 'macOS'
       run: bun scripts/build-native-plugin.mjs install --user -p ${{ inputs.pluginCrate }}
       shell: bash
 

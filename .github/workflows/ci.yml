@@ -60,6 +60,7 @@ jobs:
         shell: bash
 
   rust-tests:
+    needs: desktop-editor
     name: Rust Tests
     # Keep test plugins compatible with the glibc shipped by KDE neon 24.04.
     runs-on: ubuntu-24.04
@@ -96,13 +97,14 @@ jobs:
       - name: Run cosmo-pd101-plugin tests (single-threaded)
         run: cargo test --locked -p cosmo-pd101-plugin -- --test-threads=1
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-editor
+          path: packages/cosmo-pd101-plugin/webview/dist
       - name: Exercise the embedded Linux editor under X11
         env:
           GDK_BACKEND: x11
         run: |
-          bun install --frozen-lockfile
-          bun --filter @cosmo/cosmo-pd101-plugin build:web
           cargo build --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
           export COSMO_TEST_EDITOR="$PWD/target/debug/cosmo-linux-editor"
           test -x "$COSMO_TEST_EDITOR"
@@ -182,36 +184,15 @@ jobs:
         run: bun --filter @cosmo/cosmo-pd101 test:browser
         shell: bash
 
-  cosmo-pd101-lib:
-    name: Build cosmo-pd101 library
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        shell: bash
-
-      - name: Restore cosmo-pd101 lib-dist cache
-        id: cosmo-pd101-lib-cache
-        uses: actions/cache@v6
-        with:
-          path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
-
-      - name: Build cosmo-pd101 lib-dist
-        if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
-        run: bun --filter @cosmo/cosmo-pd101 build:lib
-        shell: bash
+  desktop-editor:
+    uses: ./.github/workflows/desktop-editor.yml
+    with:
+      revision: ${{ github.sha }}
+      ci: true
 
   plugin-webview-unit-tests:
     name: Plugin Webview Unit Tests
-    needs: cosmo-pd101-lib
+    needs: desktop-editor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -234,7 +215,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
+          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
 
       - name: Build cosmo-pd101 lib-dist
         if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
@@ -247,7 +228,7 @@ jobs:
 
   plugin-webview-browser-tests:
     name: Plugin Webview Browser Tests (Vitest Browser Mode)
-    needs: cosmo-pd101-lib
+    needs: desktop-editor
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -270,7 +251,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
+          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
 
       - name: Build cosmo-pd101 lib-dist
         if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
@@ -287,7 +268,7 @@ jobs:
 
   plugin-webview-e2e-tests:
     name: Plugin Webview E2E Tests
-    needs: cosmo-pd101-lib
+    needs: desktop-editor
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -310,7 +291,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
+          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
 
       - name: Build cosmo-pd101 lib-dist
         if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
@@ -475,6 +456,7 @@ jobs:
           path: target/perf/engine/
 
   build-plugins:
+    needs: desktop-editor
     name: Build plugins (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -482,13 +464,10 @@ jobs:
         include:
           - os: macos-latest
             platform: macos
-            build_cmd: $env:ARCH='universal'; bun run build:plugin:release
           - os: ubuntu-24.04
             platform: linux
-            build_cmd: bun --filter @cosmo/cosmo-pd101-plugin build:web
           - os: windows-latest
             platform: windows
-            build_cmd: bun run build:plugin:release
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -499,10 +478,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 
-      - name: Run plugin build action
-        uses: ./.github/actions/build-plugins
+      - uses: actions/download-artifact@v8
         with:
-          buildCmd: ${{ matrix.build_cmd }}
+          name: desktop-editor
+          path: packages/cosmo-pd101-plugin/webview/dist
+
+      - name: Set up native build
+        uses: ./.github/actions/build-plugins
+
+      - name: Build universal macOS plugins
+        if: matrix.platform == 'macos'
+        env:
+          ARCH: universal
+        run: |
+          bun scripts/build-native-plugin.mjs build
+          test -d "target/bundles/Cosmo PD-101.vst3"
 
       - name: Verify Linux installer and plugin factories
         if: matrix.platform == 'linux'
@@ -520,6 +510,15 @@ jobs:
           for format in vst3 clap; do
             python scripts/check-plugin-factory.py "$format" "target/x86_64-pc-windows-msvc/release/cosmo_pd101_plugin_${format}.dll"
           done
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'windows'
+        with:
+          name: plugins-windows
+          path: target/dist/*.exe
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   validate-plugins:
     name: Validate plugins (${{ matrix.platform }})

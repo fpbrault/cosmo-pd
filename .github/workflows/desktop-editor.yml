@@ -1,0 +1,63 @@
+name: Desktop editor
+on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      ci:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  cosmo-pd101-lib:
+    name: Build cosmo-pd101 library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.revision }}
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        shell: bash
+
+      - name: Restore cosmo-pd101 lib-dist cache
+        if: inputs.ci
+        id: cosmo-pd101-lib-cache
+        uses: actions/cache@v6
+        with:
+          path: packages/cosmo-pd101/lib-dist
+          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
+
+      - name: Build cosmo-pd101 lib-dist
+        if: inputs.ci && steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
+        run: bun --filter @cosmo/cosmo-pd101 build:lib
+        shell: bash
+
+      - name: Build editor with the prepared library
+        if: inputs.ci
+        working-directory: packages/cosmo-pd101-plugin/webview
+        run: bun run typecheck && bunx --bun vite build
+
+      - name: Build release editor from the tagged sources
+        if: ${{ !inputs.ci }}
+        working-directory: packages/cosmo-pd101-plugin
+        run: bun run build:web
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-editor
+          path: packages/cosmo-pd101-plugin/webview/dist
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
