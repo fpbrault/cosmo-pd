@@ -73,6 +73,21 @@ Bun monorepo. Main packages:
 - **Commit types**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - **Breaking changes**: Use `!` before the colon for breaking changes: `feat!: remove old API` or add `BREAKING CHANGE:` in footer
 
+### Writing pull requests
+
+A reviewer who missed the original discussion should understand the problem, the outcome, and the evidence in about 30 seconds. Keep the conventional title and name the outcome, for example `fix(plugin): keep held notes playing during envelope edits`.
+
+Before writing or updating a PR, read the related issue and compare the head with its **actual base branch**. In a stack, describe only the changes introduced by this PR. Name the parent PR and explain the dependency in Notes. Use `Fixes #123` only when the change resolves the issue. Use `Refs #123` for partial work.
+
+Follow [.github/pull_request_template.md](.github/pull_request_template.md). Aim for 100–250 words for an ordinary change. Use less for a small fix.
+
+- **Summary** — Lead with the situation a musician or maintainer would recognize. For example, explain what happens when someone holds a chord and switches presets. For internal work, identify the cost or failure mode and distinguish expected benefits from measured results.
+- **What changed** — Group related changes into a few bullets. Explain technical decisions when they clarify behavior or risk. Call out compatibility with existing presets, automation, or saved projects when relevant.
+- **Testing** — Give the scenario, environment, and result. Separate engine tests, browser checks, native builds, and actual DAW or device runs. A simulator build alone cannot establish that Logic loads the editor on an iPad. Distinguish Truce desktop AUv3 from the separate iOS AUv3. For performance claims, include comparable before/after measurements and relevant conditions such as sample rate, buffer size, and host.
+- **Notes** (optional) — Include dependencies, migration steps, unresolved risks, or follow-up work.
+
+Recheck validation evidence when the diff changes. Report relevant failures and untested scenarios plainly. Link detailed logs or benchmarks when useful. Remove template comments, empty sections, command transcripts, and agent activity logs before submitting.
+
 ## Testing
 
 - Two Vitest projects: `unit` (happy-dom) and `browser` (Playwright/Chromium)
