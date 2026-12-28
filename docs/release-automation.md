@@ -51,11 +51,11 @@ Configure these GitHub Actions secrets before running:
 - `ASC_KEY_P8_BASE64`: Base64-encoded `.p8` private key.
 - `TEAM_ID`: Apple Developer Team ID (`7KAQ48GU7S`).
 
-The permanent App Store Connect identifiers must exist with App Group `group.dev.purraudio.cosmo-pd101` enabled on both `dev.purraudio.cosmo-pd101.ios` and `dev.purraudio.cosmo-pd101.ios.auv3`. Keep "iPhone and iPad Apps on Apple Silicon Macs" disabled in App Store Connect so the iPad extension cannot collide with the desktop Truce AUv3 (`aumu`/`Cpd3`/`PurA`).
+The permanent App Store Connect identifiers must exist with App Group `group.dev.purraudio.cosmo-pd101` enabled on both `dev.purraudio.cosmo-pd101.ios` and `dev.purraudio.cosmo-pd101.ios.auv3`, plus Inter-App Audio enabled on `dev.purraudio.cosmo-pd101.ios` so the standalone app can host its embedded AUv3 extension via `AVAudioUnitComponentManager`. Keep "iPhone and iPad Apps on Apple Silicon Macs" disabled in App Store Connect so the iPad extension cannot collide with the desktop Truce AUv3 (`aumu`/`Cpd3`/`PurA`).
 
 ### Verification and handoff
 
-The workflow fails before archiving if signing secrets are missing or malformed, if workspace and Xcode versions disagree, if Swift/bridge tests fail, or if the unsigned simulator build check fails. After archiving and exporting the signed `.ipa`, `scripts/verify-ios-ipa.mjs` verifies the exact exported `.ipa` (one signed `.appex`, matching marketing version and build number, bundle IDs, `MinimumOSVersion`, App Group entitlements on both bundles, no `inter-app-audio`, and non-empty editor HTML/JS/CSS) and writes `SHA256SUMS.txt` and `ios-release-manifest.txt` without exposing credentials.
+The workflow fails before archiving if signing secrets are missing or malformed, if workspace and Xcode versions disagree, if Swift/bridge tests fail, or if the unsigned simulator build check fails. After archiving and exporting the signed `.ipa`, `scripts/verify-ios-ipa.mjs` verifies the exact exported `.ipa` (one signed `.appex`, matching marketing version and build number, bundle IDs, `MinimumOSVersion`, App Group entitlements on both bundles, `inter-app-audio` on the app only, `PrivacyInfo.xcprivacy` on both bundles, and non-empty editor HTML/JS/CSS) and writes `SHA256SUMS.txt` and `ios-release-manifest.txt` without exposing credentials.
 
 To retrieve and submit a verified candidate:
 

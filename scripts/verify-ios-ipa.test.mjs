@@ -76,8 +76,9 @@ function stubOptions(overrides = {}) {
 			teamId: "7KAQ48GU7S",
 			signature: "size=4800",
 		}),
-		readEntitlements: () => ({
+		readEntitlements: (bundlePath) => ({
 			"com.apple.security.application-groups": [EXPECTED_APP_GROUP],
+			...(bundlePath.endsWith(".app") ? { "inter-app-audio": true } : {}),
 		}),
 		...overrides,
 	};
@@ -151,11 +152,24 @@ test("verifySignedAppBundle rejects missing editor assets, wrong entitlements, a
 				stubOptions({
 					readEntitlements: () => ({
 						"com.apple.security.application-groups": [EXPECTED_APP_GROUP],
+					}),
+				}),
+			),
+		/app entitlements missing inter-app-audio/,
+	);
+
+	assert.throws(
+		() =>
+			verifySignedAppBundle(
+				appDir,
+				stubOptions({
+					readEntitlements: () => ({
+						"com.apple.security.application-groups": [EXPECTED_APP_GROUP],
 						"inter-app-audio": true,
 					}),
 				}),
 			),
-		/inter-app-audio/,
+		/extension entitlements must not include inter-app-audio/,
 	);
 
 	rmSync(join(extDir, "PrivacyInfo.xcprivacy"));
