@@ -84,5 +84,5 @@ These items are not included in the completed features above. PR status is a sna
 | Hardware-limited CZ101 mode | [Issue #53](https://github.com/fpbrault/cosmo-pd/issues/53) |
 | Live CZ hardware editing | [Issue #55](https://github.com/fpbrault/cosmo-pd/issues/55) |
 | Alternate envelopes | [Issue #56](https://github.com/fpbrault/cosmo-pd/issues/56) |
-| AUv3 migration to truce | Existing separate AUv3 implementation is deprecated; verify host/session compatibility before replacement |
+| AUv3 compatibility | Maintain both Truce on macOS and Swift/Xcode on iPad. Qualify each against the [release matrix](docs/release-matrix.md) and protect existing sessions. |
 | VZ / iPD synthesis | Design proposal exists under `plans/`; its prerequisite engine abstractions are absent from this checkout |
