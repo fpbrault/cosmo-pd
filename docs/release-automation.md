@@ -1,6 +1,6 @@
 # Protected releases
 
-Run **Release** from the default branch. A patch, minor or major bump builds the engine and opens a release PR. GitHub enforces the normal checks. The workflow waits up to 50 minutes for squash merge and tags the merged commit only after verifying its ancestry and tree. Exact releases still tag an existing commit without a bump.
+Run **Release** from the default branch. A patch, minor or major bump builds the engine and opens a release PR. GitHub enforces the normal checks. The workflow waits up to 50 minutes for squash merge, verifies its ancestry and tree, and creates the release tag only after packaging and installer validation pass. Exact releases still target an existing commit without a bump.
 
 ## One-time setup
 

@@ -65,6 +65,15 @@ test("both publishers require every validation and verify hashes before publishi
 	);
 	const replay = yaml(".github/workflows/installer-replay.yml");
 	assert.deepEqual(Object.keys(replay.on), ["workflow_dispatch"]);
+	const prepare = jobs["prepare-release"].steps
+		.map((s) => s.run ?? "")
+		.join("\n");
+	assert.doesNotMatch(prepare, /git tag\b|git push\b.*refs\/tags\//);
+	const ghRelease = jobs["create-release"].steps.at(-1);
+	assert.match(
+		ghRelease.with.target_commitish,
+		/^\$\{\{ needs\.release-metadata\.outputs\.release_sha \}\}$/,
+	);
 });
 
 test("a failed validator withholds its record and changed bytes fail verification", (t) => {
