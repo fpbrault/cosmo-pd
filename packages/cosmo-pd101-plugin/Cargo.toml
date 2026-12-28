@@ -5,6 +5,9 @@ edition = "2024"
 license.workspace = true
 description = "Cosmo PD-101 synthesizer CLAP/VST3/AU plugin"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["cdylib", "rlib", "staticlib"]
 doctest = false
@@ -51,6 +54,8 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 uuid = { version = "1", features = ["v4"] }
 cfg-if = "1"
 libm = "0.2"
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
 libc = "0.2"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]

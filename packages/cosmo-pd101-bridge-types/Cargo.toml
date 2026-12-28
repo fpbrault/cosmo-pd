@@ -5,6 +5,9 @@ edition = "2024"
 license.workspace = true
 description = "Shared IPC bridge types between cosmo-pd101-plugin Rust and cosmo-pd101 TypeScript"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["rlib"]
 

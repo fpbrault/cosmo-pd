@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "Factory preset code generation tool for cosmo-pd101"
 
+[lints]
+workspace = true
+
 [dependencies]
 cosmo-synth-engine = { path = "../cosmo-synth-engine" }
 serde = { version = "1", features = ["derive"] }
