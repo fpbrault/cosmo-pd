@@ -32,7 +32,7 @@ private enum VoiceLimitSettings {
 }
 
 private enum StandaloneAppSettings {
-	static let groupId = "group.ca.purraudio.CosmoPD101Host"
+	static let groupId = "group.dev.purraudio.cosmo-pd101"
 	static let midiChannelKey = "com.cosmo.pd101.standalone.midiChannel"
 	static let keepRunningInBackgroundKey = "com.cosmo.pd101.standalone.keepRunningInBackground"
 	static let bufferSizeKey = "com.cosmo.pd101.standalone.bufferSize"
@@ -114,7 +114,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	nonisolated(unsafe) var audioUnit: AUAudioUnit?
 	private var currentSession: WebEditorSession?
 	private static let libraryQueue = DispatchQueue(label: "dev.purraudio.presetLibrary", qos: .userInitiated)
-	private static let libraryNotification = "group.ca.purraudio.CosmoPD101Host.libraryChanged"
+	private static let libraryNotification = "group.dev.purraudio.cosmo-pd101.libraryChanged"
 	private var libraryToken: Int32 = -1
 	private var inactiveSnapshotView: WebEditorHostView?
 	private var hostInactiveAt: Date?

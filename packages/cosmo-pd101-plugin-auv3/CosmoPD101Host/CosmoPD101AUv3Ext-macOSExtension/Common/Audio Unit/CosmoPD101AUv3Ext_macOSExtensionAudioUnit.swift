@@ -142,7 +142,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	}
 
 	public override init(componentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions = []) throws {
-		let groupId = "group.ca.purraudio.CosmoPD101Host"
+		let groupId = "group.dev.purraudio.cosmo-pd101"
 		let containerLookupStart = CFAbsoluteTimeGetCurrent()
 		os_log(.default, log: czAULog, "[CzAU] resolving app group container: %@", groupId)
 		if let containerURL = FileManager.default.containerURL(

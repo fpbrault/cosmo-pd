@@ -14,7 +14,7 @@ import os
 private let speLog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "SPE")
 
 private enum StandaloneAudioSettings {
-    static let groupId = "group.ca.purraudio.CosmoPD101Host"
+    static let groupId = "group.dev.purraudio.cosmo-pd101"
     static let bufferSizeKey = "com.cosmo.pd101.standalone.bufferSize"
     static let defaultBufferSize = 128
     static let allowedBufferSizes = [128, 256, 512, 1024]

@@ -610,7 +610,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/../Artifacts/libcosmo_pd101_plugin.a",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.CosmoPD101Host.CosmoPD101AUv3ExtmacOS.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.cosmo-pd101.ios.auv3;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
@@ -662,7 +662,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/../Artifacts/libcosmo_pd101_plugin.a",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.CosmoPD101Host.CosmoPD101AUv3ExtmacOS.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.cosmo-pd101.ios.auv3;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
@@ -727,7 +727,7 @@
 					"-framework",
 					AVFoundation,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.CosmoPD101Host.CosmoPD101AUv3ExtmacOS;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.cosmo-pd101.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -792,7 +792,7 @@
 					"-framework",
 					AVFoundation,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.CosmoPD101Host.CosmoPD101AUv3ExtmacOS;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.purraudio.cosmo-pd101.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
