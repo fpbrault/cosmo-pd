@@ -247,10 +247,44 @@ jobs:
           echo "release_sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
   desktop-editor:
+    name: Build release editor
     needs: release-metadata
-    uses: ./.github/workflows/desktop-editor.yml
-    with:
-      revision: ${{ needs.release-metadata.outputs.release_sha }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-metadata.outputs.release_sha }}
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        shell: bash
+
+      - name: Restore editor build dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: desktop-editor
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build release editor from the tagged sources
+        working-directory: packages/cosmo-pd101-plugin
+        run: bun run build:web
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-editor
+          path: packages/cosmo-pd101-plugin/webview/dist
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   build-and-package:
     name: Build and package plugins (${{ matrix.platform }})
