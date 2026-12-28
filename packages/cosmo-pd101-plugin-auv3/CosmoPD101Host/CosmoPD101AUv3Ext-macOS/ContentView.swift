@@ -15,6 +15,17 @@ struct ContentView: View {
         Group {
             if let viewController = hostModel.viewModel.viewController {
                 AUViewControllerUI(viewController: viewController)
+            } else if !hostModel.viewModel.message.isEmpty,
+                      hostModel.viewModel.message != "No Audio Unit loaded.." {
+                VStack(spacing: 12) {
+                    Text("Cosmo PD-101")
+                        .font(.headline)
+                    Text(hostModel.viewModel.message)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(24)
             } else {
                 Color.clear
             }
