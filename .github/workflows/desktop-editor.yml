@@ -39,6 +39,14 @@ jobs:
           path: packages/cosmo-pd101/lib-dist
           key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
 
+      - name: Restore editor build dependencies
+        if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: desktop-editor
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Build cosmo-pd101 lib-dist
         if: inputs.ci && steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
         run: bun --filter @cosmo/cosmo-pd101 build:lib

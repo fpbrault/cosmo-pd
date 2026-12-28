@@ -294,6 +294,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: plugin-build-${{ runner.os }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-workspace-crates: "true"
           cache-bin: "false"
           workspaces: |

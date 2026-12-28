@@ -59,111 +59,24 @@ jobs:
         run: bun run ./scripts/cargo-fmt-workspace.mjs --check
         shell: bash
 
-  rust-tests:
+  engine:
     needs: desktop-editor
-    name: Rust Tests
-    # Keep test plugins compatible with the glibc shipped by KDE neon 24.04.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
+    uses: ./.github/workflows/engine-checks.yml
 
-      - name: Verify workspace lockfile layout
-        run: |
-          if [[ -e packages/cosmo-synth-engine/Cargo.lock ]]; then
-            echo "::error::Workspace member has a nested Cargo.lock; use the root Cargo.lock instead."
-            exit 1
-          fi
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-      
-      - name: Install Linux native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            pkg-config \
-            libglib2.0-dev \
-            libgtk-3-dev \
-            libsoup-3.0-dev \
-            xvfb xauth \
-            libwebkit2gtk-4.1-dev
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2
-
-      - name: Run tests (excluding cosmo-pd101-plugin)
-        run: cargo test --locked --workspace --exclude cosmo-pd101-plugin
-
-      - name: Run cosmo-pd101-plugin tests (single-threaded)
-        run: cargo test --locked -p cosmo-pd101-plugin -- --test-threads=1
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: desktop-editor
-          path: packages/cosmo-pd101-plugin/webview/dist
-      - name: Exercise the embedded Linux editor under X11
-        env:
-          GDK_BACKEND: x11
-        run: |
-          cargo build --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
-          export COSMO_TEST_EDITOR="$PWD/target/debug/cosmo-linux-editor"
-          test -x "$COSMO_TEST_EDITOR"
-          trap 'tail -30 /tmp/cosmo-plugin.log || true' ERR
-          xvfb-run -a cargo test --locked -p cosmo-pd101-plugin --lib x11_editor_renders_and_reopens -- --ignored
-
-      - name: Build and scan Linux VST3 and CLAP at baseline CPU settings
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "false"
-        run: |
-          mkdir -p "target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux" target/linux-test/CLAP
-          cargo build --release --locked -p cosmo-pd101-plugin --features linux-editor --bin cosmo-linux-editor
-          cp target/release/cosmo-linux-editor target/linux-test/
-          cp scripts/install-linux-test.sh target/linux-test/install.sh
-          for format in vst3 clap; do
-            cargo build --release --locked -p cosmo-pd101-plugin --lib --no-default-features --features "$format"
-            binary=target/release/libcosmo_pd101_plugin.so
-            python3 scripts/check-plugin-factory.py "$format" "$binary"
-            if [[ "$format" == vst3 ]]; then
-              dest="target/linux-test/VST3/Cosmo PD-101.vst3/Contents/x86_64-linux/Cosmo PD-101.so"
-            else
-              dest="target/linux-test/CLAP/Cosmo PD-101.clap"
-            fi
-            strip --strip-debug -o "$dest" "$binary"
-            python3 scripts/check-plugin-factory.py "$format" "$dest"
-            if readelf -d "$dest" | grep -E 'NEEDED.*lib(gtk|gdk-3|webkit2gtk)'; then
-              echo "The plugin must leave GTK and WebKit to the editor executable" >&2
-              exit 1
-            fi
-          done
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: cosmo-linux-x64-test
-          path: target/linux-test
-          retention-days: 7
-
-  unit-tests:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        shell: bash
-
-      - name: Run unit tests
-        run: bun run test:unit
-        shell: bash
-
-  browser-tests:
-    name: Browser Tests (Vitest Browser Mode)
-    runs-on: ubuntu-24.04
+  web-tests:
+    # Keep the check names required by the main branch ruleset.
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Unit Tests
+            suite: unit
+            os: ubuntu-latest
+          - check: Browser Tests (Vitest Browser Mode)
+            suite: browser
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
@@ -177,12 +90,17 @@ jobs:
         shell: bash
 
       - name: Install Playwright Chromium
+        if: matrix.suite == 'browser'
         run: bunx playwright install chromium chromium-headless-shell --with-deps
         shell: bash
 
+      - name: Run unit tests
+        if: matrix.suite == 'unit'
+        run: bun run test:unit
+
       - name: Run browser tests
+        if: matrix.suite == 'browser'
         run: bun --filter @cosmo/cosmo-pd101 test:browser
-        shell: bash
 
   desktop-editor:
     uses: ./.github/workflows/desktop-editor.yml
@@ -190,46 +108,23 @@ jobs:
       revision: ${{ github.sha }}
       ci: true
 
-  plugin-webview-unit-tests:
-    name: Plugin Webview Unit Tests
+  plugin-webview-tests:
+    name: ${{ matrix.check }}
     needs: desktop-editor
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        shell: bash
-
-      - name: Install plugin webview dependencies
-        run: cd packages/cosmo-pd101-plugin/webview && bun install --frozen-lockfile
-        shell: bash
-
-      - name: Restore cosmo-pd101 lib-dist
-        id: cosmo-pd101-lib-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
-
-      - name: Build cosmo-pd101 lib-dist
-        if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
-        run: bun --filter @cosmo/cosmo-pd101 build:lib
-        shell: bash
-
-      - name: Run plugin webview unit tests
-        run: bun --filter @cosmo/cosmo-pd101-plugin test:unit
-        shell: bash
-
-  plugin-webview-browser-tests:
-    name: Plugin Webview Browser Tests (Vitest Browser Mode)
-    needs: desktop-editor
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Plugin Webview Unit Tests
+            suite: unit
+            os: ubuntu-latest
+          - check: Plugin Webview Browser Tests (Vitest Browser Mode)
+            suite: browser
+            os: ubuntu-24.04
+          - check: Plugin Webview E2E Tests
+            suite: e2e
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
@@ -259,201 +154,12 @@ jobs:
         shell: bash
 
       - name: Install Playwright Chromium
+        if: matrix.suite != 'unit'
         run: bunx playwright install chromium chromium-headless-shell --with-deps
         shell: bash
 
-      - name: Run plugin webview browser tests
-        run: bun --filter @cosmo/cosmo-pd101-plugin test:browser
-        shell: bash
-
-  plugin-webview-e2e-tests:
-    name: Plugin Webview E2E Tests
-    needs: desktop-editor
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        shell: bash
-
-      - name: Install plugin webview dependencies
-        run: cd packages/cosmo-pd101-plugin/webview && bun install --frozen-lockfile
-        shell: bash
-
-      - name: Restore cosmo-pd101 lib-dist
-        id: cosmo-pd101-lib-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: packages/cosmo-pd101/lib-dist
-          key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
-
-      - name: Build cosmo-pd101 lib-dist
-        if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
-        run: bun --filter @cosmo/cosmo-pd101 build:lib
-        shell: bash
-
-      - name: Install Playwright Chromium
-        run: bunx playwright install chromium chromium-headless-shell --with-deps
-        shell: bash
-
-      - name: Run plugin webview e2e tests
-        run: bun --filter @cosmo/cosmo-pd101-plugin test:e2e
-        shell: bash
-
-  perf-benchmarks:
-    name: Engine Benchmarks
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          filters: |
-            engine:
-              - 'packages/cosmo-synth-engine/**'
-              - 'scripts/perf-engine-compare*.mjs'
-              - 'scripts/perf-pr-comment.mjs'
-
-      - name: Check for engine changes
-        if: steps.filter.outputs.engine != 'true'
-        run: echo "No changes to cosmo-synth-engine, skipping benchmarks"
-
-      - name: Setup Rust nightly
-        if: steps.filter.outputs.engine == 'true'
-        uses: dtolnay/rust-toolchain@nightly
-
-      - name: Setup Bun
-        if: steps.filter.outputs.engine == 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Test engine comparison
-        if: steps.filter.outputs.engine == 'true'
-        run: node --test scripts/perf-engine-compare.test.mjs
-
-      - name: Build both engine benchmarks before timing
-        if: steps.filter.outputs.engine == 'true'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          mkdir -p target/perf/engine
-          git worktree add --detach "$RUNNER_TEMP/cosmo-pd-base" "$BASE_SHA"
-          (cd "$RUNNER_TEMP/cosmo-pd-base" && cargo build --release -p cosmo-synth-engine --bin render-bench)
-          cargo build --release -p cosmo-synth-engine --bin render-bench
-          printf 'Base %s\nPR merge %s\n' "$BASE_SHA" "$(git rev-parse HEAD)" > target/perf/engine/revisions.txt
-        shell: bash
-
-      - name: Measure three pairs in alternating order
-        if: steps.filter.outputs.engine == 'true'
-        run: |
-          measure() {
-            "$1" --all --json --seconds 1.5 --iterations 3 --warmup 1 > "target/perf/engine/$2-$3.json"
-          }
-          base="$RUNNER_TEMP/cosmo-pd-base/target/release/render-bench"
-          head=target/release/render-bench
-          measure "$base" base 1
-          measure "$head" pr 1
-          measure "$head" pr 2
-          measure "$base" base 2
-          measure "$base" base 3
-          measure "$head" pr 3
-        shell: bash
-
-      - name: Compare PR against target branch
-        id: compare_engine
-        if: steps.filter.outputs.engine == 'true'
-        continue-on-error: true
-        run: |
-          bun run ./scripts/perf-engine-compare.mjs \
-            target/perf/engine/{base,pr}-1.json \
-            target/perf/engine/{base,pr}-2.json \
-            target/perf/engine/{base,pr}-3.json \
-            --markdown-out target/perf/engine/engine-compare.md \
-            --fail-on-regressions
-        shell: bash
-
-      - name: Generate benchmark comment body
-        if: steps.filter.outputs.engine == 'true'
-        run: |
-          bun run ./scripts/perf-pr-comment.mjs \
-            --engine-compare target/perf/engine/engine-compare.md \
-            --out target/perf/engine/pr-comment.md \
-            --base-ref "${{ github.base_ref }}"
-        shell: bash
-
-      - name: Upsert PR benchmark comment
-        if: steps.filter.outputs.engine == 'true'
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const fs = require("node:fs");
-
-            const marker = "<!-- perf-benchmark-comment -->";
-            const body = fs.readFileSync("target/perf/engine/pr-comment.md", "utf8");
-            const issueNumber = context.payload.pull_request?.number;
-
-            if (!issueNumber) {
-              core.info("No pull_request context found; skipping benchmark PR comment.");
-              return;
-            }
-
-            const { owner, repo } = context.repo;
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number: issueNumber,
-              per_page: 100,
-            });
-
-            const existing = comments.find((comment) =>
-              comment.body?.includes(marker),
-            );
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: existing.id,
-                body,
-              });
-              core.info(`Updated benchmark PR comment: ${existing.id}`);
-            } else {
-              const created = await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: issueNumber,
-                body,
-              });
-              core.info(`Created benchmark PR comment: ${created.data.id}`);
-            }
-
-      - name: Fail on benchmark regressions
-        if: steps.filter.outputs.engine == 'true' && steps.compare_engine.outcome == 'failure'
-        run: |
-          echo "Performance regression threshold exceeded."
-          exit 1
-        shell: bash
-
-      - name: Upload benchmark artifact
-        if: always() && steps.filter.outputs.engine == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: engine-benchmark
-          path: target/perf/engine/
+      - name: Run plugin webview tests
+        run: bun --filter @cosmo/cosmo-pd101-plugin test:${{ matrix.suite }}
 
   build-plugins:
     needs: desktop-editor
