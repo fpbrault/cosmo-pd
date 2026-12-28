@@ -319,6 +319,7 @@ impl CzPluginDspState {
             proc.reset_audio_state();
             proc.set_shared_params(Arc::new((*rt_params).clone()));
         }
+        self.audio.prepare_program_storage();
         if publish_snapshot {
             publish_state_snapshot(self.shared_state.as_ref());
         }
@@ -355,24 +356,28 @@ impl CzPluginDspState {
         );
     }
 
-    pub(crate) fn apply_factory_preset(
-        &mut self,
-        plugin_params: &CzPluginParams,
-        index: usize,
-        publish_snapshot: bool,
-    ) {
-        let Some(params) = crate::ffi::factory_preset_params(index).cloned() else {
+    pub(crate) fn apply_factory_preset(&mut self, plugin_params: &CzPluginParams, index: usize) {
+        let Some(src) = crate::ffi::factory_preset_params(index) else {
             return;
         };
-        let identity = crate::ffi::factory_preset_identity(index)
-            .map(|(id, name)| (id.to_string(), name.to_string()));
-        self.apply_preset_state(
-            plugin_params,
-            identity.as_ref().map(|(id, _)| id.clone()),
-            identity.as_ref().map(|(_, name)| name.clone()),
-            params,
-            publish_snapshot,
-        );
+        let Some(proc) = self.audio.processor.as_mut() else {
+            return;
+        };
+        let dst = Arc::get_mut(&mut proc.params).expect("private render patch");
+        crate::factory_program::copy_program(dst, src);
+        crate::factory_program::copy_program(&mut self.audio.cached_rt_synth_params, src);
+        proc.reset_audio_state();
+        proc.set_shared_params(Arc::clone(&proc.params));
+        sync_all_daw_params_from_synth(plugin_params, src);
+        let shared = &self.shared_state;
+        shared.synth.synth_params.select_program(index);
+        shared.synth.rt_synth_params.select_program(index);
+        shared.presets.session.select_program(index);
+        self.audio.cached_synth_params_version = shared
+            .synth
+            .synth_params_version
+            .fetch_add(1, Ordering::AcqRel)
+            .wrapping_add(1);
     }
 }
 
@@ -414,6 +419,7 @@ impl PluginLogic for CzPlugin {
             .load(Ordering::Acquire);
         processor.set_voice_limit(state.audio.voice_limit);
         state.audio.processor = Some(processor);
+        state.audio.prepare_program_storage();
         state.audio.mono_output.resize(config.max_block_size, 0.0);
         state
             .shared_state
@@ -531,6 +537,7 @@ impl PluginLogic for CzPlugin {
             proc.reset_audio_state();
             proc.set_shared_params(Arc::new((*rt_params).clone()));
         }
+        state.audio.prepare_program_storage();
         publish_serialized_state_snapshot(
             state.shared_state.as_ref(),
             data.to_vec(),
@@ -567,6 +574,7 @@ impl PluginLogic for CzPlugin {
         if let Some(ref mut proc) = state.audio.processor {
             proc.set_shared_params(Arc::new((*rt_params).clone()));
         }
+        state.audio.prepare_program_storage();
     }
 
     fn editor(params: Arc<Self::Params>) -> Box<dyn Editor> {

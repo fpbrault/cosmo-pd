@@ -134,25 +134,71 @@ fn automation_does_not_allocate() {
 
 #[cfg(debug_assertions)]
 #[test]
-#[ignore = "factory program changes currently allocate; see issue #410"]
 fn program_change_does_not_allocate() {
     with_test_data_dir(|_| {
         clear_test_global_settings();
         let mut plugin = CzPlugin::new(Arc::new(CzPluginParams::new()));
         plugin.reset(48_000.0, 64);
-        let (preset_id, _) = crate::ffi::factory_preset_identity(0).unwrap();
-        let events = host_events([(
-            0,
-            EventBody::ProgramChange {
-                group: 0,
-                channel: 0,
-                program: 0,
-            },
-        )]);
-
-        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
-        let session = plugin.shared_state.presets.session.load();
-        assert_eq!(session.loaded_preset_id.as_deref(), Some(preset_id));
+        let program = |program| EventBody::ProgramChange {
+            group: 0,
+            channel: 0,
+            program,
+        };
+        let volume = |value| EventBody::ParamChange {
+            id: CzPluginParamsParamId::Volume as u32,
+            value,
+        };
+        let events = host_events([
+            (0, program(0)),
+            (8, volume(0.1)),
+            (16, note_on()),
+            (32, program(1)),
+            (48, volume(0.25)),
+        ]);
+        std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
+                })
+                .join()
+                .unwrap();
+        });
+        let (id, name) = crate::ffi::factory_preset_identity(1).unwrap();
+        let saved: crate::session_state::PluginSessionState =
+            serde_json::from_slice(&session_state_bytes(&plugin.shared_state)).unwrap();
+        assert_eq!(saved.preset_session.loaded_preset_id.as_deref(), Some(id));
+        assert_eq!(saved.preset_session.active_preset_name_base, name);
+        assert!(saved.preset_session.is_dirty);
+        assert_eq!(saved.synth_params.volume, 0.25);
+        assert_eq!(plugin.audio.cached_rt_synth_params.volume, 0.25);
+        assert!(
+            plugin
+                .audio
+                .processor
+                .as_ref()
+                .unwrap()
+                .active_notes
+                .is_empty()
+        );
+        // Compare against a clean switch. Preset effects can produce output
+        // even with no active voices.
+        let mut reference = CzPlugin::new(Arc::new(CzPluginParams::new()));
+        reference.reset(48_000.0, 64);
+        process_test_block(
+            &mut reference,
+            &host_events([(32, program(1)), (48, volume(0.25))]),
+        );
+        assert_eq!(
+            &plugin.audio.mono_output[32..64],
+            &reference.audio.mono_output[32..64]
+        );
+        let clean = host_events([(0, program(0))]);
+        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &clean));
+        assert!(!plugin.shared_state.presets.session.load().is_dirty);
+        assert_eq!(
+            plugin.shared_state.synth.synth_params.load().volume,
+            crate::ffi::factory_preset_params(0).unwrap().volume
+        );
     });
 }
 

@@ -44,6 +44,15 @@ impl AudioRuntime {
         }
     }
 
+    pub(crate) fn prepare_program_storage(&mut self) {
+        if let Some(proc) = &mut self.processor {
+            crate::factory_program::reserve(&mut self.cached_rt_synth_params);
+            crate::factory_program::reserve(
+                Arc::get_mut(&mut proc.params).expect("private render patch"),
+            );
+        }
+    }
+
     pub(crate) fn set_voice_limit(&mut self, limit: usize) {
         self.voice_limit = limit.clamp(
             crate::global_settings::MIN_VOICE_LIMIT as usize,
@@ -275,6 +284,7 @@ impl CzPluginDspState {
         if let Some(ref mut proc) = self.audio.processor {
             proc.set_shared_params(Arc::new(merged));
         }
+        self.audio.prepare_program_storage();
         self.audio.cached_synth_params_version = params_version;
     }
 
@@ -328,7 +338,7 @@ impl CzPluginDspState {
             | EventBody::ProgramChange2 { program, .. }
                 if usize::from(*program) < crate::ffi::factory_preset_count() =>
             {
-                self.apply_factory_preset(params, usize::from(*program), false);
+                self.apply_factory_preset(params, usize::from(*program));
             }
             _ => {}
         }
@@ -409,6 +419,15 @@ impl CzPluginDspState {
                 cursor = end;
             }
             self.handle_host_event_with_params(params, &event.body);
+            // Hard resets clear the transport. Keep this block's host tempo
+            // for notes following a program change at the same sample.
+            if matches!(
+                event.body,
+                EventBody::ProgramChange { .. } | EventBody::ProgramChange2 { .. }
+            ) && let Some(proc) = self.audio.processor.as_mut()
+            {
+                proc.apply_transport_state(transport);
+            }
         }
         self.flush_automation_ui();
         if cursor < num_samples {
