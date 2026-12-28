@@ -1,0 +1,47 @@
+name: Replay installer validation
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Release run ID
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+          - os: ubuntu-24.04
+            platform: linux
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Find a successful release with retained installers
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          run_id=${REQUESTED:-$(gh run list --workflow release.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')}
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.path,.conclusion] | join(" ")' | grep -Fx '.github/workflows/release.yml success'
+          echo "run=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Replaying release run $run_id" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/validate-plugins
+        with:
+          pluginCrate: cosmo-pd101-plugin
+          platform: ${{ matrix.platform }}
+          run-id: ${{ steps.release.outputs.run }}

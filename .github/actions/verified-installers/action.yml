@@ -1,0 +1,24 @@
+name: Verify installer checksums
+description: Download only the three installers that passed native validation
+inputs:
+  revision:
+    description: Candidate commit SHA
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: plugins-*
+        path: plugin-assets
+        merge-multiple: true
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: validated-*
+        path: validation-records
+        merge-multiple: true
+    - name: Match every installer with its validation record
+      shell: bash
+      env:
+        RELEASE_SHA: ${{ inputs.revision }}
+      run: bash "$GITHUB_ACTION_PATH/verify.sh"

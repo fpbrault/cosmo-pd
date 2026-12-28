@@ -45,6 +45,9 @@ jobs:
         run: bun install --frozen-lockfile
         shell: bash
 
+      - name: Check release lockfiles and publication gates
+        run: node --test scripts/release-*.test.mjs
+
       - name: Run Biome CI
         run: bunx --no-install biome ci .
 
