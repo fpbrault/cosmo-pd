@@ -323,11 +323,16 @@ impl CosmoProcessor {
         self.render_voice_limit = self.voice_limit;
     }
 
+    /// Clear effect tails and restore the current patch without replacing buffers.
+    pub fn clear_effect_history(&mut self) {
+        self.fx.clear_history(self.sample_rate);
+        self.update_fx();
+    }
+
     /// Hard reset runtime voice/FX state while keeping current parameters.
     pub fn reset_audio_state(&mut self) {
         self.cut_voices();
-        self.fx = FxChain::new(self.sample_rate);
-        self.update_fx();
+        self.clear_effect_history();
         self.lfo_phase = 0.0;
         self.lfo2_phase = 0.0;
         self.random_phase = 0.0;

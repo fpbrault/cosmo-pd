@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex, OnceLock};
 use cosmo_synth_engine::envelope::{
     compute_env_level_norms, normalize_synth_params_envelopes_to_raw_if_human,
 };
-use cosmo_synth_engine::fx::FxChain;
 use cosmo_synth_engine::params::{
     EngineParamReadoutFormatV1, SynthParams, engine_param_default_v1, engine_param_ui_meta_v1,
     set_parameter_value_by_key,
@@ -494,14 +493,7 @@ impl FfiAudioState {
             EngineCommand::AllNotesOff => self.processor.all_notes_off(),
             EngineCommand::CutVoices => {
                 self.processor.cut_voices();
-                // Several preset cuts can arrive before the next render. No audio
-                // enters the effects between those commands, so one swap suffices.
-                if let Some(mut clean) = engine.prepared_fx.pop() {
-                    std::mem::swap(&mut self.processor.fx, &mut *clean);
-                    self.processor.update_fx();
-                    let result = engine.retired_fx.push(clean);
-                    debug_assert!(result.is_ok());
-                }
+                self.processor.clear_effect_history();
             }
             EngineCommand::SetSustain(on) => self.processor.set_sustain(on),
             EngineCommand::SetPitchBend(value) => self.processor.set_pitch_bend(value),
@@ -563,9 +555,6 @@ pub struct CosmoPd101FfiEngine {
     audio: UnsafeCell<FfiAudioState>,
     render_active: AtomicBool,
     commands: ArrayQueue<EngineCommand>,
-    sample_rate: f32,
-    prepared_fx: ArrayQueue<Box<FxChain>>,
-    retired_fx: ArrayQueue<Box<FxChain>>,
     retired_params: ArrayQueue<Arc<SynthParams>>,
     midi: midi_learn::Mappings,
     revision: AtomicU64,
@@ -587,10 +576,6 @@ impl CosmoPd101FfiEngine {
             audio: UnsafeCell::new(FfiAudioState::new(sample_rate, max_frames)),
             render_active: AtomicBool::new(false),
             commands: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
-            sample_rate,
-            prepared_fx: ArrayQueue::new(1),
-            // One swap may be in flight while the control thread prepares the next.
-            retired_fx: ArrayQueue::new(2),
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
             midi: midi_learn::Mappings::new(),
             revision: AtomicU64::new(0),
@@ -1289,18 +1274,6 @@ pub extern "C" fn cosmo_pd101_ffi_cut_voices(
     let Ok(engine) = engine_ref(engine) else {
         return CosmoPd101FfiStatus::NullPointer;
     };
-    // Preset changes run on the control thread. Keep allocation and destruction
-    // of delay/reverb buffers here, including when the host suspends rendering.
-    let _guard = engine
-        .params
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner());
-    if engine.prepared_fx.is_empty() {
-        while engine.retired_fx.pop().is_some() {}
-        let clean = Box::new(FxChain::new(engine.sample_rate));
-        let result = engine.prepared_fx.push(clean);
-        debug_assert!(result.is_ok());
-    }
     engine.enqueue(EngineCommand::CutVoices)
 }
 
@@ -1559,6 +1532,31 @@ mod tests {
         assert!(left.iter().any(|sample| sample.abs() > 0.000_001));
         assert_eq!(left, right);
 
+        unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn repeated_cuts_and_hard_resets_reuse_effect_storage() {
+        let engine = cosmo_pd101_ffi_engine_create(48_000., 64);
+        let mut block = [0.0; 64];
+        assert_eq!(
+            unsafe { cosmo_pd101_ffi_render_mono(engine, block.as_mut_ptr(), block.len()) },
+            CosmoPd101FfiStatus::Ok
+        );
+        assert_no_alloc::assert_no_alloc(|| {
+            for _ in 0..8 {
+                assert_eq!(cosmo_pd101_ffi_cut_voices(engine), CosmoPd101FfiStatus::Ok);
+                assert_eq!(
+                    cosmo_pd101_ffi_reset_audio_state(engine),
+                    CosmoPd101FfiStatus::Ok
+                );
+                assert_eq!(
+                    unsafe { cosmo_pd101_ffi_render_mono(engine, block.as_mut_ptr(), block.len()) },
+                    CosmoPd101FfiStatus::Ok
+                );
+            }
+        });
         unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
     }
 

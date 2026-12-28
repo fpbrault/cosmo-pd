@@ -43,6 +43,14 @@ impl ShimmerVerbFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.reverb.clear_history();
+        self.pitch_line.clear();
+        self.pitch_phase_a = 0.0;
+        self.pitch_phase_b = 0.5;
+        self.shimmer_lp = 0.0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;

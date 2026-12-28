@@ -72,6 +72,17 @@ impl FdnReverb {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        for line in &mut self.lines {
+            line.clear();
+        }
+        self.pre_line.clear();
+        self.er_line.clear();
+        self.lp_state.fill(0.0);
+        self.lfo_phases.fill(0.0);
+        self.smooth_predelay = 0.0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         let g = 0.50 + self.space * 0.47;
         let character = self.character.clamp(0.0, 1.0);
