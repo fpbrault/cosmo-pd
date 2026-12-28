@@ -1134,8 +1134,9 @@ fn load_state_does_not_leave_a_deferred_reset_pending() {
 
     plugin
         .shared_state
-        .preset_reset_pending
-        .store(true, Ordering::Release);
+        .patches
+        .publish(&SynthParams::default(), true, || {});
+    assert!(plugin.shared_state.patches.is_pending());
     plugin.load_state(&state).unwrap();
 
     assert_eq!(plugin.shared_state.state_snapshot.load().as_ref(), &state);
@@ -1148,12 +1149,7 @@ fn load_state_does_not_leave_a_deferred_reset_pending() {
         <CzPlugin as PluginLogic>::snapshot_version(&plugin),
         Some(generation_after)
     );
-    assert!(
-        !plugin
-            .shared_state
-            .preset_reset_pending
-            .load(Ordering::Acquire)
-    );
+    assert!(!plugin.shared_state.patches.is_pending());
 }
 
 #[test]

@@ -158,7 +158,7 @@ fn handle_ipc_invoke(
         state_snapshot_synth_version: AtomicU64::new(0),
         state_snapshot_generation: AtomicU64::new(0),
         voice_limit: std::sync::atomic::AtomicU8::new(crate::global_settings::DEFAULT_VOICE_LIMIT),
-        preset_reset_pending: std::sync::atomic::AtomicBool::new(false),
+        patches: Default::default(),
     });
     crate::ipc::IpcContext::new(shared_state, params.clone())
         .invoke_envelope(&cosmo_pd101_bridge_types::PluginIpcEnvelope { id: 0, request })?
@@ -395,6 +395,7 @@ impl PluginLogic for CzPlugin {
             config.sample_rate,
             plugin_log_path()
         ));
+        state.shared_state.patches.discard();
         let sr = config.sample_rate as f32;
         let mut processor = CosmoProcessor::new(sr);
         let mut current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
@@ -486,6 +487,7 @@ impl PluginLogic for CzPlugin {
         let session = crate::session_state::deserialize_state(data)
             .map_err(|_| StateLoadError::Malformed("unknown state format"))?;
 
+        state.shared_state.patches.discard();
         let synth_params = session.synth_params;
 
         let mut stored_session = (*state.shared_state.presets.session.load_full()).clone();
@@ -529,10 +531,6 @@ impl PluginLogic for CzPlugin {
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        state
-            .shared_state
-            .preset_reset_pending
-            .swap(false, Ordering::AcqRel);
         if let Some(proc) = state.audio.processor.as_mut() {
             proc.reset_audio_state();
             proc.set_shared_params(Arc::new((*rt_params).clone()));
@@ -547,6 +545,7 @@ impl PluginLogic for CzPlugin {
     }
 
     fn state_changed(state: &mut Self::DspState, params: &Self::Params) {
+        state.shared_state.patches.discard();
         let mut synth_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut synth_params, params);
         let rt_params = Arc::new(build_rt_synth_params(&synth_params));

@@ -42,6 +42,7 @@ pub enum NativeUiParamChange {
 
 pub type UiParamChangeQueue = Arc<ArrayQueue<NativeUiParamChange>>;
 mod automation;
+mod patches;
 pub use automation::{ParamSnapshots, PresetSnapshots};
 pub type SharedSynthParams = Arc<ParamSnapshots>;
 pub type SharedRtSynthParams = Arc<ParamSnapshots>;
@@ -426,11 +427,7 @@ pub struct PluginSharedState {
     pub state_snapshot_generation: AtomicU64,
     /// Runtime voice limit (1-16). Read/written by IPC, consumed by audio thread.
     pub voice_limit: AtomicU8,
-    /// Set by `LoadPreset` IPC handler before publishing new params/version.
-    /// Consumed by the audio thread in `sync_runtime_params_from_host` to call
-    /// `processor.reset_audio_state()` *before* applying the new preset params.
-    /// Ordering: IPC thread stores (Release), audio thread swaps (Acquire).
-    pub preset_reset_pending: AtomicBool,
+    pub(crate) patches: patches::EditorPatches,
 }
 
 impl PluginSharedState {
@@ -470,7 +467,7 @@ impl PluginSharedState {
             state_snapshot_synth_version: AtomicU64::new(0),
             state_snapshot_generation: AtomicU64::new(0),
             voice_limit: AtomicU8::new(voice_limit),
-            preset_reset_pending: AtomicBool::new(false),
+            patches: Default::default(),
         }
     }
 }

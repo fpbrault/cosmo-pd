@@ -10,7 +10,7 @@ use truce_core::events::TransportInfo;
 use truce_core::midi::{norm_7bit, norm_pitch_bend};
 
 use crate::params::{
-    CzPluginParamsParamId, DAW_PARAM_IDS, apply_daw_params, daw_param, daw_param_key_by_id,
+    CzPluginParamsParamId, DAW_PARAM_IDS, daw_param, daw_param_key_by_id,
     read_current_daw_param_by_id, read_daw_param_by_id, write_daw_param_by_id,
 };
 use crate::plugin::CzPluginDspState;
@@ -243,7 +243,30 @@ impl CzPluginDspState {
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        if params_version == self.audio.cached_synth_params_version {
+        let audio = &mut self.audio;
+        let Some(proc) = audio.processor.as_mut() else {
+            return;
+        };
+        if !self.shared_state.patches.consume(|patch, reset| {
+            let incoming = Arc::get_mut(&mut patch.processor).expect("private editor patch");
+            for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
+                let value = if scheduled & (1 << i) != 0 {
+                    read_daw_param_by_id(&audio.cached_rt_synth_params, id)
+                } else {
+                    read_current_daw_param_by_id(params, id)
+                };
+                if let Some(value) = value {
+                    write_daw_param_by_id(&mut patch.cached, id, f64::from(value));
+                    write_daw_param_by_id(incoming, id, f64::from(value));
+                }
+            }
+            if reset {
+                proc.reset_audio_state();
+            }
+            std::mem::swap(&mut audio.cached_rt_synth_params, &mut patch.cached);
+            std::mem::swap(&mut proc.params, &mut patch.processor);
+            proc.set_shared_params(Arc::clone(&proc.params));
+        }) {
             for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
                 if scheduled & (1 << i) == 0
                     && let Some(current) = read_current_daw_param_by_id(params, id)
@@ -256,35 +279,6 @@ impl CzPluginDspState {
             }
             return;
         }
-
-        // Only full patch changes need to rebuild the render snapshot.
-        let mut merged = (*self.shared_state.synth.rt_synth_params.load_full()).clone();
-        apply_daw_params(&mut merged, params);
-        for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
-            if scheduled & (1 << i) != 0
-                && let Some(prev) = read_daw_param_by_id(&self.audio.cached_rt_synth_params, id)
-            {
-                write_daw_param_by_id(&mut merged, id, f64::from(prev));
-            }
-        }
-        self.audio.cached_rt_synth_params = merged.clone();
-        if self
-            .shared_state
-            .preset_reset_pending
-            .swap(false, Ordering::Acquire)
-        {
-            // Preset change: clear old voices/FX before new params take effect.
-            // reset_audio_state() is the hard reset that stops all voices, clears
-            // sustain/mod state, and reinitializes FX. Without this, the old voices
-            // would receive the new preset params for at least one block.
-            if let Some(ref mut proc) = self.audio.processor {
-                proc.reset_audio_state();
-            }
-        }
-        if let Some(ref mut proc) = self.audio.processor {
-            proc.set_shared_params(Arc::new(merged));
-        }
-        self.audio.prepare_program_storage();
         self.audio.cached_synth_params_version = params_version;
     }
 

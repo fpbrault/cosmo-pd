@@ -411,3 +411,104 @@ fn mapped_cc_drives_multiple_targets_on_a_fresh_render_thread() {
             && v.value == 1.0));
     });
 }
+
+#[cfg(debug_assertions)]
+#[test]
+fn editor_load_and_coalesced_edits_do_not_allocate_in_process() {
+    use cosmo_pd101_bridge_types::{LoadPresetPayload, PluginIpcEnvelope};
+    with_test_data_dir(|_| {
+        clear_test_global_settings();
+        let params = Arc::new(CzPluginParams::new());
+        let mut plugin = CzPlugin::new(Arc::clone(&params));
+        plugin.reset(48_000.0, 64);
+        let ipc = crate::ipc::IpcContext::new(Arc::clone(&plugin.shared_state), params);
+        let send = |request| {
+            ipc.invoke_envelope(&PluginIpcEnvelope { id: 0, request })
+                .unwrap()
+        };
+        let (id, name) = crate::ffi::factory_preset_identity(0).unwrap();
+        let load = || {
+            send(PluginIpcRequest::LoadPreset(LoadPresetPayload {
+                preset_id: id.to_owned(),
+            }))
+        };
+        let empty = EventList::default();
+        let note = host_events([(0, note_on())]);
+        process_test_block(&mut plugin, &note);
+        assert!(
+            !plugin
+                .audio
+                .processor
+                .as_ref()
+                .unwrap()
+                .active_notes
+                .is_empty()
+        );
+        load();
+        std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &empty));
+                })
+                .join()
+                .unwrap();
+        });
+        assert!(
+            plugin
+                .audio
+                .processor
+                .as_ref()
+                .unwrap()
+                .active_notes
+                .is_empty()
+        );
+        assert_eq!(
+            plugin
+                .shared_state
+                .presets
+                .session
+                .load()
+                .active_preset_name_base,
+            name
+        );
+
+        process_test_block(&mut plugin, &note);
+        load();
+        let mut patch = (*plugin.shared_state.synth.synth_params.load_full()).clone();
+        for i in 1..=12 {
+            patch.macro_labels[0] = "x".repeat(i * 32);
+            send(PluginIpcRequest::SetParams(Box::new(patch.clone())));
+        }
+        let events = host_events([(
+            32,
+            EventBody::ParamChange {
+                id: CzPluginParamsParamId::Volume as u32,
+                value: 0.25,
+            },
+        )]);
+        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
+        let proc = plugin.audio.processor.as_ref().unwrap();
+        assert!(proc.active_notes.is_empty());
+        assert_eq!(proc.params.macro_labels, patch.macro_labels);
+        assert_eq!(proc.params.volume, 0.25);
+        assert_eq!(plugin.audio.cached_rt_synth_params.volume, 0.25);
+
+        // A later edit by itself must preserve a held note.
+        process_test_block(&mut plugin, &note);
+        patch.macro_labels[0] = "Timbre".into();
+        send(PluginIpcRequest::SetParams(Box::new(patch)));
+        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &empty));
+        let proc = plugin.audio.processor.as_ref().unwrap();
+        assert!(!proc.active_notes.is_empty());
+        assert_eq!(proc.params.macro_labels[0], "Timbre");
+        let events = host_events([(
+            0,
+            EventBody::ProgramChange {
+                group: 0,
+                channel: 0,
+                program: 1,
+            },
+        )]);
+        assert_no_alloc::assert_no_alloc(|| process_test_block(&mut plugin, &events));
+    });
+}

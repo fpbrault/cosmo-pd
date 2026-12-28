@@ -25,7 +25,12 @@ They check the final UI value, saved state and note release. The program change 
 switches twice within one block, checks that the second switch cuts the
 old note and verifies the saved name, ID and automation. A separate guard
 copies every factory patch and compares it with the control path.
-Full patch replacements from the editor still allocate under [#410](https://github.com/fpbrault/cosmo-pd/issues/410).
+The editor test sends a real LoadPreset request, then a burst of SetParams
+edits before another block. The callback swaps in the latest prepared patch
+and sends old storage back for reclamation on the editor thread. Only a
+preset selection cuts held notes. The test also checks scheduled automation
+and a subsequent MIDI program switch. The guard covers desktop processing,
+excluding IPC parsing, host state restoration and editor-side allocation.
 
 ## Blocking and file access
 
