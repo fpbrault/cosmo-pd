@@ -12,7 +12,7 @@ const TAPE_SATURATION_DRIVE: f32 = 2.1;
 // ---------------------------------------------------------------------------
 
 pub struct DelayFx {
-    delay_line: DelayLine,
+    pub(super) delay_line: Option<DelayLine>,
     pub time: f32,
     pub feedback: f32,
     pub mix: f32,
@@ -33,7 +33,7 @@ impl DelayFx {
     pub fn new(sr: f32) -> Self {
         let buf_len = (2.0 * sr).round() as usize;
         Self {
-            delay_line: DelayLine::new(buf_len),
+            delay_line: Some(DelayLine::new(buf_len)),
             time: 0.3,
             feedback: 0.35,
             mix: 0.0,
@@ -51,10 +51,23 @@ impl DelayFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        if let Some(line) = &mut self.delay_line {
+            line.clear();
+        }
+        self.smooth_samples = (0.3 * self.sample_rate).round();
+        self.tape_filter_state = 0.0;
+        self.tape_wow_phase = 0.0;
+        self.tape_flutter_phase = 0.31;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;
         }
+        let Some(line) = &mut self.delay_line else {
+            return sample;
+        };
         let time_seconds = match self.time_mode {
             crate::params::LfoRateMode::Hz => self.time,
             crate::params::LfoRateMode::Sync => {
@@ -75,7 +88,7 @@ impl DelayFx {
             0.0
         };
         let delay_samples = (self.smooth_samples + wow_flutter).max(1.0);
-        let delayed = self.delay_line.read_at_fractional(delay_samples);
+        let delayed = line.read_at_fractional(delay_samples);
 
         let wet = if self.tape_mode {
             let fc = TAPE_BRIGHT_CUTOFF_HZ - self.warmth * TAPE_WARM_RANGE_HZ;
@@ -86,8 +99,7 @@ impl DelayFx {
             delayed
         };
 
-        self.delay_line
-            .write(sample + wet * self.feedback.clamp(0.0, 0.97));
+        line.write(sample + wet * self.feedback.clamp(0.0, 0.97));
         let mix_angle = self.mix * core::f32::consts::PI * 0.5;
         let dry_gain = (mix_angle).cos();
         let wet_gain = (mix_angle).sin();

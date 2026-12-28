@@ -4,9 +4,13 @@
 use super::*;
 use crate::midi_learn::EXTRA_KEYS;
 use crate::params::{DAW_PARAM_IDS, write_daw_param_by_id};
+use std::sync::atomic::AtomicUsize;
+
+const NO_PROGRAM: usize = usize::MAX;
 
 pub struct ParamSnapshots {
     base: ArcSwap<SynthParams>,
+    program: AtomicUsize,
     values: [AtomicU32; DAW_PARAM_IDS.len()],
     changed: AtomicU32,
     midi: [AtomicU8; EXTRA_KEYS.len()],
@@ -17,6 +21,7 @@ impl ParamSnapshots {
         const { assert!(DAW_PARAM_IDS.len() <= u32::BITS as usize) };
         Self {
             base: ArcSwap::from_pointee(base),
+            program: AtomicUsize::new(NO_PROGRAM),
             values: Default::default(),
             changed: AtomicU32::new(0),
             midi: std::array::from_fn(|_| AtomicU8::new(u8::MAX)),
@@ -24,11 +29,16 @@ impl ParamSnapshots {
     }
 
     pub fn store(&self, base: Arc<SynthParams>) {
+        self.base.store(base);
+        self.select_program(NO_PROGRAM);
+    }
+
+    pub(crate) fn select_program(&self, index: usize) {
         for cc in &self.midi {
             cc.store(u8::MAX, Ordering::Release);
         }
         self.changed.store(0, Ordering::Release);
-        self.base.store(base);
+        self.program.store(index, Ordering::Release);
     }
 
     pub(crate) fn map_cc(&self, index: usize, value: u8) {
@@ -41,7 +51,13 @@ impl ParamSnapshots {
     }
 
     pub fn load_full(&self) -> Arc<SynthParams> {
-        let mut result = self.base.load_full();
+        let index = self.program.load(Ordering::Acquire);
+        let mut result = if index == NO_PROGRAM {
+            self.base.load_full()
+        } else {
+            let params = crate::ffi::factory_preset_params(index).expect("selected program");
+            Arc::new(params.clone())
+        };
         let mut mask = self.changed.load(Ordering::Acquire);
         if mask != 0 {
             let params = Arc::make_mut(&mut result);
@@ -72,6 +88,7 @@ impl ParamSnapshots {
 
 pub struct PresetSnapshots {
     base: ArcSwap<PresetSession>,
+    program: AtomicUsize,
     automated: AtomicBool,
 }
 
@@ -79,7 +96,24 @@ impl PresetSnapshots {
     pub fn new(base: PresetSession) -> Self {
         Self {
             base: ArcSwap::from_pointee(base),
+            program: AtomicUsize::new(NO_PROGRAM),
             automated: AtomicBool::new(false),
+        }
+    }
+
+    pub(crate) fn select_program(&self, index: usize) {
+        self.automated.store(false, Ordering::Release);
+        self.program.store(index, Ordering::Release);
+    }
+
+    fn apply_program(session: &mut Arc<PresetSession>, index: usize) {
+        if index != NO_PROGRAM
+            && let Some((id, name)) = crate::ffi::factory_preset_identity(index)
+        {
+            let session = Arc::make_mut(session);
+            session.loaded_preset_id = Some(id.to_owned());
+            session.active_preset_name_base = name.to_owned();
+            session.is_dirty = false;
         }
     }
 
@@ -89,6 +123,7 @@ impl PresetSnapshots {
 
     pub fn load_full(&self) -> Arc<PresetSession> {
         let mut result = self.base.load_full();
+        Self::apply_program(&mut result, self.program.load(Ordering::Acquire));
         if !result.is_dirty && self.automated.load(Ordering::Acquire) {
             Arc::make_mut(&mut result).is_dirty = true;
         }
@@ -100,18 +135,23 @@ impl PresetSnapshots {
     }
 
     pub fn store(&self, base: Arc<PresetSession>) {
-        self.automated.store(false, Ordering::Release);
         self.base.store(base);
+        self.select_program(NO_PROGRAM);
     }
 
     pub fn rcu(&self, mut update: impl FnMut(&Arc<PresetSession>) -> PresetSession) {
+        let program = self.program.load(Ordering::Acquire);
         let dirty = self.automated.swap(false, Ordering::AcqRel);
         self.base.rcu(|session| {
             let mut current = Arc::clone(session);
+            Self::apply_program(&mut current, program);
             if dirty {
                 Arc::make_mut(&mut current).is_dirty = true;
             }
             update(&current)
         });
+        let _ =
+            self.program
+                .compare_exchange(program, NO_PROGRAM, Ordering::AcqRel, Ordering::Acquire);
     }
 }

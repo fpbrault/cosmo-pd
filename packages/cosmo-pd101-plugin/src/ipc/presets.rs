@@ -9,9 +9,6 @@ pub(super) fn handle(
     req: &PluginIpcRequest,
 ) -> Result<PluginIpcResponse, String> {
     let synth_params = &context.shared_state.synth.synth_params;
-    let rt_synth_params = &context.shared_state.synth.rt_synth_params;
-    let synth_params_version = &context.shared_state.synth.synth_params_version;
-    let params = context.params.as_ref();
     let preset_session = &context.shared_state.presets.session;
     let preset_library = &context.shared_state.presets.library;
     match req {
@@ -66,20 +63,7 @@ pub(super) fn handle(
                 new_sp.macro_labels = labels;
             }
 
-            sync_all_daw_params_from_synth(params, &new_sp);
-            let rt_params = build_rt_synth_params(&new_sp);
-
-            // Signal the audio thread to reset state during the sync pass that observes
-            // this new preset snapshot. sync_runtime_params_from_host() consumes this
-            // before calling processor.set_shared_params(...).
-            context
-                .shared_state
-                .preset_reset_pending
-                .store(true, Ordering::Release);
-
-            synth_params.store(Arc::new(new_sp));
-            rt_synth_params.store(Arc::new(rt_params));
-            synth_params_version.fetch_add(1, Ordering::Release);
+            context.publish_patch(new_sp, true);
 
             preset_session.rcu(|current| {
                 let mut stored = (**current).clone();

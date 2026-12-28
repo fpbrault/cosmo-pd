@@ -116,36 +116,11 @@ impl CzPluginParams {
 }
 
 pub fn apply_daw_params(synth: &mut SynthParams, params: &CzPluginParams) {
-    synth.volume = params.volume.value();
-    synth.line1.dcw_base = params.warp_a_amount.value();
-    synth.line2.dcw_base = params.warp_b_amount.value();
-    synth.line1.algo_blend = params.algo_blend_a.value();
-    synth.line2.algo_blend = params.algo_blend_b.value();
-    synth.line1.dca_base = params.line1_level.value();
-    synth.line2.dca_base = params.line2_level.value();
-    synth.line1.octave = params.line1_octave.value();
-    synth.line2.octave = params.line2_octave.value();
-    synth.line2.detune_note = params.detune_note.value();
-    synth.line2.detune_fine = params.detune_fine.value();
-    synth.velocity_curve = params.velocity_curve.value();
-    synth.pitch_bend_range = params.pitch_bend_range.value();
-    synth.portamento.rate = params.portamento_rate.value();
-    synth.portamento.time = params.portamento_time.value();
-    synth.lfo.rate = params.lfo_rate.value();
-    synth.lfo.depth = params.lfo_depth.value();
-    synth.lfo.offset = params.lfo_offset.value();
-    synth.lfo2.rate = params.lfo2_rate.value();
-    synth.lfo2.depth = params.lfo2_depth.value();
-    synth.lfo2.offset = params.lfo2_offset.value();
-    synth.random.rate = params.random_rate.value();
-    synth.mod_env.attack = params.mod_env_attack.value();
-    synth.mod_env.decay = params.mod_env_decay.value();
-    synth.mod_env.sustain = params.mod_env_sustain.value();
-    synth.mod_env.release = params.mod_env_release.value();
-    synth.macro1 = params.macro1.value();
-    synth.macro2 = params.macro2.value();
-    synth.macro3 = params.macro3.value();
-    synth.macro4 = params.macro4.value();
+    for &id in DAW_PARAM_IDS {
+        if let Some(value) = params.get_plain(id) {
+            write_daw_param_by_id(synth, id, value);
+        }
+    }
 }
 
 pub fn write_daw_param_by_id(synth: &mut SynthParams, id: u32, value: f64) -> bool {
@@ -296,86 +271,15 @@ pub fn read_daw_param_by_id(synth: &SynthParams, id: u32) -> Option<f32> {
 }
 
 pub fn read_current_daw_param_by_id(params: &CzPluginParams, id: u32) -> Option<f32> {
-    daw_param(params, id).map(|param| param.value())
-}
-
-pub(crate) fn daw_param(params: &CzPluginParams, id: u32) -> Option<&FloatParam> {
-    match id {
-        x if x == CzPluginParamsParamId::Volume as u32 => Some(&params.volume),
-        x if x == CzPluginParamsParamId::WarpAAmount as u32 => Some(&params.warp_a_amount),
-        x if x == CzPluginParamsParamId::WarpBAmount as u32 => Some(&params.warp_b_amount),
-        x if x == CzPluginParamsParamId::AlgoBlendA as u32 => Some(&params.algo_blend_a),
-        x if x == CzPluginParamsParamId::AlgoBlendB as u32 => Some(&params.algo_blend_b),
-        x if x == CzPluginParamsParamId::Line1Level as u32 => Some(&params.line1_level),
-        x if x == CzPluginParamsParamId::Line2Level as u32 => Some(&params.line2_level),
-        x if x == CzPluginParamsParamId::Line1Octave as u32 => Some(&params.line1_octave),
-        x if x == CzPluginParamsParamId::Line2Octave as u32 => Some(&params.line2_octave),
-        x if x == CzPluginParamsParamId::DetuneNote as u32 => Some(&params.detune_note),
-        x if x == CzPluginParamsParamId::DetuneFine as u32 => Some(&params.detune_fine),
-        x if x == CzPluginParamsParamId::VelocityCurve as u32 => Some(&params.velocity_curve),
-        x if x == CzPluginParamsParamId::PitchBendRange as u32 => Some(&params.pitch_bend_range),
-        x if x == CzPluginParamsParamId::PortamentoRate as u32 => Some(&params.portamento_rate),
-        x if x == CzPluginParamsParamId::PortamentoTime as u32 => Some(&params.portamento_time),
-        x if x == CzPluginParamsParamId::LfoRate as u32 => Some(&params.lfo_rate),
-        x if x == CzPluginParamsParamId::LfoDepth as u32 => Some(&params.lfo_depth),
-        x if x == CzPluginParamsParamId::LfoOffset as u32 => Some(&params.lfo_offset),
-        x if x == CzPluginParamsParamId::Lfo2Rate as u32 => Some(&params.lfo2_rate),
-        x if x == CzPluginParamsParamId::Lfo2Depth as u32 => Some(&params.lfo2_depth),
-        x if x == CzPluginParamsParamId::Lfo2Offset as u32 => Some(&params.lfo2_offset),
-        x if x == CzPluginParamsParamId::RandomRate as u32 => Some(&params.random_rate),
-        x if x == CzPluginParamsParamId::ModEnvAttack as u32 => Some(&params.mod_env_attack),
-        x if x == CzPluginParamsParamId::ModEnvDecay as u32 => Some(&params.mod_env_decay),
-        x if x == CzPluginParamsParamId::ModEnvSustain as u32 => Some(&params.mod_env_sustain),
-        x if x == CzPluginParamsParamId::ModEnvRelease as u32 => Some(&params.mod_env_release),
-        x if x == CzPluginParamsParamId::Macro1 as u32 => Some(&params.macro1),
-        x if x == CzPluginParamsParamId::Macro2 as u32 => Some(&params.macro2),
-        x if x == CzPluginParamsParamId::Macro3 as u32 => Some(&params.macro3),
-        x if x == CzPluginParamsParamId::Macro4 as u32 => Some(&params.macro4),
-        _ => None,
-    }
+    params.get_plain(id).map(|value| value as f32)
 }
 
 pub fn sync_all_daw_params_from_synth(params: &CzPluginParams, synth: &SynthParams) {
-    params.volume.set_value(synth.volume as f64);
-    params.warp_a_amount.set_value(synth.line1.dcw_base as f64);
-    params.warp_b_amount.set_value(synth.line2.dcw_base as f64);
-    params.algo_blend_a.set_value(synth.line1.algo_blend as f64);
-    params.algo_blend_b.set_value(synth.line2.algo_blend as f64);
-    params.line1_level.set_value(synth.line1.dca_base as f64);
-    params.line2_level.set_value(synth.line2.dca_base as f64);
-    params.line1_octave.set_value(synth.line1.octave as f64);
-    params.line2_octave.set_value(synth.line2.octave as f64);
-    params.detune_note.set_value(synth.line2.detune_note as f64);
-    params.detune_fine.set_value(synth.line2.detune_fine as f64);
-    params.velocity_curve.set_value(synth.velocity_curve as f64);
-    params
-        .pitch_bend_range
-        .set_value(synth.pitch_bend_range as f64);
-    params
-        .portamento_rate
-        .set_value(synth.portamento.rate as f64);
-    params
-        .portamento_time
-        .set_value(synth.portamento.time as f64);
-    params.lfo_rate.set_value(synth.lfo.rate as f64);
-    params.lfo_depth.set_value(synth.lfo.depth as f64);
-    params.lfo_offset.set_value(synth.lfo.offset as f64);
-    params.lfo2_rate.set_value(synth.lfo2.rate as f64);
-    params.lfo2_depth.set_value(synth.lfo2.depth as f64);
-    params.lfo2_offset.set_value(synth.lfo2.offset as f64);
-    params.random_rate.set_value(synth.random.rate as f64);
-    params.mod_env_attack.set_value(synth.mod_env.attack as f64);
-    params.mod_env_decay.set_value(synth.mod_env.decay as f64);
-    params
-        .mod_env_sustain
-        .set_value(synth.mod_env.sustain as f64);
-    params
-        .mod_env_release
-        .set_value(synth.mod_env.release as f64);
-    params.macro1.set_value(synth.macro1 as f64);
-    params.macro2.set_value(synth.macro2 as f64);
-    params.macro3.set_value(synth.macro3 as f64);
-    params.macro4.set_value(synth.macro4 as f64);
+    for &id in DAW_PARAM_IDS {
+        if let Some(value) = read_daw_param_by_id(synth, id) {
+            params.set_plain(id, f64::from(value));
+        }
+    }
 }
 
 pub const DAW_PARAM_IDS: &[u32] = &[
@@ -423,6 +327,34 @@ mod tests {
             };
             assert_eq!(daw_param_id_by_key(key), Some(id));
         }
+    }
+
+    #[test]
+    fn all_host_parameters_round_trip_in_plain_units() {
+        let host = CzPluginParams::new();
+        let restored = CzPluginParams::new();
+        let mut synth = SynthParams::default();
+        assert_eq!(host.count(), DAW_PARAM_IDS.len());
+        for (index, &id) in DAW_PARAM_IDS.iter().enumerate() {
+            host.set_normalized(id, (index + 1) as f64 / (DAW_PARAM_IDS.len() + 1) as f64);
+        }
+        apply_daw_params(&mut synth, &host);
+        sync_all_daw_params_from_synth(&restored, &synth);
+        for &id in DAW_PARAM_IDS {
+            let expected = Some(host.get_plain(id).unwrap() as f32);
+            assert_eq!(
+                read_current_daw_param_by_id(&host, id),
+                expected,
+                "host {id}"
+            );
+            assert_eq!(read_daw_param_by_id(&synth, id), expected, "synth {id}");
+            assert_eq!(
+                read_current_daw_param_by_id(&restored, id),
+                expected,
+                "restored {id}"
+            );
+        }
+        assert_eq!(read_current_daw_param_by_id(&host, u32::MAX), None);
     }
 
     #[test]

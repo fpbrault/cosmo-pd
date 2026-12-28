@@ -7,11 +7,11 @@ use cosmo_synth_engine::params::{
 use cosmo_synth_engine::processor::{CosmoInputEvent, CosmoProcessor, CosmoTransportState};
 use truce::prelude::*;
 use truce_core::events::TransportInfo;
-use truce_core::midi::{norm_7bit, norm_pitch_bend};
+use truce_core::midi::{downconvert_to_midi1, norm_7bit, norm_pitch_bend};
 
 use crate::params::{
-    CzPluginParamsParamId, DAW_PARAM_IDS, apply_daw_params, daw_param, daw_param_key_by_id,
-    read_current_daw_param_by_id, read_daw_param_by_id, write_daw_param_by_id,
+    CzPluginParamsParamId, DAW_PARAM_IDS, daw_param_key_by_id, read_current_daw_param_by_id,
+    read_daw_param_by_id, write_daw_param_by_id,
 };
 use crate::plugin::CzPluginDspState;
 use crate::runtime_state::{NativeUiParamChange, ScopeFrame};
@@ -41,6 +41,15 @@ impl AudioRuntime {
             last_scope_hz: 220.0,
             scope_frame: ScopeFrame::default(),
             voice_limit: crate::global_settings::DEFAULT_VOICE_LIMIT as usize,
+        }
+    }
+
+    pub(crate) fn prepare_program_storage(&mut self) {
+        if let Some(proc) = &mut self.processor {
+            crate::factory_program::reserve(&mut self.cached_rt_synth_params);
+            crate::factory_program::reserve(
+                Arc::get_mut(&mut proc.params).expect("private render patch"),
+            );
         }
     }
 
@@ -104,10 +113,6 @@ impl CzPluginDspState {
         }
         write_daw_param_by_id(&mut self.audio.cached_rt_synth_params, id, f64::from(value));
         self.shared_state.synth.synth_params.automate(index, value);
-        self.shared_state
-            .synth
-            .rt_synth_params
-            .automate(index, value);
         self.shared_state.presets.session.mark_dirty();
         self.audio.cached_synth_params_version += 1;
         self.shared_state
@@ -132,9 +137,7 @@ impl CzPluginDspState {
 
     fn mapped_scalar(&mut self, params: &crate::params::CzPluginParams, i: usize, value: f32) {
         self.automate(i, value);
-        if let Some(param) = daw_param(params, DAW_PARAM_IDS[i]) {
-            param.set_value(f64::from(value));
-        }
+        params.set_plain(DAW_PARAM_IDS[i], f64::from(value));
     }
 
     fn apply_midi_mapping(
@@ -180,7 +183,6 @@ impl CzPluginDspState {
             }
             let synth = &self.shared_state.synth;
             synth.synth_params.map_cc(slot, value);
-            synth.rt_synth_params.map_cc(slot, value);
             self.shared_state.presets.session.mark_dirty();
             self.audio.cached_synth_params_version += 1;
             synth.synth_params_version.fetch_add(1, Ordering::Release);
@@ -234,7 +236,30 @@ impl CzPluginDspState {
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        if params_version == self.audio.cached_synth_params_version {
+        let audio = &mut self.audio;
+        let Some(proc) = audio.processor.as_mut() else {
+            return;
+        };
+        if !self.shared_state.patches.consume(|patch, reset| {
+            let incoming = Arc::get_mut(&mut patch.processor).expect("private editor patch");
+            for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
+                let value = if scheduled & (1 << i) != 0 {
+                    read_daw_param_by_id(&audio.cached_rt_synth_params, id)
+                } else {
+                    read_current_daw_param_by_id(params, id)
+                };
+                if let Some(value) = value {
+                    write_daw_param_by_id(&mut patch.cached, id, f64::from(value));
+                    write_daw_param_by_id(incoming, id, f64::from(value));
+                }
+            }
+            if reset {
+                proc.reset_audio_state();
+            }
+            std::mem::swap(&mut audio.cached_rt_synth_params, &mut patch.cached);
+            std::mem::swap(&mut proc.params, &mut patch.processor);
+            proc.set_shared_params(Arc::clone(&proc.params));
+        }) {
             for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
                 if scheduled & (1 << i) == 0
                     && let Some(current) = read_current_daw_param_by_id(params, id)
@@ -246,34 +271,6 @@ impl CzPluginDspState {
                 }
             }
             return;
-        }
-
-        // Only full patch changes need to rebuild the render snapshot.
-        let mut merged = (*self.shared_state.synth.rt_synth_params.load_full()).clone();
-        apply_daw_params(&mut merged, params);
-        for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {
-            if scheduled & (1 << i) != 0
-                && let Some(prev) = read_daw_param_by_id(&self.audio.cached_rt_synth_params, id)
-            {
-                write_daw_param_by_id(&mut merged, id, f64::from(prev));
-            }
-        }
-        self.audio.cached_rt_synth_params = merged.clone();
-        if self
-            .shared_state
-            .preset_reset_pending
-            .swap(false, Ordering::Acquire)
-        {
-            // Preset change: clear old voices/FX before new params take effect.
-            // reset_audio_state() is the hard reset that stops all voices, clears
-            // sustain/mod state, and reinitializes FX. Without this, the old voices
-            // would receive the new preset params for at least one block.
-            if let Some(ref mut proc) = self.audio.processor {
-                proc.reset_audio_state();
-            }
-        }
-        if let Some(ref mut proc) = self.audio.processor {
-            proc.set_shared_params(Arc::new(merged));
         }
         self.audio.cached_synth_params_version = params_version;
     }
@@ -304,7 +301,7 @@ impl CzPluginDspState {
             .push((channel, cc, value));
     }
 
-    pub(crate) fn handle_host_event_side_effects(
+    fn handle_host_event_side_effects(
         &mut self,
         params: &crate::params::CzPluginParams,
         body: &EventBody,
@@ -313,12 +310,6 @@ impl CzPluginDspState {
             EventBody::ControlChange {
                 channel, cc, value, ..
             } => self.handle_cc_side_effects(params, *channel, *cc, *value),
-            EventBody::ControlChange2 {
-                channel, cc, value, ..
-            } => {
-                let raw_value = (*value / 128) as u8;
-                self.handle_cc_side_effects(params, *channel, *cc, raw_value);
-            }
             EventBody::ParamChange { id, value } => {
                 if let Some(i) = DAW_PARAM_IDS.iter().position(|key| key == id) {
                     self.automate(i, *value as f32);
@@ -328,13 +319,13 @@ impl CzPluginDspState {
             | EventBody::ProgramChange2 { program, .. }
                 if usize::from(*program) < crate::ffi::factory_preset_count() =>
             {
-                self.apply_factory_preset(params, usize::from(*program), false);
+                self.apply_factory_preset(params, usize::from(*program));
             }
             _ => {}
         }
     }
 
-    pub(crate) fn host_event_to_engine_event(body: &EventBody) -> Option<CosmoInputEvent> {
+    fn host_event_to_engine_event(body: &EventBody) -> Option<CosmoInputEvent> {
         match body {
             EventBody::NoteOff { note, .. } | EventBody::NoteOff2 { note, .. } => {
                 Some(CosmoInputEvent::NoteOff { note: *note })
@@ -360,13 +351,6 @@ impl CzPluginDspState {
                 channel: *channel,
                 cc: *cc,
                 value: *value,
-            }),
-            EventBody::ControlChange2 {
-                channel, cc, value, ..
-            } => Some(CosmoInputEvent::ControlChange {
-                channel: *channel,
-                cc: *cc,
-                value: (*value / 128) as u8,
             }),
             EventBody::PitchBend { value, .. } => Some(CosmoInputEvent::PitchBend {
                 value: norm_pitch_bend(*value),
@@ -409,6 +393,15 @@ impl CzPluginDspState {
                 cursor = end;
             }
             self.handle_host_event_with_params(params, &event.body);
+            // Hard resets clear the transport. Keep this block's host tempo
+            // for notes following a program change at the same sample.
+            if matches!(
+                event.body,
+                EventBody::ProgramChange { .. } | EventBody::ProgramChange2 { .. }
+            ) && let Some(proc) = self.audio.processor.as_mut()
+            {
+                proc.apply_transport_state(transport);
+            }
         }
         self.flush_automation_ui();
         if cursor < num_samples {
@@ -452,12 +445,23 @@ impl CzPluginDspState {
         params: &crate::params::CzPluginParams,
         body: &EventBody,
     ) {
+        // Only CCs use a 7-bit path. Keep full resolution for MIDI 2 notes,
+        // pressure and pitch bend. Reject invalid CCs before MIDI Learn.
+        let converted;
+        let body = if matches!(body, EventBody::ControlChange2 { .. }) {
+            let Some(cc) = downconvert_to_midi1(body) else {
+                return;
+            };
+            converted = cc;
+            &converted
+        } else {
+            body
+        };
         if matches!(
             body,
             EventBody::ProgramChange { .. }
                 | EventBody::ProgramChange2 { .. }
                 | EventBody::ControlChange { .. }
-                | EventBody::ControlChange2 { .. }
         ) {
             self.flush_automation_ui();
         }

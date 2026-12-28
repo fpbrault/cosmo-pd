@@ -20,9 +20,8 @@ use crate::runtime_state::PluginSharedState;
 #[cfg(test)]
 use crate::runtime_state::{
     ScopeBuffer, ScopeFrame, SharedEditorState, SharedMidiMappings, SharedPresetSession,
-    SharedRtSynthParams, SharedRuntimeModSources, SharedRuntimeVoiceStates, SharedSynthParams,
-    SharedTransportSnapshot, SynthParamsVersion, TransportSnapshot, UI_INPUT_QUEUE_CAPACITY,
-    UiInputQueue,
+    SharedRuntimeModSources, SharedRuntimeVoiceStates, SharedSynthParams, SharedTransportSnapshot,
+    SynthParamsVersion, TransportSnapshot, UI_INPUT_QUEUE_CAPACITY, UiInputQueue,
 };
 #[cfg(test)]
 use arc_swap::ArcSwap;
@@ -103,7 +102,6 @@ impl BackgroundTask for PublishStateSnapshot {
 fn handle_ipc_invoke(
     request: cosmo_pd101_bridge_types::PluginIpcRequest,
     synth_params: &SharedSynthParams,
-    rt_synth_params: &SharedRtSynthParams,
     runtime_mod_sources: &SharedRuntimeModSources,
     runtime_voice_states: &SharedRuntimeVoiceStates,
     transport_snapshot: &SharedTransportSnapshot,
@@ -119,7 +117,6 @@ fn handle_ipc_invoke(
     let shared_state = Arc::new(PluginSharedState {
         synth: crate::runtime_state::SynthParamState {
             synth_params: synth_params.clone(),
-            rt_synth_params: rt_synth_params.clone(),
             synth_params_version: synth_params_version.clone(),
         },
         telemetry: crate::runtime_state::RuntimeTelemetry {
@@ -158,7 +155,7 @@ fn handle_ipc_invoke(
         state_snapshot_synth_version: AtomicU64::new(0),
         state_snapshot_generation: AtomicU64::new(0),
         voice_limit: std::sync::atomic::AtomicU8::new(crate::global_settings::DEFAULT_VOICE_LIMIT),
-        preset_reset_pending: std::sync::atomic::AtomicBool::new(false),
+        patches: Default::default(),
     });
     crate::ipc::IpcContext::new(shared_state, params.clone())
         .invoke_envelope(&cosmo_pd101_bridge_types::PluginIpcEnvelope { id: 0, request })?
@@ -217,11 +214,10 @@ impl CzPluginDspState {
                 crate::global_settings::PluginGlobalSettings::default()
             });
         let voice_limit = global_settings.clamped_voice_limit() as usize;
-        let mut audio = AudioRuntime::new(default_rt_params.clone());
+        let mut audio = AudioRuntime::new(default_rt_params);
         audio.voice_limit = voice_limit;
         let shared_state = Arc::new(PluginSharedState::new(
-            default_params.clone(),
-            default_rt_params.clone(),
+            default_params,
             preset_library.clone(),
             crate::session_state::MidiLearnState {
                 bindings: global_settings.midi_learn_bindings,
@@ -286,13 +282,9 @@ impl CzPluginDspState {
     ) {
         sync_all_daw_params_from_synth(plugin_params, &params);
 
-        let rt_params = Arc::new(build_rt_synth_params(&params));
+        let rt_params = build_rt_synth_params(&params);
         self.shared_state.synth.synth_params.store(Arc::new(params));
-        self.shared_state
-            .synth
-            .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        self.audio.cached_rt_synth_params = (*rt_params).clone();
+        self.audio.cached_rt_synth_params = rt_params;
         self.shared_state
             .synth
             .synth_params_version
@@ -317,8 +309,9 @@ impl CzPluginDspState {
 
         if let Some(proc) = self.audio.processor.as_mut() {
             proc.reset_audio_state();
-            proc.set_shared_params(Arc::new((*rt_params).clone()));
+            proc.set_shared_params(Arc::new(self.audio.cached_rt_synth_params.clone()));
         }
+        self.audio.prepare_program_storage();
         if publish_snapshot {
             publish_state_snapshot(self.shared_state.as_ref());
         }
@@ -355,24 +348,27 @@ impl CzPluginDspState {
         );
     }
 
-    pub(crate) fn apply_factory_preset(
-        &mut self,
-        plugin_params: &CzPluginParams,
-        index: usize,
-        publish_snapshot: bool,
-    ) {
-        let Some(params) = crate::ffi::factory_preset_params(index).cloned() else {
+    pub(crate) fn apply_factory_preset(&mut self, plugin_params: &CzPluginParams, index: usize) {
+        let Some(src) = crate::ffi::factory_preset_params(index) else {
             return;
         };
-        let identity = crate::ffi::factory_preset_identity(index)
-            .map(|(id, name)| (id.to_string(), name.to_string()));
-        self.apply_preset_state(
-            plugin_params,
-            identity.as_ref().map(|(id, _)| id.clone()),
-            identity.as_ref().map(|(_, name)| name.clone()),
-            params,
-            publish_snapshot,
-        );
+        let Some(proc) = self.audio.processor.as_mut() else {
+            return;
+        };
+        let dst = Arc::get_mut(&mut proc.params).expect("private render patch");
+        crate::factory_program::copy_program(dst, src);
+        crate::factory_program::copy_program(&mut self.audio.cached_rt_synth_params, src);
+        proc.reset_audio_state();
+        proc.set_shared_params(Arc::clone(&proc.params));
+        sync_all_daw_params_from_synth(plugin_params, src);
+        let shared = &self.shared_state;
+        shared.synth.synth_params.select_program(index);
+        shared.presets.session.select_program(index);
+        self.audio.cached_synth_params_version = shared
+            .synth
+            .synth_params_version
+            .fetch_add(1, Ordering::AcqRel)
+            .wrapping_add(1);
     }
 }
 
@@ -390,23 +386,19 @@ impl PluginLogic for CzPlugin {
             config.sample_rate,
             plugin_log_path()
         ));
+        state.shared_state.patches.discard();
         let sr = config.sample_rate as f32;
         let mut processor = CosmoProcessor::new(sr);
         let mut current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut current_params, params);
-        let rt_params = Arc::new(build_rt_synth_params(&current_params));
-        processor.set_shared_params(Arc::new((*rt_params).clone()));
+        let rt_params = build_rt_synth_params(&current_params);
+        processor.set_shared_params(Arc::new(rt_params.clone()));
         state
             .shared_state
             .synth
             .synth_params
             .store(Arc::new(current_params));
-        state
-            .shared_state
-            .synth
-            .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        state.audio.cached_rt_synth_params = (*rt_params).clone();
+        state.audio.cached_rt_synth_params = rt_params;
         state.audio.cached_synth_params_version = state
             .shared_state
             .synth
@@ -414,6 +406,7 @@ impl PluginLogic for CzPlugin {
             .load(Ordering::Acquire);
         processor.set_voice_limit(state.audio.voice_limit);
         state.audio.processor = Some(processor);
+        state.audio.prepare_program_storage();
         state.audio.mono_output.resize(config.max_block_size, 0.0);
         state
             .shared_state
@@ -480,6 +473,7 @@ impl PluginLogic for CzPlugin {
         let session = crate::session_state::deserialize_state(data)
             .map_err(|_| StateLoadError::Malformed("unknown state format"))?;
 
+        state.shared_state.patches.discard();
         let synth_params = session.synth_params;
 
         let mut stored_session = (*state.shared_state.presets.session.load_full()).clone();
@@ -501,18 +495,13 @@ impl PluginLogic for CzPlugin {
             .editor_state
             .store(session.editor_state.map(Arc::new));
 
-        let rt_params = Arc::new(build_rt_synth_params(&synth_params));
+        let rt_params = build_rt_synth_params(&synth_params);
         state
             .shared_state
             .synth
             .synth_params
             .store(Arc::new(synth_params));
-        state
-            .shared_state
-            .synth
-            .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        state.audio.cached_rt_synth_params = (*rt_params).clone();
+        state.audio.cached_rt_synth_params = rt_params;
         state
             .shared_state
             .synth
@@ -523,14 +512,11 @@ impl PluginLogic for CzPlugin {
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        state
-            .shared_state
-            .preset_reset_pending
-            .swap(false, Ordering::AcqRel);
         if let Some(proc) = state.audio.processor.as_mut() {
             proc.reset_audio_state();
-            proc.set_shared_params(Arc::new((*rt_params).clone()));
+            proc.set_shared_params(Arc::new(state.audio.cached_rt_synth_params.clone()));
         }
+        state.audio.prepare_program_storage();
         publish_serialized_state_snapshot(
             state.shared_state.as_ref(),
             data.to_vec(),
@@ -540,20 +526,16 @@ impl PluginLogic for CzPlugin {
     }
 
     fn state_changed(state: &mut Self::DspState, params: &Self::Params) {
+        state.shared_state.patches.discard();
         let mut synth_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut synth_params, params);
-        let rt_params = Arc::new(build_rt_synth_params(&synth_params));
+        let rt_params = build_rt_synth_params(&synth_params);
         state
             .shared_state
             .synth
             .synth_params
             .store(Arc::new(synth_params));
-        state
-            .shared_state
-            .synth
-            .rt_synth_params
-            .store(Arc::clone(&rt_params));
-        state.audio.cached_rt_synth_params = (*rt_params).clone();
+        state.audio.cached_rt_synth_params = rt_params;
         state
             .shared_state
             .synth
@@ -565,8 +547,9 @@ impl PluginLogic for CzPlugin {
             .synth_params_version
             .load(Ordering::Acquire);
         if let Some(ref mut proc) = state.audio.processor {
-            proc.set_shared_params(Arc::new((*rt_params).clone()));
+            proc.set_shared_params(Arc::new(state.audio.cached_rt_synth_params.clone()));
         }
+        state.audio.prepare_program_storage();
     }
 
     fn editor(params: Arc<Self::Params>) -> Box<dyn Editor> {

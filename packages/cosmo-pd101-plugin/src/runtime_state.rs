@@ -42,9 +42,9 @@ pub enum NativeUiParamChange {
 
 pub type UiParamChangeQueue = Arc<ArrayQueue<NativeUiParamChange>>;
 mod automation;
+mod patches;
 pub use automation::{ParamSnapshots, PresetSnapshots};
 pub type SharedSynthParams = Arc<ParamSnapshots>;
-pub type SharedRtSynthParams = Arc<ParamSnapshots>;
 pub type SharedRuntimeModSources = Arc<ArcSwap<RuntimeModSources>>;
 pub type SharedRuntimeVoiceStates = Arc<ArcSwap<Vec<RuntimeVoiceDebugState>>>;
 pub type SharedTransportSnapshot = Arc<TransportSnapshot>;
@@ -360,7 +360,6 @@ impl TransportSnapshot {
 #[derive(Clone)]
 pub struct SynthParamState {
     pub synth_params: SharedSynthParams,
-    pub rt_synth_params: SharedRtSynthParams,
     pub synth_params_version: SynthParamsVersion,
 }
 
@@ -426,17 +425,12 @@ pub struct PluginSharedState {
     pub state_snapshot_generation: AtomicU64,
     /// Runtime voice limit (1-16). Read/written by IPC, consumed by audio thread.
     pub voice_limit: AtomicU8,
-    /// Set by `LoadPreset` IPC handler before publishing new params/version.
-    /// Consumed by the audio thread in `sync_runtime_params_from_host` to call
-    /// `processor.reset_audio_state()` *before* applying the new preset params.
-    /// Ordering: IPC thread stores (Release), audio thread swaps (Acquire).
-    pub preset_reset_pending: AtomicBool,
+    pub(crate) patches: patches::EditorPatches,
 }
 
 impl PluginSharedState {
     pub fn new(
         default_params: SynthParams,
-        default_rt_params: SynthParams,
         preset_library: Arc<Mutex<PresetLibrary>>,
         midi_learn_state: MidiLearnState,
         voice_limit: u8,
@@ -445,7 +439,6 @@ impl PluginSharedState {
         Self {
             synth: SynthParamState {
                 synth_params: Arc::new(ParamSnapshots::new(default_params)),
-                rt_synth_params: Arc::new(ParamSnapshots::new(default_rt_params)),
                 synth_params_version: Arc::new(AtomicU64::new(0)),
             },
             telemetry: RuntimeTelemetry {
@@ -470,7 +463,7 @@ impl PluginSharedState {
             state_snapshot_synth_version: AtomicU64::new(0),
             state_snapshot_generation: AtomicU64::new(0),
             voice_limit: AtomicU8::new(voice_limit),
-            preset_reset_pending: AtomicBool::new(false),
+            patches: Default::default(),
         }
     }
 }
@@ -484,7 +477,6 @@ mod tests {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
         let state = PluginSharedState::new(
-            params.clone(),
             params,
             library,
             MidiLearnState::default(),
@@ -527,7 +519,6 @@ mod tests {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
         let state = PluginSharedState::new(
-            params.clone(),
             params,
             library,
             MidiLearnState::default(),

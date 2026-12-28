@@ -6,6 +6,7 @@ static TEST_ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDi
 
 pub mod audio_runtime;
 pub mod diagnostics;
+mod factory_program;
 pub mod ffi;
 pub mod global_settings;
 pub mod gui;

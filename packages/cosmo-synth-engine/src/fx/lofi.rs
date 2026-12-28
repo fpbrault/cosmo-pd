@@ -96,6 +96,33 @@ impl LoFiFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        self.delay.clear();
+        self.flutter_phase = 0.23;
+        self.lp_state = 0.0;
+        self.hp_state = 0.0;
+        self.hp_prev = 0.0;
+        self.sr_reduction_counter = 0.0;
+        self.sr_hold = 0.0;
+        self.rng = 12345;
+        self.crackle_timer = 0.0;
+        self.crackle_block_period = 0.05;
+        self.crackle_event_phase = 0.0;
+        self.crackle_event_amp = 0.0;
+        self.crackle_drop_gain = 1.0;
+        self.crackle_drop_target = 1.0;
+        self.noise_hp = 0.0;
+        self.crackle_env = 0.0;
+        self.crackle_pop_phase = 0.0;
+        self.sat_memory = 0.0;
+        self.wow_noise = 0.0;
+        self.wow_noise_target = 0.0;
+        self.wow_noise_timer = 0.0;
+        self.flutter_phase2 = 0.47;
+        self.flutter_phase3 = 0.89;
+        self.wow_phase = 0.0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
             return sample;

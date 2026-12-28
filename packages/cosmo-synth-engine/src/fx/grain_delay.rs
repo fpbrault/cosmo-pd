@@ -23,7 +23,7 @@ impl Grain {
 }
 
 pub struct GrainDelayFx {
-    delay_line: DelayLine,
+    pub(super) delay_line: Option<DelayLine>,
     pub time: f32,
     pub feedback: f32,
     pub scatter: f32,
@@ -43,8 +43,12 @@ pub struct GrainDelayFx {
 impl GrainDelayFx {
     pub fn new(sr: f32) -> Self {
         let buf_len = (2.0 * sr).round() as usize;
+        Self::with_line(sr, Some(DelayLine::new(buf_len)))
+    }
+
+    pub(super) fn with_line(sr: f32, delay_line: Option<DelayLine>) -> Self {
         Self {
-            delay_line: DelayLine::new(buf_len),
+            delay_line,
             time: 0.25,
             feedback: 0.0,
             scatter: 0.0,
@@ -62,9 +66,20 @@ impl GrainDelayFx {
         }
     }
 
+    pub(super) fn clear_history(&mut self) {
+        if let Some(line) = &mut self.delay_line {
+            line.clear();
+        }
+        self.grains = [Grain::inactive(); GRAIN_COUNT];
+        self.spawn_counter = 0.0;
+        self.spawn_index = 0;
+    }
+
     pub fn process(&mut self, sample: f32) -> f32 {
         if !self.enabled || self.mix <= 0.0 {
-            self.delay_line.write(sample);
+            if let Some(line) = &mut self.delay_line {
+                line.write(sample);
+            }
             return sample;
         }
 
@@ -74,6 +89,9 @@ impl GrainDelayFx {
             self.spawn_counter += self.spawn_interval_samples();
         }
 
+        let Some(line) = &mut self.delay_line else {
+            return sample;
+        };
         let mut wet = 0.0;
         let mut gain_sum = 0.0;
         for grain in &mut self.grains {
@@ -90,7 +108,7 @@ impl GrainDelayFx {
             let pitch_ratio = (2.0_f32).powf(self.pitch_semitones.clamp(-24.0, 24.0) / 12.0);
             let read_rate_delta = pitch_ratio - 1.0;
             let read_offset = (grain.offset - grain.age * read_rate_delta).max(1.0);
-            wet += self.delay_line.read_at_fractional(read_offset) * window;
+            wet += line.read_at_fractional(read_offset) * window;
             gain_sum += window;
             grain.age += 1.0;
         }
@@ -99,8 +117,7 @@ impl GrainDelayFx {
             wet /= gain_sum;
         }
 
-        self.delay_line
-            .write(sample + wet * self.feedback.clamp(0.0, 0.85));
+        line.write(sample + wet * self.feedback.clamp(0.0, 0.85));
 
         // ECO quality mode: linear crossfade is cheaper than equal-power trig mix.
         let mix = self.mix.clamp(0.0, 1.0);
