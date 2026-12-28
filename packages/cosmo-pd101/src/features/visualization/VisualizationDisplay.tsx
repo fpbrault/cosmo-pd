@@ -11,8 +11,6 @@ import {
 	AdaptivePerformanceQuality,
 	getInitialPerformanceTier,
 	getPerformanceDisplayProfile,
-	performanceDiagnosticsEnabled,
-	recordPerformanceMeasure,
 } from "@/components/performance/displayPerformance";
 import { useScopeContext } from "@/context/ScopeContext";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
@@ -225,7 +223,6 @@ export function VisualizationDisplay({
 			selectedTier,
 			scopePerformanceMode === "constrained" ? "balanced" : "high",
 		);
-		const diagnosticsEnabled = performanceDiagnosticsEnabled();
 		historyStateRef.current = createHistoryRendererState();
 		phaseLockRef.current.reset();
 		gridCanvasRef.current = null;
@@ -406,13 +403,6 @@ export function VisualizationDisplay({
 				canvas.dataset.performanceTier = tier;
 			}
 			canvas.dataset.performanceTier = tier;
-			if (diagnosticsEnabled) {
-				recordPerformanceMeasure(
-					`cz-performance-display-draw-${surface}`,
-					drawStartedAt,
-					drawFinishedAt,
-				);
-			}
 		};
 
 		// Paint the backdrop synchronously so the canvas is sized before the

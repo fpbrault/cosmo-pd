@@ -1,98 +1,31 @@
 #!/usr/bin/env bun
 import { readFile, writeFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
 
-const COMMENT_MARKER = "<!-- perf-benchmark-comment -->";
+const { values } = parseArgs({
+	options: {
+		"engine-compare": { type: "string" },
+		"base-ref": { type: "string", default: "main" },
+		out: { type: "string" },
+	},
+});
 
-function parseArgs(argv) {
-	const options = {
-		engineComparePath: "",
-		uiComparePath: "",
-		out: "",
-		baseRef: "main",
-		marker: COMMENT_MARKER,
-		uiOnly: false,
-	};
+if (!values.out) throw new Error("Missing required --out argument");
 
-	for (let index = 0; index < argv.length; index += 1) {
-		const arg = argv[index];
-		const next = argv[index + 1];
-		if (arg === "--engine-compare" && next) {
-			options.engineComparePath = next;
-			index += 1;
-		} else if (arg === "--ui-compare" && next) {
-			options.uiComparePath = next;
-			index += 1;
-		} else if (arg === "--out" && next) {
-			options.out = next;
-			index += 1;
-		} else if (arg === "--base-ref" && next) {
-			options.baseRef = next;
-			index += 1;
-		} else if (arg === "--marker" && next) {
-			options.marker = next;
-			index += 1;
-		} else if (arg === "--ui-only") {
-			options.uiOnly = true;
-		}
-	}
+const report = values["engine-compare"]
+	? await readFile(values["engine-compare"], "utf8").catch(() => "")
+	: "";
+const comparison = report.trim().replaceAll("\\n", "\n");
 
-	if (!options.out) {
-		throw new Error("Missing required --out argument");
-	}
+const markdown = [
+	"<!-- perf-benchmark-comment -->",
+	`## Engine Benchmarks vs ${values["base-ref"]}`,
+	"",
+	"### Rust Engine",
+	comparison ? `\n${comparison}` : "Unavailable.",
+	"",
+	`_Updated: ${new Date().toISOString()}_`,
+].join("\n");
 
-	return options;
-}
-
-async function readOptionalText(filePath) {
-	if (!filePath) {
-		return null;
-	}
-
-	try {
-		return await readFile(filePath, "utf8");
-	} catch {
-		return null;
-	}
-}
-
-function renderSection(title, body) {
-	const trimmed = body?.trim();
-	if (!trimmed) {
-		return `### ${title}\nUnavailable.`;
-	}
-
-	let normalized = trimmed;
-	if (normalized.includes("\\n")) {
-		normalized = normalized.replaceAll("\\n", "\n");
-	}
-
-	return `### ${title}\n\n${normalized}`;
-}
-
-const options = parseArgs(process.argv.slice(2));
-const [engineCompare, uiCompare] = await Promise.all([
-	readOptionalText(options.engineComparePath),
-	readOptionalText(options.uiComparePath),
-]);
-
-const markdown = options.uiOnly
-	? [
-			options.marker,
-			`## Web Display Benchmarks vs ${options.baseRef}`,
-			"",
-			renderSection("Display comparison", uiCompare),
-			"",
-			`_Updated: ${new Date().toISOString()}_`,
-		].join("\n")
-	: [
-			options.marker,
-			`## Engine Benchmarks vs ${options.baseRef}`,
-			"",
-			renderSection("Rust Engine", engineCompare),
-			...(uiCompare ? ["", renderSection("Web UI", uiCompare)] : []),
-			"",
-			`_Updated: ${new Date().toISOString()}_`,
-		].join("\n");
-
-await writeFile(options.out, `${markdown}\n`, "utf8");
+await writeFile(values.out, `${markdown}\n`, "utf8");
 console.log(markdown);
