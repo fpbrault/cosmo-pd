@@ -246,10 +246,16 @@ jobs:
           echo "release_ref=${tag}" >> "$GITHUB_OUTPUT"
           echo "release_sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
+  desktop-editor:
+    needs: release-metadata
+    uses: ./.github/workflows/desktop-editor.yml
+    with:
+      revision: ${{ needs.release-metadata.outputs.release_sha }}
+
   build-and-package:
     name: Build and package plugins (${{ matrix.platform }})
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
-    needs: [release-metadata]
+    needs: [release-metadata, desktop-editor]
     env:
       TRUCE_SIGNING_IDENTITY: ${{ secrets.TRUCE_SIGNING_IDENTITY }}
       TRUCE_INSTALLER_SIGNING_IDENTITY: ${{ secrets.TRUCE_INSTALLER_SIGNING_IDENTITY }}
@@ -307,9 +313,10 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      - name: Build webview
-        run: bun run build:web
-        working-directory: packages/cosmo-pd101-plugin
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-editor
+          path: packages/cosmo-pd101-plugin/webview/dist
 
       - name: Install Linux packaging dependencies
         if: matrix.platform == 'linux'
@@ -418,8 +425,16 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.release-metadata.outputs.release_sha }}
 
+      # Exact releases can target a commit with an older validation action.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: validation-tools
+          sparse-checkout: .github/actions/validate-plugins
+          persist-credentials: false
+
       - name: Run plugin validation action
-        uses: ./.github/actions/validate-plugins
+        uses: ./validation-tools/.github/actions/validate-plugins
         with:
           pluginCrate: cosmo-pd101-plugin
 
