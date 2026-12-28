@@ -73,12 +73,18 @@ const environmentInputNames = [
 	"IPHONEOS_DEPLOYMENT_TARGET",
 ];
 
+// Xcode exports these settings, but Swift treats SWIFT_* in child processes
+// as runtime options. Keep them out of both toolchain probes and Cargo builds.
+const childEnv = { ...process.env };
+delete childEnv.SWIFT_DEBUG_INFORMATION_FORMAT;
+delete childEnv.SWIFT_DEBUG_INFORMATION_VERSION;
+
 async function runText(command, args, options = {}) {
 	const proc = Bun.spawn([command, ...args], {
 		cwd: repoRoot,
 		stdout: "pipe",
 		stderr: options.ignoreErrors ? "pipe" : "inherit",
-		env: process.env,
+		env: childEnv,
 	});
 
 	const stdout = await new Response(proc.stdout).text();
@@ -102,7 +108,7 @@ async function runInherited(command, args) {
 
 	const proc = Bun.spawn([command, ...args], {
 		cwd: repoRoot,
-		env: process.env,
+		env: childEnv,
 		stdout: "inherit",
 		stderr: "inherit",
 	});

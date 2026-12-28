@@ -33,6 +33,19 @@ jobs:
           xcrun --sdk iphonesimulator --show-sdk-version
           rustc --version
           bun --version
+      - name: Identify Apple toolchain
+        id: apple
+        run: |
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Cache host, device and simulator dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-auv3-${{ steps.apple.outputs.build }}
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: |
+            packages/cosmo-pd101-plugin-auv3/Build/ClangModuleCache
+            ${{ runner.temp }}/CosmoDerivedData/ModuleCache.noindex
       - run: bun install --frozen-lockfile
       - name: Run AUv3 bridge and Swift support tests
         run: bun --filter @cosmo/cosmo-pd101-plugin-auv3 test
