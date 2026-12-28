@@ -1,0 +1,44 @@
+name: Web
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  web-tests:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Unit Tests
+            suite: unit
+            os: ubuntu-latest
+          - check: Browser Tests
+            suite: browser
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        shell: bash
+
+      - name: Install Playwright Chromium
+        if: matrix.suite == 'browser'
+        run: bunx playwright install chromium chromium-headless-shell --with-deps
+        shell: bash
+
+      - name: Run unit tests
+        if: matrix.suite == 'unit'
+        run: bun run test:unit
+
+      - name: Run browser tests
+        if: matrix.suite == 'browser'
+        run: bun --filter @cosmo/cosmo-pd101 test:browser

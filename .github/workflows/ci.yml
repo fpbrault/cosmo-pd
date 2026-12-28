@@ -11,13 +11,6 @@ permissions:
   pull-requests: write
 
 jobs:
-  ios-auv3:
-    uses: ./.github/workflows/ios-auv3.yml
-    permissions:
-      contents: read
-    with:
-      revision: ${{ github.sha }}
-
   semantic-pr-title:
     name: Validate PR title
     if: github.event_name == 'pull_request'
@@ -59,74 +52,21 @@ jobs:
         run: bun run ./scripts/cargo-fmt-workspace.mjs --check
         shell: bash
 
-  engine:
-    needs: desktop-editor
-    uses: ./.github/workflows/engine-checks.yml
-
   web-tests:
-    # Keep the check names required by the main branch ruleset.
-    name: ${{ matrix.check }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - check: Unit Tests
-            suite: unit
-            os: ubuntu-latest
-          - check: Browser Tests (Vitest Browser Mode)
-            suite: browser
-            os: ubuntu-24.04
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
+    name: Web
+    uses: ./.github/workflows/web-checks.yml
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        shell: bash
-
-      - name: Install Playwright Chromium
-        if: matrix.suite == 'browser'
-        run: bunx playwright install chromium chromium-headless-shell --with-deps
-        shell: bash
-
-      - name: Run unit tests
-        if: matrix.suite == 'unit'
-        run: bun run test:unit
-
-      - name: Run browser tests
-        if: matrix.suite == 'browser'
-        run: bun --filter @cosmo/cosmo-pd101 test:browser
-
+  # Keep the shared editor build independent so all three consumers start together.
   desktop-editor:
-    uses: ./.github/workflows/desktop-editor.yml
-    with:
-      revision: ${{ github.sha }}
-      ci: true
-
-  plugin-webview-tests:
-    name: ${{ matrix.check }}
-    needs: desktop-editor
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - check: Plugin Webview Unit Tests
-            suite: unit
-            os: ubuntu-latest
-          - check: Plugin Webview Browser Tests (Vitest Browser Mode)
-            suite: browser
-            os: ubuntu-24.04
-          - check: Plugin Webview E2E Tests
-            suite: e2e
-            os: ubuntu-24.04
-    runs-on: ${{ matrix.os }}
+    name: Build Library & Editor
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -137,111 +77,112 @@ jobs:
         run: bun install --frozen-lockfile
         shell: bash
 
-      - name: Install plugin webview dependencies
-        run: cd packages/cosmo-pd101-plugin/webview && bun install --frozen-lockfile
-        shell: bash
-
-      - name: Restore cosmo-pd101 lib-dist
+      - name: Restore cosmo-pd101 lib-dist cache
         id: cosmo-pd101-lib-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache@v6
         with:
           path: packages/cosmo-pd101/lib-dist
           key: cosmo-pd101-lib-dist-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/cosmo-pd101-presets/**', 'bun.lock', 'packages/cosmo-pd101/package.json', 'packages/cosmo-pd101/tsconfig.json', 'packages/cosmo-pd101/src/**', 'packages/cosmo-pd101/scripts/gen-bindings.mjs', 'packages/cosmo-synth-engine/src/**', 'packages/cosmo-synth-engine/Cargo.toml', 'packages/cosmo-synth-engine/export_specta_bindings.rs', 'packages/cosmo-pd101-bridge-types/src/**', 'packages/cosmo-pd101-bridge-types/Cargo.toml', 'packages/cosmo-pd101-bridge-types/export_specta_bindings.rs') }}
+
+      - name: Restore editor build dependencies
+        if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: desktop-editor
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build cosmo-pd101 lib-dist
         if: steps.cosmo-pd101-lib-cache.outputs.cache-hit != 'true'
         run: bun --filter @cosmo/cosmo-pd101 build:lib
         shell: bash
 
-      - name: Install Playwright Chromium
-        if: matrix.suite != 'unit'
-        run: bunx playwright install chromium chromium-headless-shell --with-deps
-        shell: bash
+      - name: Build editor with the prepared library
+        working-directory: packages/cosmo-pd101-plugin/webview
+        run: bun run typecheck && bunx --bun vite build
 
-      - name: Run plugin webview tests
-        run: bun --filter @cosmo/cosmo-pd101-plugin test:${{ matrix.suite }}
-
-  build-plugins:
-    needs: desktop-editor
-    name: Build plugins (${{ matrix.platform }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: macos
-          - os: ubuntu-24.04
-            platform: linux
-          - os: windows-latest
-            platform: windows
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Linux packaging dependencies
-        if: matrix.platform == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
-
-      - uses: actions/download-artifact@v8
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-editor
           path: packages/cosmo-pd101-plugin/webview/dist
-
-      - name: Set up native build
-        uses: ./.github/actions/build-plugins
-
-      - name: Build universal macOS plugins
-        if: matrix.platform == 'macos'
-        env:
-          ARCH: universal
-        run: |
-          bun scripts/build-native-plugin.mjs build
-          test -d "target/bundles/Cosmo PD-101.vst3"
-
-      - name: Verify Linux installer and plugin factories
-        if: matrix.platform == 'linux'
-        run: |
-          node --test scripts/gumroad-installers.test.mjs
-          bun scripts/build-native-plugin.mjs package
-          bash scripts/check-linux-package.sh
-
-      - name: Verify Windows installer and plugin factories
-        if: matrix.platform == 'windows'
-        shell: bash
-        run: |
-          choco install innosetup --no-progress -y
-          bun scripts/build-native-plugin.mjs package
-          for format in vst3 clap; do
-            python scripts/check-plugin-factory.py "$format" "target/x86_64-pc-windows-msvc/release/cosmo_pd101_plugin_${format}.dll"
-          done
-
-      - uses: actions/upload-artifact@v7
-        if: matrix.platform == 'windows'
-        with:
-          name: plugins-windows
-          path: target/dist/*.exe
           if-no-files-found: error
           retention-days: 7
           overwrite: true
 
-  validate-plugins:
-    name: Validate plugins (${{ matrix.platform }})
-    needs: build-plugins
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # - os: macos-latest
-          #   platform: macos
-          - os: windows-latest
-            platform: windows
-    runs-on: ${{ matrix.os }}
+  engine:
+    name: Engine
+    needs: desktop-editor
+    uses: ./.github/workflows/engine-checks.yml
+
+  plugin-webview-tests:
+    name: Plugin Webview
+    needs: desktop-editor
+    uses: ./.github/workflows/webview-checks.yml
+
+  build-plugins:
+    name: Desktop Plugins
+    needs: desktop-editor
+    uses: ./.github/workflows/desktop-checks.yml
+
+  ios-auv3:
+    name: iOS AUv3
+    permissions:
+      contents: read
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-
-      - name: Run plugin validation action
-        uses: ./.github/actions/validate-plugins
         with:
-          pluginCrate: cosmo-pd101-plugin
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - name: Record build environment
+        run: |
+          git rev-parse HEAD
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          rustc --version
+          bun --version
+      - name: Identify Apple toolchain
+        id: apple
+        run: |
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Cache host, device and simulator dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-auv3-${{ steps.apple.outputs.build }}
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: |
+            packages/cosmo-pd101-plugin-auv3/Build/ClangModuleCache
+            ${{ runner.temp }}/CosmoDerivedData/ModuleCache.noindex
+            ${{ runner.temp }}/CosmoDerivedData/SDKExplicitPrecompiledModules
+      - run: bun install --frozen-lockfile
+      - name: Run AUv3 bridge and Swift support tests
+        run: bun --filter @cosmo/cosmo-pd101-plugin-auv3 test
+      - name: Build unsigned app and extension
+        run: |
+          xcodebuild \
+            -project packages/cosmo-pd101-plugin-auv3/CosmoPD101Host/CosmoPD101Host.xcodeproj \
+            -scheme CosmoPD101Host \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/CosmoDerivedData" \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+      - name: Verify embedded AUv3 and editor
+        run: |
+          app="$RUNNER_TEMP/CosmoDerivedData/Build/Products/Release-iphonesimulator/CosmoPD101AUv3Ext-macOS.app"
+          bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1])' "$app"
+          extension="$app/PlugIns/CosmoPD101AUv3Ext-macOSExtension.appex"
+          plutil -extract MinimumOSVersion raw "$extension/Info.plist"
+          test -s "$extension/index.html"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$extension/Info.plist")" = com.apple.AudioUnit-UI
+          # WebEditorSession accepts either assets/ or Xcode's flattened resources.
+          for asset in index.js index.css; do
+            test -s "$extension/assets/$asset" || test -s "$extension/$asset"
+          done
