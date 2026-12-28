@@ -363,6 +363,10 @@ jobs:
       - name: Package plugins (truce)
         run: bun scripts/build-native-plugin.mjs package
 
+      - name: Verify desktop AUv3 in the macOS installer
+        if: matrix.platform == 'macos'
+        run: bash scripts/check-macos-package.sh
+
       - name: Test Linux installer and installed factories
         if: matrix.platform == 'linux'
         run: bash scripts/check-linux-package.sh
