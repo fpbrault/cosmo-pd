@@ -1,46 +1,29 @@
 name: "Validate Plugins"
-description: "Validate the packaged Windows plugins or build and validate locally on macOS"
+description: "Validate installed products from the exact desktop installer"
 inputs:
+  platform:
+    description: "Installer artifact suffix"
+    default: windows
+  run-id:
+    description: "Source run for replaying packaged installers"
+    default: ""
   pluginCrate:
     description: "Cargo crate name of the plugin to validate"
     required: true
 runs:
   using: composite
   steps:
-    - name: Setup Bun
-      if: runner.os == 'macOS'
-      uses: oven-sh/setup-bun@v2
-      with:
-        bun-version-file: .bun-version
+    - uses: dtolnay/rust-toolchain@1.101.0
 
-    - name: Setup Rust toolchain
-      uses: dtolnay/rust-toolchain@stable
-
-    - name: Cache Bun install cache
-      if: runner.os == 'macOS'
-      uses: actions/cache@v6
-      with:
-        path: ~/.bun/install/cache
-        key: bun-cache-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          bun-cache-${{ runner.os }}-
-
-    - name: Cache Rust build artifacts
-      if: runner.os == 'macOS'
-      uses: Swatinem/rust-cache@v2
-      with:
-        shared-key: plugin-build-${{ runner.os }}
-        cache-workspace-crates: "true"
-        cache-bin: "false"
-        workspaces: |
-          . -> target
-
-    - name: Install dependencies
-      if: runner.os == 'macOS'
-      run: bun install --frozen-lockfile
+    - name: Install Linux validator and editor dependencies
+      if: runner.os == 'Linux'
       shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y xvfb xauth libasound2t64 libgtk-3-0t64 libwebkit2gtk-4.1-0 libcurl4t64
 
     - name: Cache cargo-truce
+      if: runner.os == 'Windows'
       id: cargo-truce-cache
       uses: actions/cache@v6
       with:
@@ -48,7 +31,7 @@ runs:
         key: cargo-truce-${{ runner.os }}-${{ runner.arch }}-5b322792
 
     - name: Install cargo-truce
-      if: steps.cargo-truce-cache.outputs.cache-hit != 'true'
+      if: runner.os == 'Windows' && steps.cargo-truce-cache.outputs.cache-hit != 'true'
       run: cargo install --force --locked --git https://github.com/fpbrault/truce.git --rev 5b3227926f6ab1587048214bef04f447522fa5f6 cargo-truce
       shell: bash
 
@@ -64,24 +47,30 @@ runs:
       run: cargo install --locked --git https://github.com/free-audio/clap-validator --rev 1ca4c22f3214089d8c422a8df096d977adfe7ce7 clap-validator
       shell: bash
 
-    - name: Install pluginval (macOS)
-      if: runner.os == 'macOS'
-      run: |
-        curl -fsSL -o /tmp/pluginval.zip \
-          https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
-        unzip -oq /tmp/pluginval.zip -d /tmp/pluginval
-        mkdir -p ~/.local/bin
-        cp /tmp/pluginval/pluginval.app/Contents/MacOS/pluginval ~/.local/bin/pluginval
-        chmod +x ~/.local/bin/pluginval
-        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+    - name: Install pluginval (macOS and Linux)
+      if: runner.os != 'Windows'
       shell: bash
+      run: |
+        dir="$RUNNER_TEMP/pluginval"
+        curl -fsSL -o "$dir.zip" "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${RUNNER_OS}.zip"
+        unzip -oq "$dir.zip" -d "$dir"
+        binary=$(find "$dir" -type f -name pluginval -print -quit)
+        chmod +x "$binary"
+        dirname "$binary" >> "$GITHUB_PATH"
 
     - name: Download packaged installer
-      if: runner.os == 'Windows'
       uses: actions/download-artifact@v8
       with:
-        name: plugins-windows
+        github-token: ${{ inputs.run-id && github.token || '' }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        name: plugins-${{ inputs.platform }}
         path: ${{ runner.temp }}/cosmo-installer
+
+    - name: Fingerprint the downloaded installer
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: node "$GITHUB_ACTION_PATH/fingerprint.mjs"
 
     - name: Install the packaged VST3 and CLAP
       if: runner.os == 'Windows'
@@ -96,6 +85,7 @@ runs:
           if ($roots | Where-Object { Test-Path "$_/$plugin" }) { throw "Already installed: $plugin" }
         }
         $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap'
+        $options += " /DIR=`"$env:RUNNER_TEMP/CosmoApp`""
         $process = Start-Process -FilePath $files[0].FullName -ArgumentList $options -Wait -PassThru
         if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
 
@@ -114,26 +104,19 @@ runs:
         Expand-Archive -Path "$env:TEMP\pluginval.zip" -DestinationPath $binDir -Force
         "$binDir" | Out-File -FilePath $env:GITHUB_PATH -Append
 
-    - name: Build webview
+    - name: Validate macOS installation
       if: runner.os == 'macOS'
-      run: bun run build:web
-      working-directory: packages/cosmo-pd101-plugin
       shell: bash
+      env:
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: bash "$GITHUB_ACTION_PATH/validate-unix.sh"
 
-    - name: Install plugin
-      if: runner.os == 'macOS'
-      run: bun scripts/build-native-plugin.mjs install --user -p ${{ inputs.pluginCrate }}
+    - name: Validate Linux installation
+      if: runner.os == 'Linux'
       shell: bash
-
-    - name: Refresh AU component cache (macOS)
-      if: runner.os == 'macOS'
-      run: killall AudioComponentRegistrar 2>/dev/null || true
-      shell: bash
-
-    - name: Validate plugins (macOS)
-      if: runner.os == 'macOS'
-      run: cargo truce validate --pluginval --auval -p ${{ inputs.pluginCrate }}
-      shell: bash
+      env:
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: xvfb-run -a bash "$GITHUB_ACTION_PATH/validate-unix.sh"
 
     - name: Validate VST3 (Windows)
       if: runner.os == 'Windows'
@@ -144,3 +127,26 @@ runs:
       if: runner.os == 'Windows'
       run: cargo truce validate --clap -p ${{ inputs.pluginCrate }}
       shell: bash
+
+    - name: Check Windows reinstall and uninstall
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $installer = (Get-ChildItem "$env:RUNNER_TEMP/cosmo-installer/*.exe").FullName
+        $options = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap /DIR=`"$env:RUNNER_TEMP/CosmoApp`""
+        $process = Start-Process -FilePath $installer -ArgumentList $options -Wait -PassThru
+        if ($process.ExitCode -ne 0) { throw "Reinstall failed" }
+        $uninstaller = (Get-ChildItem "$env:RUNNER_TEMP/CosmoApp/unins*.exe").FullName
+        $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+        if ($process.ExitCode -ne 0) { throw "Uninstall failed" }
+        foreach ($root in @("$env:LOCALAPPDATA/Programs/Common", $env:CommonProgramFiles)) {
+          foreach ($plugin in @("VST3/Cosmo PD-101.vst3", "CLAP/Cosmo PD-101.clap")) {
+            if (Test-Path "$root/$plugin") { throw "Uninstall left $plugin behind" }
+          }
+        }
+
+    - name: Confirm the tested installer stayed unchanged
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: node "$GITHUB_ACTION_PATH/fingerprint.mjs" verify

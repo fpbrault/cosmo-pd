@@ -498,10 +498,18 @@ jobs:
     name: Validate plugins (${{ matrix.platform }})
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     needs: [build-and-package, release-metadata]
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
+          - os: macos-latest
+            platform: macos
+          - os: ubuntu-24.04
+            platform: linux
           - os: windows-latest
             platform: windows
     runs-on: ${{ matrix.os }}
@@ -523,6 +531,15 @@ jobs:
         uses: ./validation-tools/.github/actions/validate-plugins
         with:
           pluginCrate: cosmo-pd101-plugin
+          platform: ${{ matrix.platform }}
+
+      - name: Record successful installer validation
+        uses: actions/upload-artifact@v7
+        with:
+          name: validated-${{ matrix.platform }}
+          path: ${{ runner.temp }}/${{ matrix.platform }}.sha256
+          if-no-files-found: error
+          overwrite: true
 
   upload-to-gumroad:
     name: Upload to Gumroad
@@ -535,12 +552,10 @@ jobs:
           persist-credentials: false
           ref: ${{ github.workflow_sha }}
 
-      - name: Download plugin artifacts
-        uses: actions/download-artifact@v8
+      - name: Verify the installers against successful validation
+        uses: ./.github/actions/verified-installers
         with:
-          pattern: plugins-*
-          path: plugin-assets
-          merge-multiple: true
+          revision: ${{ needs.release-metadata.outputs.release_sha }}
 
       - name: Upload plugin files to Gumroad
         shell: bash
@@ -705,26 +720,24 @@ jobs:
   create-release:
     name: Create GitHub release
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
-    needs: [build-and-package, release-metadata]
+    needs: [build-and-package, validate-plugins, release-metadata]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
         with:
-          pattern: plugins-*
-          path: plugin-assets
-          merge-multiple: true
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+
+      - name: Verify the installers against successful validation
+        uses: ./.github/actions/verified-installers
+        with:
+          revision: ${{ needs.release-metadata.outputs.release_sha }}
 
       - uses: actions/download-artifact@v8
         with:
           pattern: toolchain-*
           path: plugin-assets
           merge-multiple: true
-
-      - name: Record source revision and installer checksums
-        working-directory: plugin-assets
-        env:
-          RELEASE_SHA: ${{ needs.release-metadata.outputs.release_sha }}
-        run: sha256sum *.pkg *.exe *.tar.gz > "SHA256SUMS-$RELEASE_SHA"
 
       - name: Create release
         uses: softprops/action-gh-release@v3
