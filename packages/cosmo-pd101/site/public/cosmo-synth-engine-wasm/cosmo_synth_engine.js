@@ -265,13 +265,13 @@ let wasm_bindgen = (function(exports) {
     function __wbg_get_imports() {
         const import0 = {
             __proto__: null,
-            __wbg___wbindgen_copy_to_typed_array_680b191e71920dc1: function(arg0, arg1, arg2) {
+            __wbg___wbindgen_copy_to_typed_array_f1ac5a4b5ff2361f: function(arg0, arg1, arg2) {
                 new Uint8Array(arg2.buffer, arg2.byteOffset, arg2.byteLength).set(getArrayU8FromWasm0(arg0, arg1));
             },
-            __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
+            __wbg___wbindgen_throw_a69a1cfc42edeaa0: function(arg0, arg1) {
                 throw new Error(getStringFromWasm0(arg0, arg1));
             },
-            __wbg_error_d1fc0193610e0e39: function(arg0) {
+            __wbg_error_bdcb7487ee87101c: function(arg0) {
                 console.error(arg0);
             },
             __wbindgen_generic_0000000000000001: function(arg0, arg1) {
@@ -321,6 +321,22 @@ let wasm_bindgen = (function(exports) {
 
     function getStringFromWasm0(ptr, len) {
         ptr = ptr >>> 0;
+        if (len <= 12) {
+            const mem = getUint8ArrayMemory0();
+            const end = ptr + len;
+            let str = '';
+            let i = ptr;
+            for (; i + 4 <= end; i += 4) {
+                const a = mem[i], b = mem[i + 1], c = mem[i + 2], d = mem[i + 3];
+                if ((a | b | c | d) > 0x7F) break;
+                str += String.fromCharCode(a, b, c, d);
+            }
+            for (; i < end; i++) {
+                if (mem[i] > 0x7F) break;
+                str += String.fromCharCode(mem[i]);
+            }
+            if (i === end) return str;
+        }
         return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
     }
 
