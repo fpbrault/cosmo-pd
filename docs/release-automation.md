@@ -37,3 +37,28 @@ GitHub release creation and stable Gumroad uploads both require a successful mat
 To diagnose a validator change without publishing, run **Replay installer validation** against a successful Release run with all three artifacts still retained. The replay has read-only permissions. It cannot sign, tag or publish. Run `node --test scripts/release-validation.test.mjs` for a local failure injection and checksum tampering check.
 
 A same-version reinstall tests the overwrite path. Before promoting a candidate, separately record an upgrade from the previous version and first editor interaction in each supported host. Confirm that removing the plug-ins and rescanning removes their entries. Record any failure even if a later run passes. The standalone window check cannot detect blank editor contents.
+
+## iOS release candidate
+
+The **iOS Release** workflow (`.github/workflows/ios-release.yml`) runs independently of desktop releases, GitHub Releases and Gumroad publishing. Dispatch it manually with a target `ref` (must resolve to a commit contained in `origin/main`) and optional `upload_to_testflight` flag (off by default).
+
+### Prerequisites
+
+Configure these GitHub Actions secrets before running:
+
+- `ASC_KEY_ID`: App Store Connect API Key ID (Admin role, so Xcode cloud signing can manage the distribution certificate).
+- `ASC_ISSUER_ID`: App Store Connect Issuer ID.
+- `ASC_KEY_P8_BASE64`: Base64-encoded `.p8` private key.
+- `TEAM_ID`: Apple Developer Team ID (`7KAQ48GU7S`).
+
+The permanent App Store Connect identifiers must exist with App Group `group.dev.purraudio.cosmo-pd101` enabled on both `dev.purraudio.cosmo-pd101.ios` and `dev.purraudio.cosmo-pd101.ios.auv3`. Keep "iPhone and iPad Apps on Apple Silicon Macs" disabled in App Store Connect so the iPad extension cannot collide with the desktop Truce AUv3 (`aumu`/`Cpd3`/`PurA`).
+
+### Verification and handoff
+
+The workflow fails before archiving if signing secrets are missing or malformed, if workspace and Xcode versions disagree, if Swift/bridge tests fail, or if the unsigned simulator build check fails. After archiving and exporting the signed `.ipa`, `scripts/verify-ios-ipa.mjs` verifies the exact exported `.ipa` (one signed `.appex`, matching marketing version and build number, bundle IDs, `MinimumOSVersion`, App Group entitlements on both bundles, no `inter-app-audio`, and non-empty editor HTML/JS/CSS) and writes `SHA256SUMS.txt` and `ios-release-manifest.txt` without exposing credentials.
+
+To retrieve and submit a verified candidate:
+
+1. Download the `ios-candidate-<version>-b<build>-<sha>` artifact from the workflow run and confirm the `.ipa` matches `SHA256SUMS.txt`.
+2. Either re-dispatch with `upload_to_testflight: true` on the same commit (which uploads via `xcrun altool` only after verification passes) or submit the downloaded `.ipa` with Apple Transporter.
+3. Install the TestFlight build on a physical iPad and record the commit, build number, `.ipa` SHA-256 and test results under [#428](https://github.com/fpbrault/cosmo-pd/issues/428). Confirm privacy declarations in the exported archive under [#429](https://github.com/fpbrault/cosmo-pd/issues/429) before App Store submission.
