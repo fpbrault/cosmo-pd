@@ -128,6 +128,7 @@ function PerformanceWheel({
 					}
 				}}
 				onPointerDown={(event) => {
+					if (activePointerRef.current !== null) return;
 					event.preventDefault();
 					activePointerRef.current = event.pointerId;
 					onInteractionChange?.(true);

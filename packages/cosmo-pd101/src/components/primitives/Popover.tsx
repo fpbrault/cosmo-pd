@@ -78,7 +78,18 @@ export default function Popover({
 
 	const dismiss = useDismiss(context, {
 		enabled: open,
-		outsidePress: closeOnOutsidePress,
+		outsidePress: closeOnOutsidePress
+			? (event) => {
+					const target = event.target;
+					if (
+						target instanceof Element &&
+						target.closest("[data-mini-note], [data-performance-wheel]")
+					) {
+						return false;
+					}
+					return true;
+				}
+			: false,
 	});
 	const { getFloatingProps } = useInteractions([dismiss]);
 

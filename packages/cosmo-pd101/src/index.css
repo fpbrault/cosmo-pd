@@ -485,3 +485,12 @@
 .octave-step:active {
 	transform: translateY(1px);
 }
+
+@layer base {
+	[data-theme="cosmo"] button,
+	[data-theme="cosmo"] [role="button"],
+	[data-theme="cosmo"] [role="switch"],
+	[data-theme="cosmo"] [role="tab"] {
+		touch-action: manipulation;
+	}
+}

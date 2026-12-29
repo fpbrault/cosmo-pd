@@ -21,7 +21,10 @@ interface ModEnvDisplayProps {
 	sustain: number;
 	release: number;
 	mode: ModEnvPreviewMode;
-	onDragHandle: (handle: "attack" | "decaySustain" | "release") => void;
+	onDragHandle: (
+		handle: "attack" | "decaySustain" | "release",
+		pointerId?: number,
+	) => void;
 }
 
 export default function ModEnvDisplay({
@@ -75,7 +78,10 @@ export default function ModEnvDisplay({
 						cy={`${(envGeometry.top / 64) * 100}%`}
 						r={8}
 						fill="transparent"
-						onPointerDown={() => onDragHandle("attack")}
+						onPointerDown={(e) => {
+							e.preventDefault();
+							onDragHandle("attack", e.pointerId);
+						}}
 						style={{ cursor: "ew-resize" }}
 					/>
 					<circle
@@ -92,7 +98,10 @@ export default function ModEnvDisplay({
 						cy={`${(envGeometry.ySustain / 64) * 100}%`}
 						r={8}
 						fill="transparent"
-						onPointerDown={() => onDragHandle("decaySustain")}
+						onPointerDown={(e) => {
+							e.preventDefault();
+							onDragHandle("decaySustain", e.pointerId);
+						}}
 						style={{ cursor: "move" }}
 					/>
 					<circle
@@ -109,7 +118,10 @@ export default function ModEnvDisplay({
 						cy={`${(envGeometry.bottom / 64) * 100}%`}
 						r={8}
 						fill="transparent"
-						onPointerDown={() => onDragHandle("release")}
+						onPointerDown={(e) => {
+							e.preventDefault();
+							onDragHandle("release", e.pointerId);
+						}}
 						style={{ cursor: "ew-resize" }}
 					/>
 					<circle
