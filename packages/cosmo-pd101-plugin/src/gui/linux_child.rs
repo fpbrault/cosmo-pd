@@ -111,6 +111,7 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
                         &ipc_window,
                         widget,
                         &ipc_host_focus,
+                        parent_xid,
                     );
                 }
             } else if body == "__cosmo_focus_nav__" {
@@ -122,6 +123,7 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
                         &ipc_window,
                         widget,
                         &ipc_host_focus,
+                        parent_xid,
                     );
                 }
             } else if body == "__cosmo_blur__" {
@@ -155,7 +157,7 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
             // like Space remain responsive during normal synth tweaking.
             const editableSelector =
               'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="color"]), textarea, [contenteditable="true"]';
-            const navSelector = '[role="listbox"]';
+            const navSelector = '[role="listbox"][data-preset-browser="true"]';
             const modeForNode = (node) => {
               if (!(node instanceof Element)) return 'none';
               if (node.closest(editableSelector)) return 'text';
@@ -269,7 +271,8 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
             if focus_mode.get() == FocusMode::Nav
                 && event.keyval() == gtk::gdk::keys::constants::space
             {
-                let target = host_focus_xid.get().unwrap_or(parent_xid);
+                let target =
+                    validated_host_target(&xlib, &x11_display, &host_focus_xid, parent_xid);
                 forward_key_to_host(&xlib, &x11_display, target, event, KeyPress);
                 return gtk::glib::Propagation::Stop;
             }
@@ -285,7 +288,8 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
             if focus_mode.get() == FocusMode::Nav
                 && event.keyval() == gtk::gdk::keys::constants::space
             {
-                let target = host_focus_xid.get().unwrap_or(parent_xid);
+                let target =
+                    validated_host_target(&xlib, &x11_display, &host_focus_xid, parent_xid);
                 forward_key_to_host(&xlib, &x11_display, target, event, KeyRelease);
                 return gtk::glib::Propagation::Stop;
             }
@@ -321,6 +325,7 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
                 Ok(packet) => packet,
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
+                    release_editor_focus(&xlib, &x11_display, &window, &host_focus_xid, parent_xid);
                     window.close();
                     gtk::main_quit();
                     return gtk::glib::ControlFlow::Break;
@@ -358,14 +363,83 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn toplevel_ancestor(
+    xlib: &Xlib,
+    xdisplay: *mut x11_dl::xlib::Display,
+    mut current: X11WindowId,
+) -> Option<X11WindowId> {
+    for _ in 0..64 {
+        let mut root: X11WindowId = 0;
+        let mut parent: X11WindowId = 0;
+        let mut children: *mut X11WindowId = std::ptr::null_mut();
+        let mut nchildren: std::ffi::c_uint = 0;
+        let ok = unsafe {
+            (xlib.XQueryTree)(
+                xdisplay,
+                current,
+                &mut root,
+                &mut parent,
+                &mut children,
+                &mut nchildren,
+            )
+        };
+        if !children.is_null() {
+            unsafe { (xlib.XFree)(children as _) };
+        }
+        if ok == 0 || current == root {
+            return None;
+        }
+        if parent == root {
+            return Some(current);
+        }
+        current = parent;
+    }
+    None
+}
+
+fn window_belongs_to_host(
+    xlib: &Xlib,
+    x11_display: &gdkx11::X11Display,
+    candidate: X11WindowId,
+    parent_xid: X11WindowId,
+) -> bool {
+    if candidate == 0 || candidate == PointerRoot as X11WindowId {
+        return false;
+    }
+    if candidate == parent_xid {
+        return true;
+    }
+    let xdisplay = unsafe { gdkx11::ffi::gdk_x11_display_get_xdisplay(x11_display.as_ptr()) };
+    x11_display.error_trap_push();
+    let host_top = toplevel_ancestor(xlib, xdisplay as _, parent_xid);
+    let cand_top = toplevel_ancestor(xlib, xdisplay as _, candidate);
+    let err = x11_display.error_trap_pop();
+    err == 0 && host_top.is_some() && host_top == cand_top
+}
+
+fn validated_host_target(
+    xlib: &Xlib,
+    x11_display: &gdkx11::X11Display,
+    host_focus_xid: &Cell<Option<X11WindowId>>,
+    parent_xid: X11WindowId,
+) -> X11WindowId {
+    if let Some(saved) = host_focus_xid.get() {
+        if window_belongs_to_host(xlib, x11_display, saved, parent_xid) {
+            return saved;
+        }
+        host_focus_xid.set(None);
+    }
+    parent_xid
+}
+
 fn focus_editor_window(
     xlib: &Xlib,
     x11_display: &gdkx11::X11Display,
     window: &gtk::Window,
     webview: &gtk::Widget,
     host_focus_xid: &Cell<Option<X11WindowId>>,
+    parent_xid: X11WindowId,
 ) {
-    webview.grab_focus();
     let Some(gdk_window) = window.window() else {
         return;
     };
@@ -382,9 +456,19 @@ fn focus_editor_window(
     unsafe {
         (xlib.XGetInputFocus)(xdisplay as _, &mut prev_focus, &mut revert);
     }
-    if prev_focus != 0 && prev_focus != PointerRoot as X11WindowId && prev_focus != child_xid {
+    if prev_focus == child_xid {
+        webview.grab_focus();
+        return;
+    }
+    let focus_is_unowned = prev_focus == 0 || prev_focus == PointerRoot as X11WindowId;
+    if !focus_is_unowned {
+        // Never steal focus from an unrelated application or save its window ID.
+        if !window_belongs_to_host(xlib, x11_display, prev_focus, parent_xid) {
+            return;
+        }
         host_focus_xid.set(Some(prev_focus));
     }
+    webview.grab_focus();
     x11_display.error_trap_push();
     unsafe {
         (xlib.XSetInputFocus)(xdisplay as _, child_xid, RevertToParent, CurrentTime);
@@ -416,10 +500,11 @@ fn release_editor_focus(
     if current_focus != child_xid {
         return;
     }
-    if let Some(prev_xid) = host_focus_xid.get() {
+    let target = validated_host_target(xlib, x11_display, host_focus_xid, parent_xid);
+    if target != parent_xid {
         x11_display.error_trap_push();
         unsafe {
-            (xlib.XSetInputFocus)(xdisplay as _, prev_xid, RevertToParent, CurrentTime);
+            (xlib.XSetInputFocus)(xdisplay as _, target, RevertToParent, CurrentTime);
             (xlib.XFlush)(xdisplay as _);
         }
         if x11_display.error_trap_pop() == 0 {

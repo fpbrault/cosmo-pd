@@ -2356,6 +2356,35 @@ fn x11_editor_renders_and_reopens() {
                 })()"#,
             )
             .unwrap();
+        let is_descendant_of = |mut win: x11_dl::xlib::Window, ancestor: x11_dl::xlib::Window| {
+            for _ in 0..32 {
+                let mut root: x11_dl::xlib::Window = 0;
+                let mut parent: x11_dl::xlib::Window = 0;
+                let mut children: *mut x11_dl::xlib::Window = std::ptr::null_mut();
+                let mut nchildren: std::ffi::c_uint = 0;
+                let ok = unsafe {
+                    (xlib.XQueryTree)(
+                        xdisplay as _,
+                        win,
+                        &mut root,
+                        &mut parent,
+                        &mut children,
+                        &mut nchildren,
+                    )
+                };
+                if !children.is_null() {
+                    unsafe { (xlib.XFree)(children as _) };
+                }
+                if ok == 0 || parent == 0 || win == root {
+                    return false;
+                }
+                if parent == ancestor {
+                    return true;
+                }
+                win = parent;
+            }
+            false
+        };
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             while gtk::events_pending() {
@@ -2369,12 +2398,13 @@ fn x11_editor_renders_and_reopens() {
             if focused != 0
                 && focused != x11_dl::xlib::PointerRoot as x11_dl::xlib::Window
                 && focused != host_xid
+                && is_descendant_of(focused, host_xid)
             {
                 break;
             }
             assert!(
                 Instant::now() < deadline,
-                "focusing editable input did not move X11 focus off host window (focused={focused}, host={host_xid})"
+                "focusing editable input did not move X11 focus to embedded editor (focused={focused}, host={host_xid})"
             );
             std::thread::sleep(Duration::from_millis(20));
         }
