@@ -59,6 +59,7 @@ export default function FxSlotFrame({
 			{...attributes}
 			{...listeners}
 			type="button"
+			data-press-on-down="ignore"
 			aria-label={t("fxSlot.moveAria", { label })}
 			className={`group/fx hover:text-cz-cream focus-visible:text-cz-cream active:text-cz-cream aria-pressed:text-cz-cream pointer-events-auto flex cursor-grab touch-none items-center justify-center text-[#93979e] focus-visible:outline-none active:cursor-grabbing ${focus ? "min-h-0 w-full flex-1" : "h-7 min-w-0 flex-1"}`}
 		>

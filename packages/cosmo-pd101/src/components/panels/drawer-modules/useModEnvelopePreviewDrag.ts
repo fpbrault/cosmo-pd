@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	ATTACK_WIDTH_SCALE,
 	clamp01,
@@ -40,7 +40,26 @@ export function useModEnvelopePreviewDrag({
 	setModEnvSustain,
 	setModEnvRelease,
 }: UseModEnvelopePreviewDragOptions) {
-	const [dragHandle, setDragHandle] = useState<EnvelopeHandle | null>(null);
+	const [dragHandle, setDragHandleState] = useState<EnvelopeHandle | null>(
+		null,
+	);
+	const activePointerIdRef = useRef<number | null>(null);
+
+	const setDragHandle = useCallback(
+		(handle: EnvelopeHandle | null, pointerId?: number) => {
+			if (handle === null) {
+				activePointerIdRef.current = null;
+				setDragHandleState(null);
+				return;
+			}
+			if (activePointerIdRef.current !== null) {
+				return;
+			}
+			activePointerIdRef.current = pointerId ?? null;
+			setDragHandleState(handle);
+		},
+		[],
+	);
 
 	useEffect(() => {
 		if (!dragHandle) {
@@ -48,6 +67,12 @@ export function useModEnvelopePreviewDrag({
 		}
 
 		const onPointerMove = (event: PointerEvent) => {
+			if (
+				activePointerIdRef.current !== null &&
+				event.pointerId !== activePointerIdRef.current
+			) {
+				return;
+			}
 			const svg = previewSvgRef.current;
 			if (!svg) {
 				return;
@@ -76,15 +101,24 @@ export function useModEnvelopePreviewDrag({
 			setModEnvRelease(widthToSeconds(x - geo.x3, RELEASE_WIDTH_SCALE));
 		};
 
-		const onPointerUp = () => {
-			setDragHandle(null);
+		const onPointerUp = (event: PointerEvent) => {
+			if (
+				activePointerIdRef.current !== null &&
+				event.pointerId !== activePointerIdRef.current
+			) {
+				return;
+			}
+			activePointerIdRef.current = null;
+			setDragHandleState(null);
 		};
 
 		window.addEventListener("pointermove", onPointerMove);
 		window.addEventListener("pointerup", onPointerUp);
+		window.addEventListener("pointercancel", onPointerUp);
 		return () => {
 			window.removeEventListener("pointermove", onPointerMove);
 			window.removeEventListener("pointerup", onPointerUp);
+			window.removeEventListener("pointercancel", onPointerUp);
 		};
 	}, [
 		dragHandle,

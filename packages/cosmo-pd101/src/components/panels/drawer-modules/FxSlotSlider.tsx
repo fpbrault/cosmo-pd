@@ -176,6 +176,8 @@ export default function FxSlotSlider({
 				aria-valuenow={value}
 				onPointerDown={(e) => {
 					if (midiLearn.interactionLocked) return;
+					if (pointerIdRef.current !== null) return;
+					e.preventDefault();
 					pointerIdRef.current = e.pointerId;
 					pointerStartRef.current = { x: e.clientX, y: e.clientY };
 					pointerStartValueRef.current = value;
@@ -209,14 +211,26 @@ export default function FxSlotSlider({
 						),
 					);
 				}}
-				onPointerUp={() => {
+				onPointerUp={(e) => {
+					if (
+						pointerIdRef.current !== null &&
+						e.pointerId !== pointerIdRef.current
+					) {
+						return;
+					}
 					pointerIdRef.current = null;
 					pointerStartRef.current = null;
 					pointerStartValueRef.current = value;
 					pointerDragActiveRef.current = false;
 					setDragging(false);
 				}}
-				onPointerCancel={() => {
+				onPointerCancel={(e) => {
+					if (
+						pointerIdRef.current !== null &&
+						e.pointerId !== pointerIdRef.current
+					) {
+						return;
+					}
 					pointerIdRef.current = null;
 					pointerStartRef.current = null;
 					pointerStartValueRef.current = value;

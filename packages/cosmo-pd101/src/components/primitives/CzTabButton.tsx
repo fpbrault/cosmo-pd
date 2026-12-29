@@ -243,6 +243,7 @@ export default function CzTabButton({
 			<motion.button
 				type={type}
 				disabled={disabled}
+				data-press-on-down={onLongPress ? "ignore" : undefined}
 				onClick={handleClick}
 				onPointerDown={handlePointerDown}
 				onPointerUp={handlePointerUp}
