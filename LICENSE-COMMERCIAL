@@ -2,9 +2,11 @@ COSMO PD-101 — Commercial End-User License Agreement
 
 Copyright (C) 2024-2026 fpbrault
 
-This license applies to the pre-compiled, signed binaries of Cosmo PD-101
-distributed on Gumroad and other authorized commercial channels. The source
-code is available under GPL-3.0-only at https://github.com/fpbrault/cosmo-pd.
+This license applies to the pre-compiled, signed desktop binaries of Cosmo PD-101
+distributed on Gumroad and other authorized direct commercial channels. Copies
+distributed through the Apple App Store for iPad are governed by Apple's
+Standard End User License Agreement (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/).
+The source code is available under GPL-3.0-only at https://github.com/fpbrault/cosmo-pd.
 
 1. Grant of License
    Subject to payment of the applicable license fee, the Licensor grants you
