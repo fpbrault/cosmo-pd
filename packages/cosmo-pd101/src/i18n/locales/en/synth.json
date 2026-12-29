@@ -1015,7 +1015,13 @@
 		"catsDedication": "For my cats, Basil, Lola, and Latte",
 		"logoAlt": "Cosmo PD101 logo",
 		"ariaLabel": "Synthesizer lab information",
-		"closeAriaLabel": "Close synthesizer information"
+		"closeAriaLabel": "Close synthesizer information",
+		"showNotices": "License & Third-Party Notices",
+		"hideNotices": "Hide License & Notices",
+		"desktopLicenseTab": "Commercial License",
+		"iosLicenseTab": "App Store Terms",
+		"thirdPartyTab": "Third-Party Notices",
+		"iosLicenseNotice": "iPad App Store copies of Cosmo PD-101 are governed by Apple's Standard End User License Agreement ({{url}}). Source code is available under GPL-3.0-only at https://github.com/fpbrault/cosmo-pd."
 	},
 	"editor": {
 		"algoA": "Algo A",
