@@ -44,8 +44,23 @@ CosmoPd101FfiStatus cosmo_pd101_ffi_set_params_json(
     CosmoPd101FfiEngine* engine,
     const char* json
 );
+CosmoPd101FfiStatus cosmo_pd101_ffi_set_params_json_raw(
+    CosmoPd101FfiEngine* engine,
+    const char* json
+);
 size_t cosmo_pd101_ffi_get_params_json(
     const CosmoPd101FfiEngine* engine,
+    uint8_t* output,
+    size_t output_len
+);
+size_t cosmo_pd101_ffi_get_factory_preset_count(void);
+size_t cosmo_pd101_ffi_get_factory_preset_name(
+    size_t index,
+    uint8_t* output,
+    size_t output_len
+);
+size_t cosmo_pd101_ffi_get_factory_preset_params_json(
+    size_t index,
     uint8_t* output,
     size_t output_len
 );
@@ -138,6 +153,17 @@ size_t cosmo_pd101_ffi_copy_scope_f32(
     float* out_sample_rate,
     float* out_hz
 );
+size_t cosmo_pd101_ffi_copy_scope_f32_tail(
+    const CosmoPd101FfiEngine* engine,
+    float* output,
+    size_t output_len,
+    float* out_sample_rate,
+    float* out_hz
+);
+
+char* cosmo_pd101_ffi_library(const char* root, const char* request);
+void cosmo_pd101_ffi_free_library_response(char* response);
+char* cosmo_pd101_ffi_factory_id(size_t index);
 
 #ifdef __cplusplus
 }
