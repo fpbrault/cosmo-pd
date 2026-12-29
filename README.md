@@ -110,20 +110,21 @@ For detailed testing patterns, see [docs/component-testing.md](docs/component-te
 
 ## Licensing
 
-Cosmo PD-101 is **dual-licensed**:
+Cosmo PD-101 is licensed by distribution channel (see [docs/distribution-and-licensing.md](docs/distribution-and-licensing.md)):
 
 | Channel | License | Applies To |
 |---------|---------|------------|
 | GitHub (source) | **GPL-3.0-only** — see [`LICENSE`](LICENSE) | Source code, forks, and self-compiled builds |
-| Gumroad (binaries) | **Commercial EULA** — see [`LICENSE-COMMERCIAL`](LICENSE-COMMERCIAL) | Pre-compiled signed installers |
+| Gumroad & direct desktop installers | **Commercial EULA** — see [`LICENSE-COMMERCIAL`](LICENSE-COMMERCIAL) | Pre-compiled signed desktop installers |
+| Apple App Store (iPadOS) | **Apple Standard EULA** ([terms](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)) | Pre-compiled iPad AUv3 & standalone app |
 
 **Source code** on GitHub is free to view, fork, and compile via `cargo build`.
-**Pre-compiled binaries** sold on Gumroad are distributed under a standard
-commercial end-user license agreement that prohibits re-distribution of the
-installer files.
+**Pre-compiled desktop binaries** sold on Gumroad are distributed under
+[`LICENSE-COMMERCIAL`](LICENSE-COMMERCIAL), which prohibits redistribution of
+the installer files. **iPad App Store copies** are governed by Apple's Standard EULA.
 
 Third-party dependency licenses are documented in
-[`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES).
+[`LICENSE-THIRD-PARTY`](LICENSE-THIRD-PARTY) and are also accessible offline inside the app's **About** dialog.
 
 ## SysEx Reference
 

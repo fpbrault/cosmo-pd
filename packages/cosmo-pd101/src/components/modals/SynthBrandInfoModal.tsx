@@ -1,7 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import logoSrc from "@/assets/logo.png";
 import Button from "@/components/controls/Button";
+import {
+	APPLE_STANDARD_EULA_URL,
+	COMMERCIAL_LICENSE_TEXT,
+	THIRD_PARTY_NOTICES_TEXT,
+} from "@/lib/legalNotices";
+
+function isIosHost(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		(window as Window & { __czHostPlatform?: string }).__czHostPlatform ===
+			"ios"
+	);
+}
 
 export function SynthBrandInfoModal({
 	open,
@@ -13,8 +26,16 @@ export function SynthBrandInfoModal({
 	appVersion: string;
 }) {
 	const { t } = useTranslation("synth");
+	const [showNotices, setShowNotices] = useState(false);
+	const [activeTab, setActiveTab] = useState<"license" | "thirdParty">(
+		"license",
+	);
+
 	useEffect(() => {
-		if (!open) return;
+		if (!open) {
+			setShowNotices(false);
+			return;
+		}
 
 		const handleEscape = (event: KeyboardEvent) => {
 			if (event.key !== "Escape") return;
@@ -27,6 +48,11 @@ export function SynthBrandInfoModal({
 	}, [open, onClose]);
 
 	if (!open) return null;
+
+	const ios = isIosHost();
+	const licenseText = ios
+		? t("brandInfo.iosLicenseNotice", { url: APPLE_STANDARD_EULA_URL })
+		: COMMERCIAL_LICENSE_TEXT;
 
 	return (
 		<div
@@ -41,7 +67,7 @@ export function SynthBrandInfoModal({
 				onClick={onClose}
 				aria-label={t("brandInfo.closeAriaLabel")}
 			/>
-			<div className="border-cz-border bg-cz-surface text-cz-cream relative w-[min(32rem,94%)] rounded-md border p-5 shadow-2xl">
+			<div className="border-cz-border bg-cz-surface text-cz-cream relative flex max-h-[90%] w-[min(36rem,94%)] flex-col rounded-md border p-5 shadow-2xl">
 				<div className="mb-4 flex items-center justify-between gap-4">
 					<div className="flex items-center gap-3">
 						<img
@@ -80,7 +106,57 @@ export function SynthBrandInfoModal({
 					<p className="text-cz-gold pt-2 text-sm">
 						{t("brandInfo.catsDedication")}
 					</p>
+					<div className="pt-2">
+						<Button
+							type="button"
+							className="btn btn-xs border-cz-border bg-cz-surface text-cz-cream-dim hover:text-cz-cream font-mono"
+							onClick={() => setShowNotices((prev) => !prev)}
+							aria-expanded={showNotices}
+						>
+							{showNotices
+								? t("brandInfo.hideNotices")
+								: t("brandInfo.showNotices")}
+						</Button>
+					</div>
 				</div>
+
+				{showNotices && (
+					<div className="border-cz-border bg-cz-inset/80 mt-3 flex min-h-0 flex-1 flex-col rounded-md border p-3">
+						<div className="mb-2 flex gap-2" role="tablist">
+							<Button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === "license"}
+								className={`btn btn-xs font-mono ${
+									activeTab === "license"
+										? "border-cz-light-blue bg-cz-surface text-cz-cream"
+										: "border-cz-border bg-cz-inset text-cz-cream-dim"
+								}`}
+								onClick={() => setActiveTab("license")}
+							>
+								{ios
+									? t("brandInfo.iosLicenseTab")
+									: t("brandInfo.desktopLicenseTab")}
+							</Button>
+							<Button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === "thirdParty"}
+								className={`btn btn-xs font-mono ${
+									activeTab === "thirdParty"
+										? "border-cz-light-blue bg-cz-surface text-cz-cream"
+										: "border-cz-border bg-cz-inset text-cz-cream-dim"
+								}`}
+								onClick={() => setActiveTab("thirdParty")}
+							>
+								{t("brandInfo.thirdPartyTab")}
+							</Button>
+						</div>
+						<pre className="text-2xs text-cz-cream-dim max-h-56 overflow-y-auto font-mono leading-relaxed whitespace-pre-wrap select-text">
+							{activeTab === "license" ? licenseText : THIRD_PARTY_NOTICES_TEXT}
+						</pre>
+					</div>
+				)}
 			</div>
 		</div>
 	);
