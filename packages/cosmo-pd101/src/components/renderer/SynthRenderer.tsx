@@ -26,6 +26,7 @@ import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { HoverInfoProvider, useHoverInfo } from "../layout/HoverInfo";
 import { PresetLibraryFiltersProvider } from "../preset/PresetLibraryFiltersContext";
 import { useAudioLevelMonitor } from "./hooks/useAudioLevelMonitor";
+import { useIpadTouchPress } from "./hooks/useIpadTouchPress";
 import SynthRendererLibraryOverlay from "./SynthRendererLibraryOverlay";
 import SynthRendererMainPanel from "./SynthRendererMainPanel";
 import SynthRendererOverlays from "./SynthRendererOverlays";
@@ -101,6 +102,7 @@ const SynthRenderer = memo(function SynthRenderer({
 	}, [activePresetId]);
 
 	useAudioLevelMonitor(runtime.analyserNodeRef, onAudioLevelChange);
+	useIpadTouchPress();
 
 	const keyboardVisibleRef = useRef(keyboardVisible);
 	keyboardVisibleRef.current = keyboardVisible;

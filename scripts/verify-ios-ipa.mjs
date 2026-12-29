@@ -211,7 +211,13 @@ export function verifySignedAppBundle(appPath, options = {}) {
 				`${label} entitlements missing App Group ${EXPECTED_APP_GROUP}`,
 			);
 		}
-		if (entitlements["inter-app-audio"]) {
+		if (label === "app") {
+			if (entitlements["inter-app-audio"] !== true) {
+				throw new Error(
+					"app entitlements missing inter-app-audio (required to host embedded AUv3 on iOS)",
+				);
+			}
+		} else if (entitlements["inter-app-audio"]) {
 			throw new Error(`${label} entitlements must not include inter-app-audio`);
 		}
 	}

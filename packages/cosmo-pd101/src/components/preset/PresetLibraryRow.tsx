@@ -53,6 +53,7 @@ export default memo(function PresetLibraryRow({
 				onSelect(entry);
 			}}
 			role="option"
+			data-press-on-down="ignore"
 			aria-selected={active}
 			tabIndex={-1}
 			onKeyDown={(event) => {
