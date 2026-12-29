@@ -395,6 +395,7 @@ export default function PresetLibrary({
 						role="listbox"
 						aria-label={t("presetLibrary.ariaLabel")}
 						data-preset-library="true"
+						data-preset-browser="true"
 						tabIndex={isPluginRuntime ? 0 : -1}
 						onScroll={(event) => {
 							setVirtualScrollTop(event.currentTarget.scrollTop);

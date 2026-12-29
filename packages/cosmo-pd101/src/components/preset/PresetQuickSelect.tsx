@@ -302,6 +302,7 @@ export default function PresetQuickSelect({
 						id={listboxId}
 						role="listbox"
 						aria-label={t("presetNavigator.quickSelectListAria")}
+						data-preset-browser="true"
 						className="border-cz-border bg-cz-inset mt-2 max-h-[min(21rem,40vh)] [scrollbar-gutter:stable] overflow-y-auto overscroll-contain rounded-md border p-1"
 					>
 						{filteredEntries.length === 0 ? (
