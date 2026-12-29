@@ -9,6 +9,12 @@ const windows = platform() === "win32";
 if (windows || platform() === "linux") {
 	// Truce defaults to x86-64-v3, which excludes older CPUs and some VMs.
 	args.push("--target-cpu", "baseline");
+	// Truce's Linux packager only builds the standalone binary inline when
+	// `standalone` is passed via `--formats`; pass it explicitly for both
+	// Windows and Linux packaging.
+	if (command === "package" && !args.includes("--formats")) {
+		args.push("--formats", "clap,vst3,standalone");
+	}
 }
 if (windows) {
 	// Keep the runtime self-contained in both slices of the installer.
