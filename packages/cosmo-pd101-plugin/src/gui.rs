@@ -1622,12 +1622,7 @@ fn is_standalone_mode() -> bool {
 
 // ─── WebView builder ─────────────────────────────────────────────────────────
 
-#[cfg(any(
-    target_os = "macos",
-    target_os = "ios",
-    windows,
-    all(target_os = "linux", feature = "linux-editor")
-))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows))]
 struct NativeViewWrapper(pub *mut std::ffi::c_void);
 
 #[cfg(windows)]
@@ -1657,18 +1652,6 @@ mod linux_process;
 mod wire;
 #[cfg(all(target_os = "linux", feature = "linux-editor"))]
 pub use linux_child::run_linux_editor;
-
-#[cfg(all(target_os = "linux", feature = "linux-editor"))]
-impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
-    fn window_handle(
-        &self,
-    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
-        use raw_window_handle::{RawWindowHandle, WindowHandle, XlibWindowHandle};
-        let handle = XlibWindowHandle::new(self.0 as libc::c_ulong);
-        // The XID belongs to the host until the editor is detached.
-        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Xlib(handle)) })
-    }
-}
 
 #[cfg(windows)]
 impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
@@ -2337,6 +2320,100 @@ fn x11_editor_renders_and_reopens() {
             }
             assert!(Instant::now() < deadline, "scope/keyboard IPC failed");
             std::thread::sleep(Duration::from_millis(10));
+        }
+
+        // Verify that focusing an editable input transfers X11 input focus
+        // away from the host window to the embedded child editor window.
+        let xlib = x11_dl::xlib::Xlib::open().unwrap();
+        let x11_display = gtk::gdk::Display::default()
+            .unwrap()
+            .downcast::<gdkx11::X11Display>()
+            .unwrap();
+        let xdisplay = unsafe { gdkx11::ffi::gdk_x11_display_get_xdisplay(x11_display.as_ptr()) };
+        let host_xid = window.xid();
+        unsafe {
+            (xlib.XSetInputFocus)(
+                xdisplay as _,
+                host_xid,
+                x11_dl::xlib::RevertToParent,
+                x11_dl::xlib::CurrentTime,
+            );
+            (xlib.XFlush)(xdisplay as _);
+        }
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"(() => {
+                    const input = document.createElement('input');
+                    input.id = '__cosmo_focus_test__';
+                    document.body.appendChild(input);
+                    input.focus();
+                })()"#,
+            )
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            let mut focused: x11_dl::xlib::Window = 0;
+            let mut revert: std::ffi::c_int = 0;
+            unsafe {
+                (xlib.XGetInputFocus)(xdisplay as _, &mut focused, &mut revert);
+            }
+            if focused != 0
+                && focused != x11_dl::xlib::PointerRoot as x11_dl::xlib::Window
+                && focused != host_xid
+            {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "focusing editable input did not move X11 focus off host window (focused={focused}, host={host_xid})"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Verify that blurring the editable input returns X11 focus to the host window.
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"(() => {
+                    const input = document.getElementById('__cosmo_focus_test__');
+                    if (input) {
+                        input.blur();
+                        input.remove();
+                    }
+                })()"#,
+            )
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            let mut focused: x11_dl::xlib::Window = 0;
+            let mut revert: std::ffi::c_int = 0;
+            unsafe {
+                (xlib.XGetInputFocus)(xdisplay as _, &mut focused, &mut revert);
+            }
+            if focused == host_xid {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "blurring editable input did not return X11 focus to host window (focused={focused}, host={host_xid})"
+            );
+            std::thread::sleep(Duration::from_millis(20));
         }
         if attempt == 0 {
             editor

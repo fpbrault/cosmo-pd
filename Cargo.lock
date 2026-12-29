@@ -537,6 +537,7 @@ dependencies = [
  "truce-vst3",
  "uuid",
  "wry",
+ "x11-dl",
 ]
 
 [[package]]
