@@ -642,6 +642,7 @@ export default function ControlKnob({
 				ref={buttonRef}
 				type="button"
 				role="spinbutton"
+				data-press-on-down={interactionLocked ? undefined : "ignore"}
 				className={`focus-visible:ring-base-content/30 block touch-none rounded-full p-0 focus-visible:ring-2 focus-visible:outline-none disabled:border-transparent! disabled:bg-transparent! disabled:shadow-none! ${
 					disabled
 						? "cursor-not-allowed opacity-60"
