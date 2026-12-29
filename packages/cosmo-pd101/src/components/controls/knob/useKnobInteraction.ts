@@ -124,6 +124,7 @@ export function useKnobInteraction({
 	const onPointerDown = useCallback(
 		(e: React.PointerEvent) => {
 			if (disabled) return;
+			if (activePointerIdRef.current !== null) return;
 
 			if (e.pointerType === "touch") {
 				const now = Date.now();

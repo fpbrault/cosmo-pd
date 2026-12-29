@@ -155,6 +155,7 @@ export function useStepEnvelopeCanvasInteraction({
 
 	const handleCanvasPointerDown = useCallback(
 		(e: React.PointerEvent<HTMLCanvasElement>) => {
+			if (dragStateRef.current) return;
 			const canvas = canvasRef.current;
 			if (!canvas) return;
 			const closest = getClosestStepAtPointer(e.clientX, e.clientY);
@@ -163,6 +164,7 @@ export function useStepEnvelopeCanvasInteraction({
 			const step = steps[closest.stepIndex];
 			if (!step) return;
 
+			e.preventDefault();
 			canvas.setPointerCapture(e.pointerId);
 			onSelect(closest.stepIndex);
 			setHoverStep(closest.stepIndex);
@@ -181,6 +183,9 @@ export function useStepEnvelopeCanvasInteraction({
 			cleanupDragRef.current?.();
 
 			const onWindowPointerEnd = (nativeEvent: PointerEvent) => {
+				if (dragStateRef.current?.pointerId !== nativeEvent.pointerId) {
+					return;
+				}
 				endDrag(nativeEvent.pointerId);
 				window.removeEventListener("pointerup", onWindowPointerEnd);
 				window.removeEventListener("pointercancel", onWindowPointerEnd);

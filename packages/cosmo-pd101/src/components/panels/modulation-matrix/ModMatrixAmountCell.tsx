@@ -156,6 +156,7 @@ export default function ModMatrixAmountCell({
 	return (
 		<button
 			type="button"
+			data-press-on-down="ignore"
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerUp}
