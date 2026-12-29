@@ -481,8 +481,9 @@ impl PluginLogic for CzPlugin {
             || session.preset_session.loaded_preset_id.is_some()
         {
             stored_session = session.preset_session;
+        } else {
+            stored_session.is_dirty = false;
         }
-        stored_session.is_dirty = false;
         state
             .shared_state
             .presets

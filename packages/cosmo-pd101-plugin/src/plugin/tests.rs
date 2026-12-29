@@ -1157,14 +1157,14 @@ fn load_state_restores_preset_name() {
         let mut plugin = CzPlugin::new(Arc::clone(&params));
         plugin.reset(48_000.0, 64);
 
-        // Save state with a preset name
+        // Save state with a dirty preset session
         let mut session = (*plugin.shared_state.presets.session.load_full()).clone();
         session.active_preset_name_base = "Bright Piano".to_string();
         session.is_dirty = true;
         plugin.shared_state.presets.session.store(Arc::new(session));
-        let state = plugin.save_state();
+        let dirty_state = plugin.save_state();
 
-        // Create new plugin and load state
+        // Create new plugin and load dirty state
         let params2 = Arc::new(CzPluginParams::new());
         let mut plugin2 = CzPlugin::new(Arc::clone(&params2));
         plugin2.reset(48_000.0, 64);
@@ -1178,11 +1178,27 @@ fn load_state_restores_preset_name() {
             "Bright Piano"
         );
 
-        let result = plugin2.load_state(&state);
+        let result = plugin2.load_state(&dirty_state);
         assert!(result.is_ok());
         let restored = (*plugin2.shared_state.presets.session.load_full()).clone();
         assert_eq!(restored.active_preset_name_base, "Bright Piano");
-        assert!(!restored.is_dirty);
+        assert!(restored.is_dirty);
+
+        // Save state with a clean preset session and verify is_dirty stays false
+        let mut clean_session = (*plugin.shared_state.presets.session.load_full()).clone();
+        clean_session.is_dirty = false;
+        plugin
+            .shared_state
+            .presets
+            .session
+            .store(Arc::new(clean_session));
+        let clean_state = plugin.save_state();
+
+        let result = plugin2.load_state(&clean_state);
+        assert!(result.is_ok());
+        let restored_clean = (*plugin2.shared_state.presets.session.load_full()).clone();
+        assert_eq!(restored_clean.active_preset_name_base, "Bright Piano");
+        assert!(!restored_clean.is_dirty);
     });
 }
 
@@ -1197,23 +1213,18 @@ fn load_state_falls_back_to_old_format() {
     let mut plugin = CzPlugin::new(Arc::clone(&params));
     plugin.reset(48_000.0, 64);
 
-    // Set a name to verify it's not overwritten
+    // Set a name and dirty flag to verify name is preserved while legacy fallback clears is_dirty
     let mut session = (*plugin.shared_state.presets.session.load_full()).clone();
     session.active_preset_name_base = "Existing Name".to_string();
+    session.is_dirty = true;
     plugin.shared_state.presets.session.store(Arc::new(session));
 
     let result = plugin.load_state(&data);
     assert!(result.is_ok());
-    // Old format should not touch preset_name
-    assert_eq!(
-        plugin
-            .shared_state
-            .presets
-            .session
-            .load()
-            .active_preset_name_base,
-        "Existing Name"
-    );
+    // Old format should not touch preset_name, but should clear is_dirty
+    let restored = (*plugin.shared_state.presets.session.load_full()).clone();
+    assert_eq!(restored.active_preset_name_base, "Existing Name");
+    assert!(!restored.is_dirty);
 }
 
 #[test]
