@@ -65,8 +65,13 @@ SWIFT
     vst="$HOME/.vst3/$name.vst3"
     clap="$HOME/.clap/$name.clap"
     helper="$HOME/.local/lib/cosmo-pd101/cosmo-linux-editor"
+    standalone="$HOME/.local/bin/cosmo-pd101-standalone"
+    desktop_entry="$HOME/.local/share/applications/cosmo-pd101-standalone.desktop"
     [[ -x "$helper" ]]
-    products=("$vst" "$clap" "$helper")
+    [[ -x "$standalone" ]]
+    [[ -f "$desktop_entry" ]]
+    if command -v ldd >/dev/null 2>&1 && ldd "$standalone" | grep 'not found'; then exit 1; fi
+    products=("$vst" "$clap" "$helper" "$standalone" "$desktop_entry")
     ;;
   *) exit 1 ;;
 esac

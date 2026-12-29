@@ -119,7 +119,14 @@ test("a failed validator withholds its record and changed bytes fail verificatio
 			mkdirSync(root);
 			writeFileSync(
 				join(root, "install.sh"),
-				'#!/bin/sh\nmkdir -p "$HOME/.local/lib/cosmo-pd101"\ncp /bin/sh "$HOME/.local/lib/cosmo-pd101/cosmo-linux-editor"\n',
+				[
+					"#!/bin/sh",
+					'mkdir -p "$HOME/.local/lib/cosmo-pd101" "$HOME/.local/bin" "$HOME/.local/share/applications"',
+					'cp /bin/sh "$HOME/.local/lib/cosmo-pd101/cosmo-linux-editor"',
+					'cp /bin/sh "$HOME/.local/bin/cosmo-pd101-standalone"',
+					'printf "[Desktop Entry]\\nName=Cosmo PD-101\\n" > "$HOME/.local/share/applications/cosmo-pd101-standalone.desktop"',
+					"",
+				].join("\n"),
 				{ mode: 0o755 },
 			);
 			writeFileSync(join(temp, "pluginval"), "#!/bin/sh\nexit 37\n", {

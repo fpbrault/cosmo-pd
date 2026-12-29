@@ -72,19 +72,21 @@ runs:
         PLATFORM: ${{ inputs.platform }}
       run: node "$GITHUB_ACTION_PATH/fingerprint.mjs"
 
-    - name: Install the packaged VST3 and CLAP
+    - name: Install the packaged VST3, CLAP, and Standalone
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
         $files = @(Get-ChildItem "$env:RUNNER_TEMP/cosmo-installer" -Filter '*.exe' -File)
         if ($files.Count -ne 1) { throw "Expected one Windows installer" }
-        # Truce skips missing installations. Require both files on a clean runner.
+        # Truce skips missing installations. Require all files on a clean runner.
         $roots = @("$env:LOCALAPPDATA/Programs/Common", $env:CommonProgramFiles)
         $plugins = @("VST3/Cosmo PD-101.vst3", "CLAP/Cosmo PD-101.clap")
+        $standalone = "$env:RUNNER_TEMP/CosmoApp/cosmo-pd101-standalone.exe"
         foreach ($plugin in $plugins) {
           if ($roots | Where-Object { Test-Path "$_/$plugin" }) { throw "Already installed: $plugin" }
         }
-        $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap'
+        if (Test-Path $standalone) { throw "Already installed: $standalone" }
+        $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap,standalone'
         $options += " /DIR=`"$env:RUNNER_TEMP/CosmoApp`""
         $process = Start-Process -FilePath $files[0].FullName -ArgumentList $options -Wait -PassThru
         if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
@@ -92,6 +94,7 @@ runs:
         foreach ($plugin in $plugins) {
           if (!($roots | Where-Object { Test-Path "$_/$plugin" })) { throw "Missing installed $plugin" }
         }
+        if (!(Test-Path $standalone)) { throw "Missing installed $standalone" }
 
     - name: Install pluginval (Windows)
       if: runner.os == 'Windows'
@@ -133,7 +136,7 @@ runs:
       shell: pwsh
       run: |
         $installer = (Get-ChildItem "$env:RUNNER_TEMP/cosmo-installer/*.exe").FullName
-        $options = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap /DIR=`"$env:RUNNER_TEMP/CosmoApp`""
+        $options = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /COMPONENTS=vst3,clap,standalone /DIR=`"$env:RUNNER_TEMP/CosmoApp`""
         $process = Start-Process -FilePath $installer -ArgumentList $options -Wait -PassThru
         if ($process.ExitCode -ne 0) { throw "Reinstall failed" }
         $uninstaller = (Get-ChildItem "$env:RUNNER_TEMP/CosmoApp/unins*.exe").FullName
@@ -143,6 +146,9 @@ runs:
           foreach ($plugin in @("VST3/Cosmo PD-101.vst3", "CLAP/Cosmo PD-101.clap")) {
             if (Test-Path "$root/$plugin") { throw "Uninstall left $plugin behind" }
           }
+        }
+        if (Test-Path "$env:RUNNER_TEMP/CosmoApp/cosmo-pd101-standalone.exe") {
+          throw "Uninstall left cosmo-pd101-standalone.exe behind"
         }
 
     - name: Confirm the tested installer stayed unchanged
