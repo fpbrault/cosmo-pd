@@ -17,6 +17,24 @@ This is a **Bun monorepo** containing:
 | `packages/cosmo-pd101-plugin-auv3` | Dedicated iPad standalone app and AUv3 extension (Swift and Rust FFI) |
 | `packages/cosmo-pd101-docs` | Manual for Cosmo PD-101 |
 
+## Supported Platforms & Known Limitations
+
+Only combinations verified against the [release matrix](docs/release-matrix.md) and [release checklist](docs/release-checklist.md) are considered supported. Implementation or CI compilation alone does not establish host or device support.
+
+| Platform | Minimum OS | Formats | Primary Hosts | Distribution & Updates |
+| --- | --- | --- | --- | --- |
+| **macOS** (Apple silicon & Intel) | macOS 11+ (AUv3: macOS 13+) | AUv2, AUv3, VST3, CLAP, Standalone | Logic Pro (AUv2/AUv3), REAPER (VST3), Bitwig Studio (CLAP) | Signed/notarized `.pkg` via Gumroad; in-app GitHub Releases update notice |
+| **Windows** (x64 & ARM64) | Windows 11 | VST3, CLAP | REAPER, Bitwig Studio | Signed installer via Gumroad (requires WebView2); in-app update notice |
+| **Linux** (x86_64, X11 / XWayland) | Ubuntu 24.04 | VST3, CLAP + editor helper | REAPER, Bitwig Studio | `.tar.gz` archive via Gumroad (requires GTK 3 & WebKitGTK 4.1) |
+| **iPadOS** (iPad only) | iPadOS 18.6+ | AUv3, Standalone | Logic Pro for iPad, direct launch | Apple App Store / TestFlight (`dev.purraudio.cosmo-pd101.ios`); updates via App Store |
+
+### Known Limitations
+- **iPad only on iOS**: iPhone and "Designed for iPad" Mac execution are not supported (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO`); macOS users should install the desktop Truce AUv3 instead.
+- **No Windows or Linux standalone app**: Standalone execution is provided on macOS and iPadOS only.
+- **No cross-format project conversion**: Existing DAW sessions stay bound to the plugin format they were saved with (AUv2, AUv3, VST3, or CLAP).
+- **No cloud preset sync**: Presets are stored locally per device (shared between the iPad standalone app and iPad AUv3 via App Group `group.dev.purraudio.cosmo-pd101`).
+- **Support & bug reports**: Open an issue at [github.com/fpbrault/cosmo-pd/issues](https://github.com/fpbrault/cosmo-pd/issues) with your OS, host version, plugin format, and app version (from the About dialog).
+
 ## Setup
 
 ### Prerequisites

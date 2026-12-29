@@ -1,8 +1,10 @@
-# Cosmo PD-101 AUv3
+# Cosmo PD-101 iPad App & AUv3
 
-AUv3 app/extension workspace for the Rust `cosmo-pd101-plugin` DSP FFI.
+Dedicated iPadOS standalone app (`dev.purraudio.cosmo-pd101.ios`) and embedded AUv3 extension (`dev.purraudio.cosmo-pd101.ios.auv3`) wrapping the Rust `cosmo-pd101-plugin` DSP FFI.
 
-The canonical AUv3 build targets are in the Xcode project at
+> **Product ownership:** This package ships **only on iPadOS** (via TestFlight / Apple App Store). **macOS desktop AUv3** ships inside the Truce installer built from `packages/cosmo-pd101-plugin` (see [docs/release-matrix.md](../../docs/release-matrix.md)). The local macOS commands below (`build:plugin:auv3`, `bundle:plugin:auv3`, `install:plugin:auv3`) are for developer verification on Mac only and are not shipped to macOS users.
+
+The canonical iPad AUv3 build targets are in the Xcode project at
 `CosmoPD101Host/CosmoPD101Host.xcodeproj`.
 
 ## Swift Source Layout
@@ -93,9 +95,9 @@ when adding controls. Apple units and ramp flags follow the AU adapter.
 After editing the Truce definitions, regenerate the checked-in Swift and Rust
 tables from the repository root with
 `COSMO_UPDATE_AUTOMATION=1 cargo test -p cosmo-pd101-plugin --lib auv3_parameter_metadata`.
-Normal plugin tests check the tables without updating them. On macOS, run
-`bash packages/cosmo-pd101-plugin-auv3/tests/NativeRender/run.sh` to exercise
-the real parameter tree and render events.
+Normal plugin tests check the tables without updating them. On macOS, run `bash packages/cosmo-pd101-plugin-auv3/tests/NativeRender/run.sh` to exercise the real parameter tree, C ABI FFI bridge, and render events under both `-Onone` (Debug) and `-O` (Release).
+
+For signed device archives and TestFlight uploads, run the manual `.github/workflows/ios-release.yml` workflow (see [docs/release-automation.md](../../docs/release-automation.md)). Simulator builds verify compilation only and do not establish physical iPad acceptance.
 
 ## Release versions
 
