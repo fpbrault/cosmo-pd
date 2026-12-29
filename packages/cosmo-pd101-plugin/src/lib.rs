@@ -20,6 +20,9 @@ pub mod preset_service;
 pub mod runtime_state;
 pub mod session_state;
 
+#[cfg(test)]
+mod adapter_contract_tests;
+
 pub use cosmo_synth_engine::params::SynthParams;
 pub use diagnostics::{
     append_log, append_log_debug, append_log_error, append_log_warn, init_panic_hook,
