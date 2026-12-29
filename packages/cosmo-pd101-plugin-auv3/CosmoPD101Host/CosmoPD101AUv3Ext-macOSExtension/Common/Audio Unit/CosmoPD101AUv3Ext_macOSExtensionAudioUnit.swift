@@ -324,8 +324,8 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		let requestedLimit = withEngineLock { voiceLimit }
 		let status = withRetainedEngine { engine in
 			cosmo_pd101_ffi_set_voice_limit(engine, requestedLimit)
-		} ?? CosmoPd101FfiStatus.nullPointer.rawValue
-		let didApply = status == CosmoPd101FfiStatus.ok.rawValue
+		} ?? .nullPointer
+		let didApply = status == .ok
 		os_log(
 			.default,
 			log: czAULog,
@@ -333,7 +333,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			reason,
 			requestedLimit,
 			hasAllocatedEngine ? "ok" : "NIL",
-			status
+			Int32(status.rawValue)
 		)
 		return didApply
 	}
@@ -369,10 +369,13 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			defer { cosmo_pd101_ffi_engine_destroy(engine) }
 
 			var events = RenderEvents(head: realtimeEventListHead, start: timestamp.pointee.mSampleTime, frames: frames, midiChannel: channel, transport: clock.read())
-			let status = cosmo_pd101_ffi_render_events(engine, left, right, frames, &events) { context, timeline in
-				context.assumingMemoryBound(to: RenderEvents.self).pointee.deliver(to: timeline)
+			let status = withUnsafeMutablePointer(to: &events) { eventsPtr in
+				cosmo_pd101_ffi_render_events(engine, left, right, frames, eventsPtr) { context, timeline in
+					guard let context, let timeline else { return }
+					context.assumingMemoryBound(to: RenderEvents.self).pointee.deliver(to: timeline)
+				}
 			}
-			guard status == CosmoPd101FfiStatus.ok.rawValue else { return kAudioUnitErr_FailedInitialization }
+			guard status == .ok else { return kAudioUnitErr_FailedInitialization }
 			// A busy editor may miss one snapshot but must never stall audio.
 			if self.transportLock.try() {
 				self.lastTransport = events.transport
@@ -386,10 +389,10 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		os_log(.default, log: czAULog, "[CzAU] setParamsJson: engine=%@ len=%d notify=%@ isRaw=%@", hasAllocatedEngine ? "ok" : "NIL", json.count, notifyWebView ? "yes" : "no", isRaw ? "yes" : "no")
 		let didSet = withRetainedEngine { engine in
 			if cutVoices {
-				guard cosmo_pd101_ffi_cut_voices(engine) == CosmoPd101FfiStatus.ok.rawValue else { return false }
+				guard cosmo_pd101_ffi_cut_voices(engine) == .ok else { return false }
 			}
 			let didSet = json.withCString { pointer in
-				let status: Int32
+				let status: CosmoPd101FfiStatus
 				if let editorBaseline {
 					status = editorBaseline.withCString { cosmo_pd101_ffi_edit_params_json(engine, pointer, $0) }
 				} else if isRaw {
@@ -397,7 +400,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				} else {
 					status = cosmo_pd101_ffi_set_params_json(engine, pointer)
 				}
-				return status == CosmoPd101FfiStatus.ok.rawValue
+				return status == .ok
 			}
 			if didSet {
 				syncParameterTreeFromEngineLocked(engine)
@@ -518,7 +521,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		else { return false }
 		return withRetainedEngine { engine in
 			guard cosmo_pd101_ffi_set_parameter_value(engine, UInt32(spec.id), value.floatValue)
-				== CosmoPd101FfiStatus.ok.rawValue else { return false }
+				== .ok else { return false }
 			internalParameterTree?.parameter(withAddress: spec.id)?
 				.setValue(value.floatValue, originator: parameterObserverToken)
 			return true
@@ -651,7 +654,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		for parameter in internalParameterTree?.allParameters ?? [] {
 			var value: Float = parameter.value
 			let status = cosmo_pd101_ffi_get_parameter_value(engine, UInt32(parameter.address), &value)
-			if status == CosmoPd101FfiStatus.ok.rawValue {
+			if status == .ok {
 				// Use our own observer token as originator to suppress re-entrant setParameter callbacks
 				parameter.setValue(value, originator: parameterObserverToken)
 			}
@@ -707,32 +710,33 @@ private struct RenderEvents {
 
 	private func consumeMidiEventList(_ event: UnsafePointer<AURenderEvent>, offset: Int, timeline: OpaquePointer) {
 		let eventListOffset = MemoryLayout<AUMIDIEventList>.offset(of: \AUMIDIEventList.eventList) ?? 20
+		let numPacketsOffset = MemoryLayout<MIDIEventList>.offset(of: \MIDIEventList.numPackets) ?? 4
 		let packetOffset = MemoryLayout<MIDIEventList>.offset(of: \MIDIEventList.packet) ?? 8
-		let eventListPointer = UnsafeRawPointer(event)
-			.advanced(by: eventListOffset)
-			.assumingMemoryBound(to: MIDIEventList.self)
-		let eventList = eventListPointer.pointee
-		let packetCount = min(Int(eventList.numPackets), 128)
-		var packetPointer = UnsafeMutableRawPointer(
-			mutating: UnsafeRawPointer(eventListPointer).advanced(by: packetOffset)
-		).assumingMemoryBound(to: MIDIEventPacket.self)
+		let wordCountOffset = MemoryLayout<MIDIEventPacket>.offset(of: \MIDIEventPacket.wordCount) ?? 8
+		let wordsOffset = MemoryLayout<MIDIEventPacket>.offset(of: \MIDIEventPacket.words) ?? 12
+
+		let rawEventList = UnsafeRawPointer(event).advanced(by: eventListOffset)
+		let packetCount = min(
+			Int(rawEventList.loadUnaligned(fromByteOffset: numPacketsOffset, as: UInt32.self)),
+			128
+		)
+		var rawPacket = rawEventList.advanced(by: packetOffset)
 
 		for _ in 0..<packetCount {
-			let packet = packetPointer.pointee
-			let wordCount = min(Int(packet.wordCount), 64)
-			withUnsafePointer(to: packet.words) { wordsPointer in
-				let words = UnsafeRawPointer(wordsPointer).assumingMemoryBound(to: UInt32.self)
-				UniversalMidiPacketDecoder.decodeWords(words, count: wordCount) { message in
-					handleMidi(
-						status: message.status,
-						data1: message.data1,
-						data2: message.data2,
-						offset: offset,
-						timeline: timeline
-					)
-				}
+			let rawWordCount = Int(rawPacket.loadUnaligned(fromByteOffset: wordCountOffset, as: UInt32.self))
+			let wordCount = min(rawWordCount, 64)
+			let rawWords = rawPacket.advanced(by: wordsOffset)
+			UniversalMidiPacketDecoder.decodeRawWords(rawWords, count: wordCount) { message in
+				handleMidi(
+					status: message.status,
+					data1: message.data1,
+					data2: message.data2,
+					offset: offset,
+					timeline: timeline
+				)
 			}
-			packetPointer = MIDIEventPacketNext(packetPointer)
+			// Matches MIDIEventPacketNext: &pkt->words[pkt->wordCount]
+			rawPacket = rawWords.advanced(by: rawWordCount * MemoryLayout<UInt32>.stride)
 		}
 	}
 
