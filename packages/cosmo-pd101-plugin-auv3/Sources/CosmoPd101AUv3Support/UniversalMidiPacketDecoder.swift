@@ -28,15 +28,20 @@ public enum UniversalMidiPacketDecoder {
 	}
 
 	/// Decodes a sequence of 32-bit UMP words (both MIDI 1.0 `0x2` and MIDI 2.0
-	/// Channel Voice `0x4`) into MIDI 1.0 channel messages without allocating.
-	public static func decodeWords(
-		_ words: UnsafePointer<UInt32>,
+	/// Channel Voice `0x4`) from an arbitrarily aligned raw pointer without
+	/// allocating. Required because `AUMIDIEventList.eventList` is only 4-byte
+	/// aligned inside `AURenderEvent`.
+	public static func decodeRawWords(
+		_ rawWords: UnsafeRawPointer,
 		count: Int,
 		emit: (DecodedMidi1Message) -> Void
 	) {
 		var index = 0
 		while index < count {
-			let word0 = words[index]
+			let word0 = rawWords.loadUnaligned(
+				fromByteOffset: index * MemoryLayout<UInt32>.stride,
+				as: UInt32.self
+			)
 			let messageType = (word0 >> 28) & 0xF
 			let packetWords = wordCount(forMessageType: messageType)
 			guard index + packetWords <= count else { break }
@@ -48,7 +53,11 @@ public enum UniversalMidiPacketDecoder {
 				let data2 = UInt8(word0 & 0x7F)
 				emit(DecodedMidi1Message(status: status, data1: data1, data2: data2))
 			case 0x4:
-				if let decoded = decodeMidi2ChannelVoice(word0: word0, word1: words[index + 1]) {
+				let word1 = rawWords.loadUnaligned(
+					fromByteOffset: (index + 1) * MemoryLayout<UInt32>.stride,
+					as: UInt32.self
+				)
+				if let decoded = decodeMidi2ChannelVoice(word0: word0, word1: word1) {
 					emit(decoded)
 				}
 			default:
@@ -57,6 +66,16 @@ public enum UniversalMidiPacketDecoder {
 
 			index += packetWords
 		}
+	}
+
+	/// Decodes a sequence of 32-bit UMP words (both MIDI 1.0 `0x2` and MIDI 2.0
+	/// Channel Voice `0x4`) into MIDI 1.0 channel messages without allocating.
+	public static func decodeWords(
+		_ words: UnsafePointer<UInt32>,
+		count: Int,
+		emit: (DecodedMidi1Message) -> Void
+	) {
+		decodeRawWords(UnsafeRawPointer(words), count: count, emit: emit)
 	}
 
 	public static func decodeMidi2ChannelVoice(
