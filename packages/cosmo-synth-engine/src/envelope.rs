@@ -10,16 +10,42 @@ const DCA_KEY_FOLLOW_SEMITONE_SPAN: f32 = 48.0;
 const DCA_KEY_FOLLOW_MAX_DURATION_REDUCTION: f32 = 1.0;
 const DCA_KEY_FOLLOW_MIN_DURATION_SCALE: f32 = 0.01;
 
+fn env_has_raw_values(env: &StepEnvData) -> bool {
+    env.steps
+        .iter()
+        .any(|step| step.level > 99 || step.rate > 99)
+}
+
+fn has_raw_envelope_values(params: &SynthParams) -> bool {
+    [
+        &params.line1.dco_env,
+        &params.line1.dcw_env,
+        &params.line1.dca_env,
+        &params.line2.dco_env,
+        &params.line2.dcw_env,
+        &params.line2.dca_env,
+    ]
+    .into_iter()
+    .any(env_has_raw_values)
+}
+
 pub fn normalize_env_to_raw_if_human(kind: EnvelopeKind, env: &mut StepEnvData) {
     const INV_99: f32 = 1.0 / 99.0;
+    let already_raw = env_has_raw_values(env);
     for step in env.steps.iter_mut() {
-        step.level = human_level_to_raw(kind, step.level);
-        step.rate = human_rate_to_raw(kind, step.rate);
+        if !already_raw {
+            step.level = human_level_to_raw(kind, step.level);
+            step.rate = human_rate_to_raw(kind, step.rate);
+        }
         step.level_norm = raw_level_to_human(kind, step.level) as f32 * INV_99;
     }
 }
 
 pub fn normalize_synth_params_envelopes_to_raw_if_human(params: &mut SynthParams) {
+    if has_raw_envelope_values(params) {
+        compute_env_level_norms(params);
+        return;
+    }
     normalize_env_to_raw_if_human(EnvelopeKind::Dco, &mut params.line1.dco_env);
     normalize_env_to_raw_if_human(EnvelopeKind::Dcw, &mut params.line1.dcw_env);
     normalize_env_to_raw_if_human(EnvelopeKind::Dca, &mut params.line1.dca_env);
@@ -398,6 +424,71 @@ mod tests {
         assert_eq!(params.line1.dcw_env.steps[0].rate, 8);
         assert_eq!(params.line1.dca_env.steps[0].level, 29);
         assert_eq!(params.line1.dca_env.steps[0].rate, 119);
+
+        // Calling normalization a second time must be idempotent (no double-conversion).
+        let after_first = params.clone();
+        normalize_synth_params_envelopes_to_raw_if_human(&mut params);
+        assert_all_envs_eq(&params, &after_first);
+    }
+
+    fn assert_env_eq(actual: &StepEnvData, expected: &StepEnvData) {
+        assert_eq!(actual.sustain_step, expected.sustain_step);
+        assert_eq!(actual.step_count, expected.step_count);
+        assert_eq!(actual.loop_, expected.loop_);
+        for (i, (a, e)) in actual.steps.iter().zip(expected.steps.iter()).enumerate() {
+            assert_eq!(a.level, e.level, "step {i} level mismatch");
+            assert_eq!(a.rate, e.rate, "step {i} rate mismatch");
+            assert!(
+                (a.level_norm - e.level_norm).abs() < 1e-6,
+                "step {i} level_norm mismatch: {} vs {}",
+                a.level_norm,
+                e.level_norm
+            );
+        }
+    }
+
+    fn assert_all_envs_eq(actual: &SynthParams, expected: &SynthParams) {
+        assert_env_eq(&actual.line1.dco_env, &expected.line1.dco_env);
+        assert_env_eq(&actual.line1.dcw_env, &expected.line1.dcw_env);
+        assert_env_eq(&actual.line1.dca_env, &expected.line1.dca_env);
+        assert_env_eq(&actual.line2.dco_env, &expected.line2.dco_env);
+        assert_env_eq(&actual.line2.dcw_env, &expected.line2.dcw_env);
+        assert_env_eq(&actual.line2.dca_env, &expected.line2.dca_env);
+    }
+
+    #[test]
+    fn normalize_synth_params_preserves_default_raw_envelopes() {
+        let expected = SynthParams::default();
+        let mut params = expected.clone();
+        for env in [
+            &mut params.line1.dco_env,
+            &mut params.line1.dcw_env,
+            &mut params.line1.dca_env,
+            &mut params.line2.dco_env,
+            &mut params.line2.dcw_env,
+            &mut params.line2.dca_env,
+        ] {
+            for step in &mut env.steps {
+                step.level_norm = 0.0;
+            }
+        }
+
+        normalize_synth_params_envelopes_to_raw_if_human(&mut params);
+
+        assert_all_envs_eq(&params, &expected);
+    }
+
+    #[test]
+    fn normalize_env_to_raw_if_human_skips_already_raw_env() {
+        let expected = crate::default_envelopes::default_dca_env();
+        let mut env = expected;
+        for step in &mut env.steps {
+            step.level_norm = 0.0;
+        }
+
+        normalize_env_to_raw_if_human(EnvelopeKind::Dca, &mut env);
+
+        assert_env_eq(&env, &expected);
     }
 
     #[test]

@@ -475,6 +475,7 @@ fn mapped_cc_drives_multiple_targets_on_a_fresh_render_thread() {
 #[test]
 fn editor_params_keep_human_envelopes_across_render_and_restore() {
     use cosmo_pd101_bridge_types::PluginIpcEnvelope;
+    use cosmo_synth_engine::envelope_map::{EnvelopeKind, raw_level_to_human, raw_rate_to_human};
     with_test_data_dir(|_| {
         clear_test_global_settings();
         let mut plugin = CzPlugin::new(Arc::new(CzPluginParams::new()));
@@ -484,6 +485,21 @@ fn editor_params_keep_human_envelopes_across_render_and_restore() {
             volume: 0.42,
             ..Default::default()
         };
+        // Convert default raw CZ envelopes to human [0..99] units, matching what
+        // the WebView editor sends over SetParams.
+        for (kind, env) in [
+            (EnvelopeKind::Dco, &mut patch.line1.dco_env),
+            (EnvelopeKind::Dcw, &mut patch.line1.dcw_env),
+            (EnvelopeKind::Dca, &mut patch.line1.dca_env),
+            (EnvelopeKind::Dco, &mut patch.line2.dco_env),
+            (EnvelopeKind::Dcw, &mut patch.line2.dcw_env),
+            (EnvelopeKind::Dca, &mut patch.line2.dca_env),
+        ] {
+            for step in &mut env.steps {
+                step.level = raw_level_to_human(kind, step.level);
+                step.rate = raw_rate_to_human(kind, step.rate);
+            }
+        }
         patch.line1.dcw_env.steps[0].level = 99;
         ipc.invoke_envelope(&PluginIpcEnvelope {
             id: 0,
