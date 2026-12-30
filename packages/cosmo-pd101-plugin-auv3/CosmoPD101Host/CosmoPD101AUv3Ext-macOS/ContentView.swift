@@ -32,6 +32,24 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.clear)
+        .overlay(alignment: .top) {
+            if hostModel.needsUserAudioResume {
+                Button {
+                    hostModel.resumeAudioAfterSystemEvent()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "speaker.wave.2.fill")
+                        Text(hostModel.audioResumeReason ?? "Tap to Resume Audio")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 12)
+            }
+        }
         #if os(iOS)
         .ignoresSafeArea()
         .statusBarHidden(true)

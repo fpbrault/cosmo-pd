@@ -424,6 +424,11 @@ describe("AUv3 bridge contract", () => {
 		expect(playEngineSource).toContain(
 			"AVAudioSession.interruptionNotification",
 		);
+		expect(playEngineSource).toContain("AVAudioSessionInterruptionOptionKey");
+		expect(playEngineSource).toContain("options.contains(.shouldResume)");
+		expect(playEngineSource).toContain(
+			"recreateAudioEngineForMediaServicesReset()",
+		);
 		expect(audioUnitSource).toContain(
 			"static let maxSupportedFrameCount = 4096",
 		);

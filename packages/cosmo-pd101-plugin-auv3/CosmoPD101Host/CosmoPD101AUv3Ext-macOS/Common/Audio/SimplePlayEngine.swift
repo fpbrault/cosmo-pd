@@ -135,9 +135,9 @@ extension AVAudioUnit {
         return components.first
     }
     
-	fileprivate func loadAudioUnitViewController() async -> ViewController? {
+	fileprivate func loadAudioUnitViewController(initialState: [String: Any]? = nil) async -> ViewController? {
 		NSLog("[SPE] loadAudioUnitViewController: requesting VC...")
-		var standaloneState = auAudioUnit.fullStateForDocument ?? [:]
+		var standaloneState = initialState ?? auAudioUnit.fullStateForDocument ?? [:]
 		standaloneState["CosmoStandaloneHostPresentation"] = true
 		auAudioUnit.fullStateForDocument = standaloneState
         let viewController = await withTaskGroup(of: ViewController?.self) { group in
@@ -194,11 +194,11 @@ public class SimplePlayEngine {
     // Synchronizes starting/stopping the engine and scheduling file segments.
     private let stateChangeQueue = DispatchQueue(label: "com.example.apple-samplecode.StateChangeQueue")
     
-    // Playback engine.
-    private let engine = AVAudioEngine()
+    // Playback engine (recreated on media services reset).
+    private var engine = AVAudioEngine()
     
-    // Engine's player node.
-    private let player = AVAudioPlayerNode()
+    // Engine's player node (recreated alongside engine).
+    private var player = AVAudioPlayerNode()
     
     // File to play.
     private var file: AVAudioFile?
@@ -206,6 +206,7 @@ public class SimplePlayEngine {
     
     // Whether we are playing.
     private(set) var isPlaying = false
+    private var interruptedWhilePlaying = false
 	private let normalOutputVolume: Float = 1
 	private var fadeOutGeneration = 0
     
@@ -215,21 +216,17 @@ public class SimplePlayEngine {
     // This block can be used to send MIDI UMP events to the Audio Unit
     var scheduleMIDIEventListBlock: AUMIDIEventListBlock? = nil
 
+    var onMediaServicesWereReset: (() -> Void)?
+    var onInterruptionEndedWithoutResume: (() -> Void)?
+
     nonisolated(unsafe) private var standaloneSettingsToken: Int32 = -1
     nonisolated(unsafe) private var sessionObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var engineConfigObserver: NSObjectProtocol?
     
     // MARK: Initialization
     
     public init() {
-        engine.attach(player)
-        
-        if let fileURL = Bundle.main.url(forResource: "Synth", withExtension: "aif") {
-            setPlayerFile(fileURL)
-        } else {
-            os_log(.error, log: speLog, "\"Synth.aif\" file not found; running without playback file")
-        }
-        
-        engine.prepare()
+        configureAudioEngine()
         setupMIDI()
         setupStandaloneAudioObservers()
     }
@@ -241,6 +238,60 @@ public class SimplePlayEngine {
         for observer in sessionObservers {
             NotificationCenter.default.removeObserver(observer)
         }
+        if let engineConfigObserver {
+            NotificationCenter.default.removeObserver(engineConfigObserver)
+        }
+    }
+
+    private func configureAudioEngine() {
+        engine.attach(player)
+        
+        if let fileURL = Bundle.main.url(forResource: "Synth", withExtension: "aif") {
+            setPlayerFile(fileURL)
+        } else {
+            os_log(.error, log: speLog, "\"Synth.aif\" file not found; running without playback file")
+        }
+        
+        engine.prepare()
+        registerEngineConfigObserver()
+    }
+
+    private func registerEngineConfigObserver() {
+#if os(iOS) || os(visionOS)
+        if let engineConfigObserver {
+            NotificationCenter.default.removeObserver(engineConfigObserver)
+        }
+        engineConfigObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: engine,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleEngineConfigurationChange()
+            }
+        }
+#endif
+    }
+
+    /// Disposes invalidated audio objects after `mediaServicesWereResetNotification`
+    /// and initializes a fresh `AVAudioEngine` graph before reloading the Audio Unit.
+    public func recreateAudioEngineForMediaServicesReset() {
+        stateChangeQueue.sync {
+            self.cancelFadeOutLocked()
+            self.interruptedWhilePlaying = false
+            self.isPlaying = false
+            self.player.stop()
+            self.engine.stop()
+            self.engine.reset()
+            self.avAudioUnit = nil
+            self.scheduleMIDIEventListBlock = nil
+            self.file = nil
+            self.loopBuffer = nil
+            self.engine = AVAudioEngine()
+            self.player = AVAudioPlayerNode()
+            self.configureAudioEngine()
+        }
+        setupMIDI()
     }
 
     private func setupStandaloneAudioObservers() {
@@ -274,8 +325,9 @@ public class SimplePlayEngine {
                 queue: .main
             ) { [weak self] notification in
                 let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let optionsValue = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
                 Task { @MainActor [weak self] in
-                    self?.handleAudioInterruption(typeValue: typeValue)
+                    self?.handleAudioInterruption(typeValue: typeValue, optionsValue: optionsValue)
                 }
             }
         )
@@ -287,17 +339,6 @@ public class SimplePlayEngine {
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.handleMediaServicesWereReset()
-                }
-            }
-        )
-        sessionObservers.append(
-            center.addObserver(
-                forName: .AVAudioEngineConfigurationChange,
-                object: engine,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.handleEngineConfigurationChange()
                 }
             }
         )
@@ -412,7 +453,12 @@ public class SimplePlayEngine {
     }
     #endif
     
-    func initComponent(type: String, subType: String, manufacturer: String) async -> ViewController? {
+    func initComponent(
+        type: String,
+        subType: String,
+        manufacturer: String,
+        restoringState: [String: Any]? = nil
+    ) async -> ViewController? {
         lastInitErrorMessage = nil
         // Reset the engine to remove any configured audio units.
         reset()
@@ -489,7 +535,7 @@ public class SimplePlayEngine {
             
             self.connect(avAudioUnit: audioUnit)
             
-            return await audioUnit.loadAudioUnitViewController()
+            return await audioUnit.loadAudioUnitViewController(initialState: restoringState)
         } catch {
 			let message = "Failed to instantiate AVAudioUnit: \(error.localizedDescription)"
 			print("[SimplePlayEngine] \(message)")
@@ -631,32 +677,50 @@ public class SimplePlayEngine {
         }
     }
 
-    private func handleAudioInterruption(typeValue: UInt?) {
+    private func handleAudioInterruption(typeValue: UInt?, optionsValue: UInt?) {
         guard let typeValue, let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
             return
         }
+        var shouldNotifyManualResume = false
         stateChangeQueue.sync {
             switch type {
             case .began:
+                self.interruptedWhilePlaying = self.isPlaying
                 if self.engine.isRunning {
                     self.engine.pause()
                 }
+                if self.avAudioUnit?.wantsAudioInput == true {
+                    self.player.pause()
+                }
             case .ended:
-                guard self.isPlaying else { return }
-                self.setSessionActive(true)
-                self.reconnectAndRestartEngineIfNeeded(reason: "interruptionEnded")
+                let wasPlaying = self.interruptedWhilePlaying
+                self.interruptedWhilePlaying = false
+                guard wasPlaying && self.isPlaying else { return }
+                let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue ?? 0)
+                if options.contains(.shouldResume) {
+                    self.setSessionActive(true)
+                    self.reconnectAndRestartEngineIfNeeded(reason: "interruptionEnded")
+                } else {
+                    self.stopPlayingInternal()
+                    shouldNotifyManualResume = true
+                    os_log(
+                        "Audio interruption ended without shouldResume; keeping playback paused",
+                        log: speLog,
+                        type: .default
+                    )
+                }
             @unknown default:
                 break
             }
         }
+        if shouldNotifyManualResume {
+            onInterruptionEndedWithoutResume?()
+        }
     }
 
     private func handleMediaServicesWereReset() {
-        stateChangeQueue.sync {
-            guard self.isPlaying else { return }
-            self.setSessionActive(true)
-            self.reconnectAndRestartEngineIfNeeded(reason: "mediaServicesReset")
-        }
+        os_log(.error, log: speLog, "Media services were reset; requesting full audio graph rebuild")
+        onMediaServicesWereReset?()
     }
 
     private func handleEngineConfigurationChange() {
