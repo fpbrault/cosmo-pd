@@ -765,6 +765,7 @@ impl Editor for CzEditor {
             cache.clear();
         }
         self.last_midi_learn_version = u32::MAX;
+        crate::global_settings::refresh_global_settings_if_modified_on_disk();
         self.last_global_settings_version
             .store(u64::MAX, Ordering::Release);
         self.push_params();
@@ -777,7 +778,7 @@ fn push_global_settings_to_webview_if_changed(
     webview_state: &Arc<Mutex<WebViewContainer>>,
     last_version: &AtomicU64,
 ) {
-    let current_version = crate::global_settings::global_settings_version();
+    let current_version = crate::global_settings::poll_global_settings_version();
     if last_version.load(Ordering::Acquire) == current_version {
         return;
     }

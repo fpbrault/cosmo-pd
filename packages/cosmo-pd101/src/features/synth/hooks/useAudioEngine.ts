@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import type { ModSource, SynthParams } from "@/lib/synth/bindings/synth";
 import { DEFAULT_PRESET } from "@/lib/synth/presetStorage";
 
@@ -346,6 +347,10 @@ export function useAudioEngine({
 					workletNode.port.postMessage({
 						type: "setParams",
 						params: paramsRef.current,
+					});
+					workletNode.port.postMessage({
+						type: "setVelocityCurve",
+						value: useGlobalSynthSettings.getState().velocityCurve,
 					});
 				} else if (e.data?.type === "runtimeModSources") {
 					const sources = normalizeRuntimeModSources(e.data.sources);

@@ -3,6 +3,7 @@ import AudioToolbox
 import AVFoundation
 import CoreAudioKit
 import Foundation
+import notify
 import os
 
 private let czAULog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "CzAU")
@@ -21,6 +22,9 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	private var engine: CosmoPd101FfiEngineRef?
 	private var maxFrames: Int = 1024
 	private var midiChannel: Int = 0
+	private var installedMidiBindings: [String: Int32] = [:]
+	private var globalSettingsToken: Int32 = -1
+	private var midiLearnToken: Int32 = -1
 	private var clock = HostClock()
 	private let transportLock = NSLock()
 	private var lastTransport = HostTransport()
@@ -168,9 +172,26 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		parameterObserverToken = internalParameterTree?.token(byAddingParameterObserver: { [weak self] address, value in
 			self?.setParameter(address: address, value: value)
 		})
+
+		notify_register_dispatch(
+			GlobalSettingsStore.globalSettingsNotification,
+			&globalSettingsToken,
+			.main
+		) { [weak self] _ in
+			self?.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
+		}
+		notify_register_dispatch(
+			GlobalSettingsStore.midiLearnNotification,
+			&midiLearnToken,
+			.main
+		) { [weak self] _ in
+			_ = self?.installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
+		}
 	}
 
 	deinit {
+		if globalSettingsToken >= 0 { notify_cancel(globalSettingsToken) }
+		if midiLearnToken >= 0 { notify_cancel(midiLearnToken) }
 		if let token = parameterObserverToken {
 			internalParameterTree?.removeParameterObserver(token)
 		}
@@ -220,22 +241,44 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 
 	// Snapshot the atomic assignments only on editor/document threads.
 	// An armed slot retains its previous mapping until the first CC.
+	// Only persist specs whose binding actually changed locally so unopened
+	// instances can never overwrite newer global assignments with stale state.
 	@discardableResult
 	func collectMidiBindings() -> String? {
 		withRetainedEngine { engine -> String? in
 			var pending: String?
-			let existing = GlobalSettingsStore.shared.loadMidiBindings()
-			var bindings = existing
+			let previousInstalled = withEngineLock { installedMidiBindings }
+			var localChanges: [String: Int32] = [:]
 			for spec in cosmoParameterSpecs {
 				let packed = cosmo_pd101_ffi_midi_binding(engine, UInt32(spec.id))
 				if packed == -2 { pending = spec.key; continue }
-				bindings.removeAll { $0["paramKey"] as? String == spec.key }
-				if packed >= 0 {
-					let channel = Int(packed >> 8)
-					bindings.append(["paramKey": spec.key, "channel": channel == 16 ? -1 : channel, "cc": Int(packed & 255)])
+				let previous = previousInstalled[spec.key] ?? -1
+				if packed != previous {
+					localChanges[spec.key] = packed
 				}
 			}
-			if !(bindings as NSArray).isEqual(to: existing) {
+			if !localChanges.isEmpty {
+				var bindings = GlobalSettingsStore.shared.loadMidiBindings()
+				for (paramKey, packed) in localChanges {
+					bindings.removeAll { $0["paramKey"] as? String == paramKey }
+					if packed >= 0 {
+						let channel = Int(packed >> 8)
+						bindings.append([
+							"paramKey": paramKey,
+							"channel": channel == 16 ? -1 : channel,
+							"cc": Int(packed & 255),
+						])
+					}
+				}
+				withEngineLock {
+					for (paramKey, packed) in localChanges {
+						if packed >= 0 {
+							installedMidiBindings[paramKey] = packed
+						} else {
+							installedMidiBindings.removeValue(forKey: paramKey)
+						}
+					}
+				}
 				GlobalSettingsStore.shared.saveMidiBindings(bindings)
 				notify_post(GlobalSettingsStore.midiLearnNotification)
 			}
@@ -245,6 +288,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 
 	@discardableResult
 	func installMidiBindings(_ bindings: [[String: Any]], persist: Bool = true) -> Bool {
+		var nextInstalled: [String: Int32] = [:]
 		let installed = withRetainedEngine { engine in
 			for spec in cosmoParameterSpecs {
 				let binding = bindings.last { $0["paramKey"] as? String == spec.key }
@@ -252,9 +296,18 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				let cc = binding?["cc"] as? Int ?? -1
 				let valid = (-1...15).contains(channel) && (0...127).contains(cc)
 				_ = cosmo_pd101_ffi_midi_bind(engine, UInt32(spec.id), valid ? Int32(channel) : -1, valid ? Int32(cc) : -1)
+				if valid {
+					let packedChannel = channel == -1 ? 16 : channel
+					nextInstalled[spec.key] = Int32((packedChannel << 8) | cc)
+				}
 			}
 			return true
 		} ?? false
+		if installed {
+			withEngineLock {
+				installedMidiBindings = nextInstalled
+			}
+		}
 		if persist && installed {
 			GlobalSettingsStore.shared.saveMidiBindings(bindings)
 			notify_post(GlobalSettingsStore.midiLearnNotification)

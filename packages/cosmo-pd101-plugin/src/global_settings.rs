@@ -1,10 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-#[cfg(test)]
-use std::sync::Mutex;
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-use std::time::SystemTime;
+use std::sync::{Mutex, RwLock};
+use std::time::{Duration, Instant, SystemTime};
 
 use cosmo_pd101_bridge_types::{
     GlobalSettings, GlobalSettingsPatch, default_keyboard_input_mode, default_scope_color_theme,
@@ -24,6 +22,9 @@ struct CachedGlobalSettings {
 static GLOBAL_SETTINGS_CACHE: RwLock<Option<CachedGlobalSettings>> = RwLock::new(None);
 static GLOBAL_SETTINGS_VERSION: AtomicU64 = AtomicU64::new(0);
 static GLOBAL_VELOCITY_CURVE_BITS: AtomicU32 = AtomicU32::new(0);
+static LAST_DISK_CHECK: Mutex<Option<Instant>> = Mutex::new(None);
+
+const DISK_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
 fn publish_global_velocity_curve(curve: f32) {
     GLOBAL_VELOCITY_CURVE_BITS.store(normalize_velocity_curve(curve).to_bits(), Ordering::Release);
@@ -107,9 +108,77 @@ pub fn global_settings_version() -> u64 {
     GLOBAL_SETTINGS_VERSION.load(Ordering::Acquire)
 }
 
+/// Checks `global_settings.json` modification time on disk (never call on the audio thread).
+/// If another process wrote newer settings, reloads the cache, updates the lock-free
+/// velocity curve atomic, and increments the version counter so editors push the update.
+pub fn refresh_global_settings_if_modified_on_disk() -> u64 {
+    let path = get_global_settings_path();
+    let disk_modified = file_modified(&path);
+    {
+        let cache = GLOBAL_SETTINGS_CACHE.read().unwrap();
+        if let Some(cached) = cache.as_ref()
+            && cached.modified == disk_modified
+            && disk_modified.is_some()
+        {
+            return global_settings_version();
+        }
+    }
+
+    let mut cache = GLOBAL_SETTINGS_CACHE.write().unwrap();
+    let disk_modified = file_modified(&path);
+    let previous_modified = cache.as_ref().and_then(|cached| cached.modified);
+    if let Some(cached) = cache.as_ref()
+        && cached.modified == disk_modified
+        && disk_modified.is_some()
+    {
+        return global_settings_version();
+    }
+
+    let Ok((settings, modified)) = read_global_settings_from_disk() else {
+        return global_settings_version();
+    };
+    let changed_on_disk = previous_modified.is_some() && previous_modified != modified;
+    *cache = Some(CachedGlobalSettings {
+        settings: settings.clone(),
+        modified,
+    });
+    publish_global_velocity_curve(settings.velocity_curve);
+    if changed_on_disk {
+        GLOBAL_SETTINGS_VERSION.fetch_add(1, Ordering::Release) + 1
+    } else {
+        global_settings_version()
+    }
+}
+
+/// Throttled disk check for UI idle loops so isolated plugin processes pick up
+/// external changes to `global_settings.json` without hitting the filesystem every frame.
+pub fn poll_global_settings_version() -> u64 {
+    let should_check = if let Ok(mut last) = LAST_DISK_CHECK.try_lock() {
+        let now = Instant::now();
+        match *last {
+            Some(prev) if now.duration_since(prev) < DISK_POLL_INTERVAL => false,
+            _ => {
+                *last = Some(now);
+                true
+            }
+        }
+    } else {
+        false
+    };
+
+    if should_check {
+        refresh_global_settings_if_modified_on_disk()
+    } else {
+        global_settings_version()
+    }
+}
+
 #[cfg(test)]
 pub(crate) fn reset_global_settings_cache() {
     *GLOBAL_SETTINGS_CACHE.write().unwrap() = None;
+    if let Ok(mut last) = LAST_DISK_CHECK.lock() {
+        *last = None;
+    }
     publish_global_velocity_curve(default_velocity_curve());
 }
 
@@ -588,6 +657,43 @@ mod tests {
 
             let cache = GLOBAL_SETTINGS_CACHE.read().unwrap();
             assert_eq!(cache.as_ref().unwrap().settings.scope_color_theme, "jade");
+        });
+    }
+
+    #[test]
+    fn refresh_detects_external_disk_write_and_bumps_version() {
+        with_test_data_dir(|_| {
+            load_or_init_global_settings().unwrap();
+            let v0 = global_settings_version();
+            assert_eq!(current_global_velocity_curve(), 0.0);
+
+            // Simulate another isolated DAW plugin process modifying global_settings.json.
+            let path = get_global_settings_path();
+            let before_mtime = file_modified(&path);
+            let external = PluginGlobalSettings {
+                scope_color_theme: "plasma".into(),
+                velocity_curve: -0.5,
+                ..Default::default()
+            };
+            let json = serde_json::to_string_pretty(&external).unwrap();
+            // Ensure distinct mtime on coarse-granularity filesystems.
+            let mut written_new_mtime = false;
+            for _ in 0..20 {
+                std::thread::sleep(Duration::from_millis(15));
+                fs::write(&path, &json).unwrap();
+                if file_modified(&path) != before_mtime {
+                    written_new_mtime = true;
+                    break;
+                }
+            }
+            assert!(written_new_mtime, "filesystem mtime did not advance");
+
+            let v1 = refresh_global_settings_if_modified_on_disk();
+            assert!(v1 > v0, "expected version bump after external disk write");
+            assert_eq!(current_global_velocity_curve(), -0.5);
+            let ui = load_global_ui_settings().unwrap();
+            assert_eq!(ui.scope_color_theme, "plasma");
+            assert_eq!(ui.velocity_curve, -0.5);
         });
     }
 }

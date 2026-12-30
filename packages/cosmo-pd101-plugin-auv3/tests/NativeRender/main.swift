@@ -1,5 +1,6 @@
 import AVFoundation
 import AudioToolbox
+import CosmoPd101AUv3Support
 import Foundation
 
 typealias Instrument = CosmoPD101AUv3Ext_macOSExtensionAudioUnit
@@ -247,6 +248,28 @@ func checkMidiLearn() throws {
     precondition(restored.installMidiBindings([]))
     let removed = try cc(restored, 1, 22, 0)
     precondition(removed == 1 && restored.instrumentSession.midiBindings.isEmpty)
+
+    // Unopened sibling instance saving or deallocating must never overwrite a newer global binding.
+    let instanceA = try makeUnit()
+    let instanceB = try makeUnit()
+    try instanceA.allocateRenderResources()
+    try instanceB.allocateRenderResources()
+    defer { instanceA.deallocateRenderResources() }
+    precondition(instanceA.armMidiLearn("macro3"))
+    _ = try cc(instanceA, 4, 74, 127)
+    precondition(instanceA.collectMidiBindings() == nil)
+    _ = instanceB.fullStateForDocument
+    instanceB.deallocateRenderResources()
+    let persistedAfterBUnload = GlobalSettingsStore.shared.loadMidiBindings()
+    precondition(
+        persistedAfterBUnload.contains {
+            $0["paramKey"] as? String == "macro3"
+                && $0["channel"] as? Int == 4
+                && $0["cc"] as? Int == 74
+        },
+        "Unopened instance B overwrote global MIDI Learn bindings"
+    )
+    GlobalSettingsStore.shared.saveMidiBindings(GlobalSettingsStore.defaultMidiBindings)
     print("MIDI learn, channel isolation, document restore, rebind and removal passed")
 }
 try checkMidiLearn()

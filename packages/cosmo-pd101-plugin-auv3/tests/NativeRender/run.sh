@@ -11,6 +11,7 @@ lib="${CARGO_TARGET_DIR:-target}/debug"
 for opt in -Onone -O; do
   echo "Running NativeRender ($opt)..."
   swiftc "$opt" -emit-module -emit-library -module-name CosmoPd101AUv3Support \
+    "$a/Sources/CosmoPd101AUv3Support/GlobalSettingsStore.swift" \
     "$a/Sources/CosmoPd101AUv3Support/InstrumentSession.swift" \
     "$a/Sources/CosmoPd101AUv3Support/UniversalMidiPacketDecoder.swift" \
     -o "$out/libCosmoPd101AUv3Support.dylib"

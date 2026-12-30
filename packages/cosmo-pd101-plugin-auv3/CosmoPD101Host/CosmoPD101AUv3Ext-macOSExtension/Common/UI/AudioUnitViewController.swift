@@ -504,19 +504,12 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		#endif
 		if globalSettingsToken < 0 {
 			notify_register_dispatch(GlobalSettingsStore.globalSettingsNotification, &globalSettingsToken, .main) { [weak self] _ in
-				guard let self else { return }
-				if let unit = self.audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit {
-					unit.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
-				}
-				self.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
+				self?.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
 			}
 		}
 		if midiLearnToken < 0 {
 			notify_register_dispatch(GlobalSettingsStore.midiLearnNotification, &midiLearnToken, .main) { [weak self] _ in
 				guard let self else { return }
-				if let unit = self.audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit {
-					_ = unit.installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
-				}
 				self.midiLearnState.version += 1
 				self.currentSession?.pushMidiLearnState(self.midiLearnState.payload())
 			}
