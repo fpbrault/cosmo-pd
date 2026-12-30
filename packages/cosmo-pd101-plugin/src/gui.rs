@@ -12,9 +12,7 @@
 use dispatch2::run_on_main;
 #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
-#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
-use std::sync::atomic::AtomicU64;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use std::{
