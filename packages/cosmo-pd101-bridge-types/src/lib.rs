@@ -19,6 +19,7 @@ mod midi;
 mod preset;
 mod runtime;
 mod session;
+mod settings;
 
 pub use cosmo_synth_engine::params::SynthParams;
 pub use cosmo_synth_engine::processor::state::{
@@ -39,3 +40,8 @@ pub use preset::{
 };
 pub use runtime::{ScopeDataResponse, TransportInfoResponse};
 pub use session::PresetSession;
+pub use settings::{
+    DEFAULT_KEYBOARD_INPUT_MODE, DEFAULT_SCOPE_COLOR_THEME, GlobalSettings, GlobalSettingsPatch,
+    default_keyboard_input_mode, default_scope_color_theme, normalize_keyboard_input_mode,
+    normalize_scope_color_theme,
+};

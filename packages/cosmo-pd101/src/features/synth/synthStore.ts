@@ -29,6 +29,18 @@ import type {
 	WindowType,
 } from "@/lib/synth/bindings/synth";
 import { ALGO_DEFINITIONS_V1 } from "@/lib/synth/bindings/synth";
+
+export const MIN_VOICE_LIMIT = 1;
+export const DEFAULT_VOICE_LIMIT = 8;
+export const MAX_VOICE_LIMIT = 16;
+
+function clampVoiceLimit(value: number): number {
+	return Math.max(
+		MIN_VOICE_LIMIT,
+		Math.min(MAX_VOICE_LIMIT, Math.round(value)),
+	);
+}
+
 import {
 	DEFAULT_DCA_ENV,
 	DEFAULT_DCO_ENV,
@@ -230,6 +242,7 @@ type SynthState = {
 	modMode: ModMode;
 
 	polyMode: PolyMode;
+	voiceLimit: number;
 	legato: boolean;
 	velocityCurve: number;
 
@@ -335,6 +348,7 @@ type SynthActions = {
 	setModMode: (v: ModMode) => void;
 
 	setPolyMode: (v: PolyMode) => void;
+	setVoiceLimit: (v: number) => void;
 	setLegato: (v: boolean) => void;
 	setVelocityCurve: (v: number) => void;
 
@@ -452,6 +466,7 @@ const DEFAULT_STATE: SynthState = {
 	modMode: "normal",
 
 	polyMode: "poly8",
+	voiceLimit: clampVoiceLimit(requireEngineParamDefault("voiceLimit")),
 	legato: false,
 	velocityCurve: requireEngineParamDefault("velocityCurve"),
 
@@ -622,6 +637,7 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 			})),
 
 		setPolyMode: (v) => setEditedState({ polyMode: v }),
+		setVoiceLimit: (v) => setEditedState({ voiceLimit: clampVoiceLimit(v) }),
 		setLegato: (v) => setEditedState({ legato: v }),
 		setVelocityCurve: (v) => setEditedState({ velocityCurve: v }),
 
@@ -815,6 +831,7 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 				volume: s.volume,
 				tempoBpm: s.tempoBpm,
 				polyMode: s.polyMode,
+				voiceLimit: s.voiceLimit,
 				legato: s.legato,
 				velocityCurve: s.velocityCurve,
 
@@ -924,6 +941,9 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 					case "macro3":
 					case "macro4":
 						patch[key] = value;
+						break;
+					case "voiceLimit":
+						patch[key] = clampVoiceLimit(value);
 						break;
 				}
 			}
@@ -1080,6 +1100,9 @@ export const useSynthStore = create<SynthStore>((set, get) => {
 						)
 					: [],
 				polyMode: (p.polyMode as PolyMode) ?? "poly8",
+				voiceLimit: clampVoiceLimit(
+					safe(p.voiceLimit, requireEngineParamDefault("voiceLimit")),
+				),
 				legato: p.legato ?? false,
 				lineSelect: (p.lineSelect as LineSelect) ?? "L1+L2'",
 				modMode: normalizeModMode(

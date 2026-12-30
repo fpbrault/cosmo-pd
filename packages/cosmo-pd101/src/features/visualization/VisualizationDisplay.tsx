@@ -13,6 +13,7 @@ import {
 	getPerformanceDisplayProfile,
 } from "@/components/performance/displayPerformance";
 import { useScopeContext } from "@/context/ScopeContext";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { prepareVisualizationCanvas } from "@/lib/canvasRenderTarget";
 import {
@@ -111,7 +112,7 @@ export function VisualizationDisplay({
 
 	const storedMode = useSynthUiStore((state) => state.scopeVisualizationMode);
 	const mode = modeOverride ?? storedMode;
-	const theme = useSynthUiStore((state) => state.scopeColorTheme);
+	const theme = useGlobalSynthSettings((state) => state.scopeColorTheme);
 	const cycles = useSynthUiStore((state) => state.scopeCycles);
 	const zoom = useSynthUiStore((state) => state.scopeVerticalZoom);
 	const runtimeRefs = useRef({
@@ -425,7 +426,7 @@ export function VisualizationDisplay({
 				: theme === "plasma"
 					? "jade"
 					: "vintage";
-	const setTheme = useSynthUiStore((state) => state.setScopeColorTheme);
+	const setTheme = useGlobalSynthSettings((state) => state.setScopeColorTheme);
 	const palette = getScopeThemePalette(theme);
 	const modeControl = (
 		<div className="pointer-events-auto w-max max-w-full min-w-0">

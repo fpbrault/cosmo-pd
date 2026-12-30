@@ -20,7 +20,6 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	private let engineLock = NSLock()
 	private var engine: CosmoPd101FfiEngineRef?
 	private var maxFrames: Int = 1024
-	private var voiceLimit: Int = 8
 	private var midiChannel: Int = 0
 	private var clock = HostClock()
 	private let transportLock = NSLock()
@@ -127,7 +126,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				pendingFactoryPresetIndex = nil
 				currentPreset = nil
 				instrumentSession.restore(newValue?[InstrumentSession.documentKey] as? Data)
-				installMidiBindings(instrumentSession.midiBindings)
+				installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
 				defer { documentRestored?() }
 				if hasAllocatedEngine {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: applying json len=%d", json.count)
@@ -201,8 +200,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		cosmo_pd101_ffi_engine_destroy(oldEngine)
 		os_log(.default, log: czAULog, "[CzAU] allocateRenderResources: engine created sr=%.0f frames=%d pending=%@", sampleRate, maxFrames, pendingParamsJson != nil ? "yes" : "no")
-		installMidiBindings(instrumentSession.midiBindings)
-		_ = applyVoiceLimit(reason: "allocateRenderResources")
+		installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
 		if let pending = pendingParamsJson {
 			pendingParamsJson = nil
 			_ = setParamsJson(pending, notifyWebView: true, isRaw: true)
@@ -225,7 +223,8 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	func collectMidiBindings() -> String? {
 		withRetainedEngine { engine -> String? in
 			var pending: String?
-			var bindings = instrumentSession.midiBindings
+			let existing = GlobalSettingsStore.shared.loadMidiBindings()
+			var bindings = existing
 			for spec in cosmoParameterSpecs {
 				let packed = cosmo_pd101_ffi_midi_binding(engine, UInt32(spec.id))
 				if packed == -2 { pending = spec.key; continue }
@@ -235,16 +234,17 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 					bindings.append(["paramKey": spec.key, "channel": channel == 16 ? -1 : channel, "cc": Int(packed & 255)])
 				}
 			}
-			if !(bindings as NSArray).isEqual(to: instrumentSession.midiBindings) {
-				instrumentSession.midiBindings = bindings
+			if !(bindings as NSArray).isEqual(to: existing) {
+				GlobalSettingsStore.shared.saveMidiBindings(bindings)
+				notify_post(GlobalSettingsStore.midiLearnNotification)
 			}
 			return pending
 		} ?? nil
 	}
 
 	@discardableResult
-	func installMidiBindings(_ bindings: [[String: Any]]) -> Bool {
-		withRetainedEngine { engine in
+	func installMidiBindings(_ bindings: [[String: Any]], persist: Bool = true) -> Bool {
+		let installed = withRetainedEngine { engine in
 			for spec in cosmoParameterSpecs {
 				let binding = bindings.last { $0["paramKey"] as? String == spec.key }
 				let channel = binding?["channel"] as? Int ?? -1
@@ -252,10 +252,13 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 				let valid = (-1...15).contains(channel) && (0...127).contains(cc)
 				_ = cosmo_pd101_ffi_midi_bind(engine, UInt32(spec.id), valid ? Int32(channel) : -1, valid ? Int32(cc) : -1)
 			}
-			instrumentSession.midiBindings = []
-			collectMidiBindings()
 			return true
 		} ?? false
+		if persist && installed {
+			GlobalSettingsStore.shared.saveMidiBindings(bindings)
+			notify_post(GlobalSettingsStore.midiLearnNotification)
+		}
+		return installed
 	}
 
 	@discardableResult
@@ -301,41 +304,6 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		withRetainedEngine { engine in
 			_ = cosmo_pd101_ffi_reset_audio_state(engine)
 		}
-	}
-
-	@discardableResult
-	public func setVoiceLimit(_ limit: Int) -> Bool {
-		withEngineLock {
-			voiceLimit = limit
-		}
-		guard hasAllocatedEngine else {
-			os_log(
-				.default,
-				log: czAULog,
-				"[CzAU] voice limit deferred requested=%d engine=NIL",
-				voiceLimit
-			)
-			return true
-		}
-		return applyVoiceLimit(reason: "setVoiceLimit")
-	}
-
-	private func applyVoiceLimit(reason: String) -> Bool {
-		let requestedLimit = withEngineLock { voiceLimit }
-		let status = withRetainedEngine { engine in
-			cosmo_pd101_ffi_set_voice_limit(engine, requestedLimit)
-		} ?? .nullPointer
-		let didApply = status == .ok
-		os_log(
-			.default,
-			log: czAULog,
-			"[CzAU] voice limit apply reason=%{public}@ requested=%d engine=%{public}@ status=%d",
-			reason,
-			requestedLimit,
-			hasAllocatedEngine ? "ok" : "NIL",
-			Int32(status.rawValue)
-		)
-		return didApply
 	}
 
 	public override var internalRenderBlock: AUInternalRenderBlock {

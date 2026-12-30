@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
 import Popover from "@/components/primitives/Popover";
-import { useSynthUiStore } from "@/features/synth/synthUiStore";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import GlobalVoicePanel from "../panels/voice/GlobalVoicePanel";
 
 export function KeyboardSettingsPopover({
@@ -17,12 +17,14 @@ export function KeyboardSettingsPopover({
 	extraSettings?: ReactNode;
 }) {
 	const { t } = useTranslation("synth");
-	const keyboardInputMode = useSynthUiStore((s) => s.keyboardInputMode);
-	const pcKeyboardOverlayVisible = useSynthUiStore(
+	const keyboardInputMode = useGlobalSynthSettings((s) => s.keyboardInputMode);
+	const pcKeyboardOverlayVisible = useGlobalSynthSettings(
 		(s) => s.pcKeyboardOverlayVisible,
 	);
-	const setKeyboardInputMode = useSynthUiStore((s) => s.setKeyboardInputMode);
-	const setPcKeyboardOverlayVisible = useSynthUiStore(
+	const setKeyboardInputMode = useGlobalSynthSettings(
+		(s) => s.setKeyboardInputMode,
+	);
+	const setPcKeyboardOverlayVisible = useGlobalSynthSettings(
 		(s) => s.setPcKeyboardOverlayVisible,
 	);
 

@@ -1,4 +1,7 @@
 import {
+	DEFAULT_GLOBAL_SYNTH_SETTINGS,
+	type GlobalSettings,
+	normalizeGlobalSynthSettings,
 	type PluginBridgeWindowFacade,
 	type SynthParams,
 	useSynthStore,
@@ -6,6 +9,9 @@ import {
 
 let installed = false;
 let currentParams: SynthParams | null = null;
+let currentGlobalSettings: GlobalSettings = {
+	...DEFAULT_GLOBAL_SYNTH_SETTINGS,
+};
 
 const standaloneMethods = {
 	__czGetParams: async () => {
@@ -15,8 +21,16 @@ const standaloneMethods = {
 	__czSetParams: (params) => {
 		currentParams = params;
 	},
-	__czGetVoiceLimit: async () => 8,
-	__czSetVoiceLimit: () => {},
+	__czGetGlobalSettings: async () => ({ ...currentGlobalSettings }),
+	__czUpdateGlobalSettings: async (patch) => {
+		currentGlobalSettings = normalizeGlobalSynthSettings({
+			...currentGlobalSettings,
+			...Object.fromEntries(
+				Object.entries(patch).filter(([, value]) => value !== undefined),
+			),
+		});
+		return { ...currentGlobalSettings };
+	},
 	__czGetTransportInfo: async () => ({
 		playing: false,
 		recording: false,

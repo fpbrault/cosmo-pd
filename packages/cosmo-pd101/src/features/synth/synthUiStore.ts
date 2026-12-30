@@ -7,9 +7,13 @@ import {
 } from "@/features/visualization/visualizationModes";
 export const SYNTH_UI_STATE_STORAGE_KEY = "cosmo-pd101-ui-state";
 
+export type {
+	KeyboardInputMode,
+	ScopeColorTheme,
+} from "./globalSynthSettingsStore";
+
 export type MainPanelMode = "phase" | "fx" | "mod";
 export type SynthWorkspaceMode = "edit" | "performance";
-export type ScopeColorTheme = "vintage" | "amber" | "plasma" | "jade";
 export type PhaseLinePanelTab =
 	"line1-algos" | "line2-algos" | "line1-envelopes" | "line2-envelopes";
 export type EnvTab = "dco" | "dcw" | "dca";
@@ -20,7 +24,6 @@ export type SimpleEditedAlgoByLine = {
 	1: SimpleEditedAlgo;
 	2: SimpleEditedAlgo;
 };
-type KeyboardInputMode = "velocity" | "aftertouch";
 
 type SynthUiState = {
 	workspaceMode: SynthWorkspaceMode;
@@ -34,15 +37,12 @@ type SynthUiState = {
 	keyboardOctaves: number;
 	keyboardRange: number;
 	keyboardHeight: number;
-	keyboardInputMode: KeyboardInputMode;
-	pcKeyboardOverlayVisible: boolean;
 	libraryModeOpen: boolean;
 	scopeCycles: number;
 	scopeVerticalZoom: number;
 	/** @deprecated Retained only so older DAW sessions can round-trip this value. */
 	scopeTriggerLevel: number;
 	scopeVisualizationMode: ScopeVisualizationMode;
-	scopeColorTheme: ScopeColorTheme;
 	brandInfoOpen: boolean;
 	midiLearnOpen: boolean;
 	macroLabelEditorOpen: boolean;
@@ -64,15 +64,12 @@ type SynthUiActions = {
 	setKeyboardOctaves: (octaves: number) => void;
 	setKeyboardRange: (range: number) => void;
 	setKeyboardHeight: (height: number) => void;
-	setKeyboardInputMode: (mode: KeyboardInputMode) => void;
-	setPcKeyboardOverlayVisible: (visible: boolean) => void;
 	setLibraryModeOpen: (open: boolean) => void;
 	setScopeCycles: (cycles: number) => void;
 	setScopeVerticalZoom: (zoom: number) => void;
 	/** @deprecated Manual triggering is retired; retained for legacy session state. */
 	setScopeTriggerLevel: (level: number) => void;
 	setScopeVisualizationMode: (mode: ScopeVisualizationMode) => void;
-	setScopeColorTheme: (theme: ScopeColorTheme) => void;
 	setBrandInfoOpen: (open: boolean) => void;
 	setMidiLearnOpen: (open: boolean) => void;
 	setMacroLabelEditorOpen: (open: boolean) => void;
@@ -95,17 +92,6 @@ const SIMPLE_EXPANDED_SECTIONS = new Set<SimpleExpandedSection>([
 	"effects",
 ]);
 const SIMPLE_EDITED_ALGOS = new Set<SimpleEditedAlgo>(["a", "b"]);
-const SCOPE_COLOR_THEMES = new Set<ScopeColorTheme>([
-	"vintage",
-	"amber",
-	"plasma",
-	"jade",
-]);
-
-const KEYBOARD_INPUT_MODES = new Set<KeyboardInputMode>([
-	"velocity",
-	"aftertouch",
-]);
 
 const DEFAULT_UI_STATE: SynthUiState = {
 	workspaceMode: "performance",
@@ -119,14 +105,11 @@ const DEFAULT_UI_STATE: SynthUiState = {
 	keyboardOctaves: 2,
 	keyboardRange: 0,
 	keyboardHeight: 160,
-	keyboardInputMode: "velocity",
-	pcKeyboardOverlayVisible: false,
 	libraryModeOpen: false,
 	scopeCycles: 2,
 	scopeVerticalZoom: 1,
 	scopeTriggerLevel: 128,
 	scopeVisualizationMode: "spectrumWaterfall",
-	scopeColorTheme: "vintage",
 	brandInfoOpen: false,
 	midiLearnOpen: false,
 	macroLabelEditorOpen: false,
@@ -169,10 +152,6 @@ const normalizeSynthUiState = (value: unknown): SynthUiState => {
 				? ((persistedAlgos as Record<string, unknown>)["2"] as SimpleEditedAlgo)
 				: "a",
 	};
-	const rawScopeColorTheme = getStringValue(candidate.scopeColorTheme);
-	const scopeColorTheme =
-		rawScopeColorTheme === "classic" ? "vintage" : rawScopeColorTheme;
-	const rawKeyboardInputMode = getStringValue(candidate.keyboardInputMode);
 	const persistedVisualizationMode = migrateLegacyVisualizationMode(
 		candidate.scopeVisualizationMode,
 	);
@@ -240,15 +219,6 @@ const normalizeSynthUiState = (value: unknown): SynthUiState => {
 			candidate.keyboardHeight <= 256
 				? candidate.keyboardHeight
 				: DEFAULT_UI_STATE.keyboardHeight,
-		keyboardInputMode:
-			rawKeyboardInputMode &&
-			KEYBOARD_INPUT_MODES.has(rawKeyboardInputMode as KeyboardInputMode)
-				? (rawKeyboardInputMode as KeyboardInputMode)
-				: DEFAULT_UI_STATE.keyboardInputMode,
-		pcKeyboardOverlayVisible:
-			typeof candidate.pcKeyboardOverlayVisible === "boolean"
-				? candidate.pcKeyboardOverlayVisible
-				: DEFAULT_UI_STATE.pcKeyboardOverlayVisible,
 		libraryModeOpen:
 			typeof candidate.libraryModeOpen === "boolean"
 				? candidate.libraryModeOpen
@@ -278,11 +248,6 @@ const normalizeSynthUiState = (value: unknown): SynthUiState => {
 			)
 				? (visualizationMode as ScopeVisualizationMode)
 				: DEFAULT_UI_STATE.scopeVisualizationMode,
-		scopeColorTheme:
-			scopeColorTheme &&
-			SCOPE_COLOR_THEMES.has(scopeColorTheme as ScopeColorTheme)
-				? (scopeColorTheme as ScopeColorTheme)
-				: DEFAULT_UI_STATE.scopeColorTheme,
 		brandInfoOpen:
 			typeof candidate.brandInfoOpen === "boolean"
 				? candidate.brandInfoOpen
@@ -325,16 +290,12 @@ export const useSynthUiStore = create<SynthUiStore>()(
 			setKeyboardOctaves: (octaves) => set({ keyboardOctaves: octaves }),
 			setKeyboardRange: (range) => set({ keyboardRange: range }),
 			setKeyboardHeight: (height) => set({ keyboardHeight: height }),
-			setKeyboardInputMode: (mode) => set({ keyboardInputMode: mode }),
-			setPcKeyboardOverlayVisible: (visible) =>
-				set({ pcKeyboardOverlayVisible: visible }),
 			setLibraryModeOpen: (open) => set({ libraryModeOpen: open }),
 			setScopeCycles: (cycles) => set({ scopeCycles: cycles }),
 			setScopeVerticalZoom: (zoom) => set({ scopeVerticalZoom: zoom }),
 			setScopeTriggerLevel: (level) => set({ scopeTriggerLevel: level }),
 			setScopeVisualizationMode: (mode) =>
 				set({ scopeVisualizationMode: mode }),
-			setScopeColorTheme: (theme) => set({ scopeColorTheme: theme }),
 			setBrandInfoOpen: (open) => set({ brandInfoOpen: open }),
 			setMidiLearnOpen: (open) => set({ midiLearnOpen: open }),
 			setMacroLabelEditorOpen: (open) => set({ macroLabelEditorOpen: open }),
@@ -355,14 +316,11 @@ export const useSynthUiStore = create<SynthUiStore>()(
 				keyboardOctaves: state.keyboardOctaves,
 				keyboardRange: state.keyboardRange,
 				keyboardHeight: state.keyboardHeight,
-				keyboardInputMode: state.keyboardInputMode,
-				pcKeyboardOverlayVisible: state.pcKeyboardOverlayVisible,
 				libraryModeOpen: state.libraryModeOpen,
 				scopeCycles: state.scopeCycles,
 				scopeVerticalZoom: state.scopeVerticalZoom,
 				scopeTriggerLevel: state.scopeTriggerLevel,
 				scopeVisualizationMode: state.scopeVisualizationMode,
-				scopeColorTheme: state.scopeColorTheme,
 			}),
 			merge: (persistedState, currentState) => ({
 				...currentState,

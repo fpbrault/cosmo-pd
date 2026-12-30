@@ -282,6 +282,7 @@ impl CosmoProcessor {
 
     /// Swap in a pre-normalized shared parameter snapshot without cloning.
     pub fn set_shared_params(&mut self, params: Arc<SynthParams>) {
+        self.set_voice_limit(params.voice_limit as usize);
         self.macro1 = params.macro1;
         self.macro2 = params.macro2;
         self.macro3 = params.macro3;
@@ -2088,5 +2089,29 @@ mod tests {
             (proc.voices[voice_idx].mod_env.output - 0.5).abs() < 0.01,
             "mod env should remain at sustain when pedal-up releases the audio voice",
         );
+    }
+
+    #[test]
+    fn set_params_applies_and_clamps_voice_limit() {
+        let mut proc = CosmoProcessor::new(48_000.0);
+        assert_eq!(proc.active_voice_limit(), DEFAULT_VOICE_LIMIT);
+
+        proc.set_params(SynthParams {
+            voice_limit: 4,
+            ..Default::default()
+        });
+        assert_eq!(proc.active_voice_limit(), 4);
+
+        proc.set_params(SynthParams {
+            voice_limit: 0,
+            ..Default::default()
+        });
+        assert_eq!(proc.active_voice_limit(), crate::params::MIN_VOICE_LIMIT);
+
+        proc.set_params(SynthParams {
+            voice_limit: 99,
+            ..Default::default()
+        });
+        assert_eq!(proc.active_voice_limit(), MAX_VOICES);
     }
 }

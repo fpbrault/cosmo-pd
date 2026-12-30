@@ -104,6 +104,10 @@ pub(crate) fn default_tempo_bpm() -> f32 {
     120.0
 }
 
+pub(crate) fn default_voice_limit() -> u8 {
+    DEFAULT_VOICE_LIMIT as u8
+}
+
 pub(crate) fn default_macro_labels() -> [String; 4] {
     [
         "Brightness".to_string(),
@@ -130,6 +134,8 @@ pub struct SynthParams {
     pub tempo_bpm: f32,
     pub volume: f32,
     pub poly_mode: PolyMode,
+    #[serde(default = "default_voice_limit")]
+    pub voice_limit: u8,
     pub legato: bool,
     pub portamento: PortamentoParams,
     pub lfo: LfoParams,
@@ -200,6 +206,7 @@ impl Default for SynthParams {
             tempo_bpm: default_tempo_bpm(),
             volume: 1.0,
             poly_mode: PolyMode::default(),
+            voice_limit: default_voice_limit(),
             legato: false,
             portamento: PortamentoParams::default(),
             lfo: LfoParams::default(),
@@ -280,5 +287,21 @@ mod tests {
                 serde_json::from_str(&json).expect("deserialize mod env params");
             assert_eq!(back.retrig_mode, retrig);
         }
+    }
+
+    #[test]
+    fn synth_params_voice_limit_defaults_and_roundtrips() {
+        let mut value = serde_json::to_value(SynthParams::default()).unwrap();
+        value.as_object_mut().unwrap().remove("voiceLimit");
+        let legacy: SynthParams = serde_json::from_value(value).unwrap();
+        assert_eq!(legacy.voice_limit, DEFAULT_VOICE_LIMIT as u8);
+
+        let custom = SynthParams {
+            voice_limit: 4,
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&custom).unwrap();
+        let back: SynthParams = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.voice_limit, 4);
     }
 }

@@ -579,6 +579,7 @@ export type SynthParams = {
 	tempoBpm?: number | null,
 	volume: number | null,
 	polyMode: PolyMode,
+	voiceLimit?: number,
 	legato: boolean,
 	portamento: PortamentoParams,
 	lfo: LfoParams,
@@ -4860,6 +4861,13 @@ export const ENGINE_PARAM_UI_META_V1: EngineParamUiMetaV1[] = [
     }
   },
   {
+    "key": "voiceLimit",
+    "paramDefault": 8.0,
+    "readoutFormat": {
+      "kind": "integer"
+    }
+  },
+  {
     "key": "intPmAmount",
     "paramDefault": 0.0,
     "readoutFormat": {
@@ -5385,6 +5393,12 @@ export const ENGINE_PARAM_RANGES_V1: EngineParamRangeV1[] = [
     "max": 300.0
   },
   {
+    "key": "voiceLimit",
+    "min": 1.0,
+    "max": 16.0,
+    "step": 1.0
+  },
+  {
     "key": "randomRate",
     "min": 0.0,
     "max": 200.0
@@ -5531,6 +5545,12 @@ export const ENGINE_MIDI_PARAM_RANGES_V1: EngineParamRangeV1[] = [
     "key": "tempoBpm",
     "min": 20.0,
     "max": 300.0
+  },
+  {
+    "key": "voiceLimit",
+    "min": 1.0,
+    "max": 16.0,
+    "step": 1.0
   },
   {
     "key": "lineOctave",
@@ -5856,6 +5876,7 @@ export const DEFAULT_SYNTH_PARAMS_V1: SynthParams = {
   "tempoBpm": 120.0,
   "volume": 1.0,
   "polyMode": "poly8",
+  "voiceLimit": 8,
   "legato": false,
   "portamento": {
     "enabled": false,

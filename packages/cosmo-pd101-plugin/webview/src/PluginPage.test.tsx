@@ -95,11 +95,6 @@ vi.mock("@cosmo/cosmo-pd101", () => {
 			selector(synthStoreState),
 		useSynthUiStore: (selector: (state: typeof synthUiStoreState) => unknown) =>
 			selector(synthUiStoreState),
-		useGlobalSynthSettings: (selector: (state: unknown) => unknown) =>
-			selector({
-				voiceLimit: 8,
-				setVoiceLimit: vi.fn(),
-			}),
 	};
 });
 
@@ -155,6 +150,7 @@ describe("PluginPage", () => {
 			bridgeReady: true,
 			paramsReady: true,
 			editorReady: true,
+			globalSettingsReady: true,
 			getPresetSession: vi.fn().mockResolvedValue(null),
 			setPresetSession: vi.fn().mockResolvedValue(undefined),
 		});
@@ -272,6 +268,7 @@ describe("PluginPage", () => {
 			bridgeReady: true,
 			paramsReady: true,
 			editorReady: true,
+			globalSettingsReady: true,
 			getPresetSession,
 			setPresetSession: vi.fn().mockResolvedValue(undefined),
 		});

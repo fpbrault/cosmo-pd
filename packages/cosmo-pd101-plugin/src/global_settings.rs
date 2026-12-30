@@ -4,18 +4,26 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
 
+use cosmo_pd101_bridge_types::{
+    GlobalSettings, GlobalSettingsPatch, default_keyboard_input_mode, default_scope_color_theme,
+    normalize_keyboard_input_mode, normalize_scope_color_theme,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::session_state::{MidiLearnBinding, default_midi_bindings};
 
-static GLOBAL_SETTINGS_CACHE: RwLock<Option<PluginGlobalSettings>> = RwLock::new(None);
+#[derive(Clone, Debug)]
+struct CachedGlobalSettings {
+    settings: PluginGlobalSettings,
+    modified: Option<SystemTime>,
+}
+
+static GLOBAL_SETTINGS_CACHE: RwLock<Option<CachedGlobalSettings>> = RwLock::new(None);
+static GLOBAL_SETTINGS_VERSION: AtomicU64 = AtomicU64::new(0);
 
 const GLOBAL_SETTINGS_FILE_NAME: &str = "global_settings.json";
-
-pub const DEFAULT_VOICE_LIMIT: u8 = 8;
-pub const MIN_VOICE_LIMIT: u8 = 1;
-pub const MAX_VOICE_LIMIT: u8 = 16;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
 #[serde(rename_all = "lowercase")]
@@ -27,10 +35,6 @@ pub enum PluginLogLevel {
     Debug,
 }
 
-fn default_voice_limit() -> u8 {
-    DEFAULT_VOICE_LIMIT
-}
-
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginGlobalSettings {
@@ -38,13 +42,36 @@ pub struct PluginGlobalSettings {
     pub midi_learn_bindings: Vec<MidiLearnBinding>,
     #[serde(default)]
     pub log_level: PluginLogLevel,
-    #[serde(default = "default_voice_limit")]
-    pub voice_limit: u8,
+    #[serde(default = "default_scope_color_theme")]
+    pub scope_color_theme: String,
+    #[serde(default = "default_keyboard_input_mode")]
+    pub keyboard_input_mode: String,
+    #[serde(default)]
+    pub pc_keyboard_overlay_visible: bool,
 }
 
 impl PluginGlobalSettings {
-    pub fn clamped_voice_limit(&self) -> u8 {
-        self.voice_limit.clamp(MIN_VOICE_LIMIT, MAX_VOICE_LIMIT)
+    pub fn normalized(mut self) -> Self {
+        self.scope_color_theme = normalize_scope_color_theme(&self.scope_color_theme);
+        self.keyboard_input_mode = normalize_keyboard_input_mode(&self.keyboard_input_mode);
+        self
+    }
+
+    pub fn to_bridge_global_settings(&self) -> GlobalSettings {
+        GlobalSettings {
+            scope_color_theme: normalize_scope_color_theme(&self.scope_color_theme),
+            keyboard_input_mode: normalize_keyboard_input_mode(&self.keyboard_input_mode),
+            pc_keyboard_overlay_visible: self.pc_keyboard_overlay_visible,
+        }
+    }
+
+    pub fn apply_ui_patch(&mut self, patch: GlobalSettingsPatch) -> bool {
+        let mut ui = self.to_bridge_global_settings();
+        let changed = ui.apply_patch(patch);
+        self.scope_color_theme = ui.scope_color_theme;
+        self.keyboard_input_mode = ui.keyboard_input_mode;
+        self.pc_keyboard_overlay_visible = ui.pc_keyboard_overlay_visible;
+        changed
     }
 }
 
@@ -53,9 +80,15 @@ impl Default for PluginGlobalSettings {
         Self {
             midi_learn_bindings: default_midi_bindings(),
             log_level: PluginLogLevel::Error,
-            voice_limit: DEFAULT_VOICE_LIMIT,
+            scope_color_theme: default_scope_color_theme(),
+            keyboard_input_mode: default_keyboard_input_mode(),
+            pc_keyboard_overlay_visible: false,
         }
     }
+}
+
+pub fn global_settings_version() -> u64 {
+    GLOBAL_SETTINGS_VERSION.load(Ordering::Acquire)
 }
 
 #[cfg(test)]
@@ -142,19 +175,31 @@ fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn write_global_settings_to_disk(settings: &PluginGlobalSettings) -> Result<(), String> {
-    let path = get_global_settings_path();
-    let json = serde_json::to_vec_pretty(settings).map_err(|error| error.to_string())?;
-    atomic_write(&path, &json)
+fn file_modified(path: &Path) -> Option<SystemTime> {
+    fs::metadata(path)
+        .ok()
+        .and_then(|meta| meta.modified().ok())
 }
 
-fn read_global_settings_from_disk() -> Result<PluginGlobalSettings, String> {
+fn write_global_settings_to_disk(
+    settings: &PluginGlobalSettings,
+) -> Result<Option<SystemTime>, String> {
+    let path = get_global_settings_path();
+    let json = serde_json::to_vec_pretty(settings).map_err(|error| error.to_string())?;
+    atomic_write(&path, &json)?;
+    Ok(file_modified(&path))
+}
+
+fn read_global_settings_from_disk() -> Result<(PluginGlobalSettings, Option<SystemTime>), String> {
     let path = get_global_settings_path();
     if path.exists() {
+        let modified = file_modified(&path);
         let bytes = fs::read(&path).map_err(|error| error.to_string())?;
-        serde_json::from_slice(&bytes).map_err(|error| error.to_string())
+        let parsed: PluginGlobalSettings =
+            serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+        Ok((parsed.normalized(), modified))
     } else {
-        Ok(PluginGlobalSettings::default())
+        Ok((PluginGlobalSettings::default(), None))
     }
 }
 
@@ -164,20 +209,30 @@ fn update_global_settings(
     update: impl FnOnce(&mut PluginGlobalSettings),
 ) -> Result<PluginGlobalSettings, String> {
     let mut cache_guard = GLOBAL_SETTINGS_CACHE.write().unwrap();
+    let path = get_global_settings_path();
+    let disk_modified = file_modified(&path);
 
     let mut settings: PluginGlobalSettings = match cache_guard.as_ref() {
-        Some(s) => s.clone(),
-        None => {
-            let s = read_global_settings_from_disk()?;
-            *cache_guard = Some(s.clone());
+        Some(cached) if cached.modified == disk_modified => cached.settings.clone(),
+        _ => {
+            let (s, modified) = read_global_settings_from_disk()?;
+            *cache_guard = Some(CachedGlobalSettings {
+                settings: s.clone(),
+                modified,
+            });
             s
         }
     };
 
     update(&mut settings);
+    settings = settings.normalized();
 
-    write_global_settings_to_disk(&settings)?;
-    *cache_guard = Some(settings.clone());
+    let modified = write_global_settings_to_disk(&settings)?;
+    *cache_guard = Some(CachedGlobalSettings {
+        settings: settings.clone(),
+        modified,
+    });
+    GLOBAL_SETTINGS_VERSION.fetch_add(1, Ordering::Release);
 
     Ok(settings)
 }
@@ -190,38 +245,54 @@ pub fn save_global_settings(settings: &PluginGlobalSettings) -> Result<(), Strin
 }
 
 pub fn load_or_init_global_settings() -> Result<PluginGlobalSettings, String> {
-    // Fast path: cache hit under read lock.
+    let path = get_global_settings_path();
+    let disk_modified = file_modified(&path);
+
+    // Fast path: cache hit under read lock when disk mtime matches.
     {
         let cache = GLOBAL_SETTINGS_CACHE.read().unwrap();
-        if let Some(settings) = cache.as_ref() {
-            return Ok(settings.clone());
+        if let Some(cached) = cache.as_ref()
+            && cached.modified == disk_modified
+            && disk_modified.is_some()
+        {
+            return Ok(cached.settings.clone());
         }
     }
 
     // Slow path: acquire write lock and double-check before disk I/O.
     // This prevents a concurrent update_global_settings from being clobbered.
     let mut cache = GLOBAL_SETTINGS_CACHE.write().unwrap();
+    let disk_modified = file_modified(&path);
 
-    if let Some(settings) = cache.as_ref() {
-        return Ok(settings.clone());
+    if let Some(cached) = cache.as_ref()
+        && cached.modified == disk_modified
+        && disk_modified.is_some()
+    {
+        return Ok(cached.settings.clone());
     }
 
-    let settings = read_global_settings_from_disk()?;
+    let (settings, mut modified) = read_global_settings_from_disk()?;
 
-    if !get_global_settings_path().exists() {
-        write_global_settings_to_disk(&settings)?;
+    if !path.exists() {
+        modified = write_global_settings_to_disk(&settings)?;
     }
 
-    *cache = Some(settings.clone());
+    *cache = Some(CachedGlobalSettings {
+        settings: settings.clone(),
+        modified,
+    });
     Ok(settings)
 }
 
-pub fn save_voice_limit(limit: u8) -> Result<(), String> {
-    let clamped = limit.clamp(MIN_VOICE_LIMIT, MAX_VOICE_LIMIT);
-    update_global_settings(|settings| {
-        settings.voice_limit = clamped;
+pub fn load_global_ui_settings() -> Result<GlobalSettings, String> {
+    Ok(load_or_init_global_settings()?.to_bridge_global_settings())
+}
+
+pub fn update_global_ui_settings(patch: GlobalSettingsPatch) -> Result<GlobalSettings, String> {
+    let settings = update_global_settings(|s| {
+        s.apply_ui_patch(patch);
     })?;
-    Ok(())
+    Ok(settings.to_bridge_global_settings())
 }
 
 pub fn save_midi_learn_bindings(bindings: Vec<MidiLearnBinding>) -> Result<(), String> {
@@ -264,9 +335,12 @@ mod tests {
     }
 
     #[test]
-    fn default_global_settings_use_error_log_level() {
+    fn default_global_settings_use_expected_defaults() {
         let settings = PluginGlobalSettings::default();
         assert_eq!(settings.log_level, PluginLogLevel::Error);
+        assert_eq!(settings.scope_color_theme, "vintage");
+        assert_eq!(settings.keyboard_input_mode, "velocity");
+        assert!(!settings.pc_keyboard_overlay_visible);
     }
 
     #[test]
@@ -275,25 +349,31 @@ mod tests {
         assert!(json.get("portamento").is_none());
         assert!(json.get("pitchBendRange").is_none());
         assert!(json.get("velocityCurve").is_none());
+        assert!(json.get("voiceLimit").is_none());
     }
 
     #[test]
-    fn deserializing_without_log_level_uses_default() {
+    fn deserializing_legacy_json_ignores_voice_limit_and_defaults_ui_fields() {
         let settings: PluginGlobalSettings = serde_json::from_str(
-            r#"{"midiLearnBindings":[{"paramKey":"macro1","channel":-1,"cc":1}]}"#,
+            r#"{"midiLearnBindings":[{"paramKey":"macro1","channel":-1,"cc":1}],"voiceLimit":12}"#,
         )
         .unwrap();
 
         assert_eq!(settings.log_level, PluginLogLevel::Error);
+        assert_eq!(settings.scope_color_theme, "vintage");
+        assert_eq!(settings.keyboard_input_mode, "velocity");
+        assert!(!settings.pc_keyboard_overlay_visible);
     }
 
     #[test]
-    fn save_midi_learn_bindings_preserves_existing_log_level() {
+    fn save_midi_learn_bindings_preserves_existing_log_level_and_ui_settings() {
         with_test_data_dir(|_| {
             save_global_settings(&PluginGlobalSettings {
                 midi_learn_bindings: default_midi_bindings(),
                 log_level: PluginLogLevel::Debug,
-                voice_limit: DEFAULT_VOICE_LIMIT,
+                scope_color_theme: "jade".into(),
+                keyboard_input_mode: "aftertouch".into(),
+                pc_keyboard_overlay_visible: true,
             })
             .unwrap();
 
@@ -301,62 +381,58 @@ mod tests {
 
             let settings = load_or_init_global_settings().unwrap();
             assert_eq!(settings.log_level, PluginLogLevel::Debug);
+            assert_eq!(settings.scope_color_theme, "jade");
+            assert_eq!(settings.keyboard_input_mode, "aftertouch");
+            assert!(settings.pc_keyboard_overlay_visible);
             assert!(settings.midi_learn_bindings.is_empty());
         });
     }
 
     #[test]
-    fn default_voice_limit_is_eight() {
-        let settings = PluginGlobalSettings::default();
-        assert_eq!(settings.voice_limit, DEFAULT_VOICE_LIMIT);
-    }
-
-    #[test]
-    fn deserializing_without_voice_limit_defaults_to_eight() {
-        let settings: PluginGlobalSettings =
-            serde_json::from_str(r#"{"midiLearnBindings":[],"logLevel":"error"}"#).unwrap();
-        assert_eq!(settings.voice_limit, DEFAULT_VOICE_LIMIT);
-    }
-
-    #[test]
-    fn deserializing_with_voice_limit_preserves_value() {
-        let settings: PluginGlobalSettings =
-            serde_json::from_str(r#"{"midiLearnBindings":[],"logLevel":"error","voiceLimit":12}"#)
-                .unwrap();
-        assert_eq!(settings.voice_limit, 12);
-    }
-
-    #[test]
-    fn clamped_voice_limit_bounds() {
-        let low = PluginGlobalSettings {
-            voice_limit: 0,
-            ..Default::default()
-        };
-        assert_eq!(low.clamped_voice_limit(), MIN_VOICE_LIMIT);
-
-        let high = PluginGlobalSettings {
-            voice_limit: 17,
-            ..Default::default()
-        };
-        assert_eq!(high.clamped_voice_limit(), MAX_VOICE_LIMIT);
-
-        let normal = PluginGlobalSettings {
-            voice_limit: 8,
-            ..Default::default()
-        };
-        assert_eq!(normal.clamped_voice_limit(), 8);
-    }
-
-    #[test]
-    fn voice_limit_round_trips_through_save_load() {
+    fn update_global_ui_settings_merges_partial_patches_and_bumps_version() {
         with_test_data_dir(|_| {
-            let settings = PluginGlobalSettings {
-                voice_limit: 4,
+            let v0 = global_settings_version();
+            let first = update_global_ui_settings(GlobalSettingsPatch {
+                scope_color_theme: Some("amber".into()),
                 ..Default::default()
-            };
-            save_global_settings(&settings).unwrap();
-            let loaded = load_or_init_global_settings().unwrap();
-            assert_eq!(loaded.voice_limit, 4);
+            })
+            .unwrap();
+            let v1 = global_settings_version();
+            assert!(v1 > v0);
+            assert_eq!(first.scope_color_theme, "amber");
+            assert_eq!(first.keyboard_input_mode, "velocity");
+            assert!(!first.pc_keyboard_overlay_visible);
+
+            let second = update_global_ui_settings(GlobalSettingsPatch {
+                keyboard_input_mode: Some("aftertouch".into()),
+                pc_keyboard_overlay_visible: Some(true),
+                ..Default::default()
+            })
+            .unwrap();
+            let v2 = global_settings_version();
+            assert!(v2 > v1);
+            assert_eq!(second.scope_color_theme, "amber");
+            assert_eq!(second.keyboard_input_mode, "aftertouch");
+            assert!(second.pc_keyboard_overlay_visible);
+
+            reset_global_settings_cache();
+            let reloaded = load_global_ui_settings().unwrap();
+            assert_eq!(reloaded, second);
+        });
+    }
+
+    #[test]
+    fn update_global_ui_settings_normalizes_legacy_and_invalid_values() {
+        with_test_data_dir(|_| {
+            let normalized = update_global_ui_settings(GlobalSettingsPatch {
+                scope_color_theme: Some("classic".into()),
+                keyboard_input_mode: Some("invalid".into()),
+                pc_keyboard_overlay_visible: Some(true),
+            })
+            .unwrap();
+            assert_eq!(normalized.scope_color_theme, "vintage");
+            assert_eq!(normalized.keyboard_input_mode, "velocity");
+            assert!(normalized.pc_keyboard_overlay_visible);
         });
     }
 
@@ -366,24 +442,28 @@ mod tests {
             load_or_init_global_settings().unwrap();
 
             let new_settings = PluginGlobalSettings {
-                voice_limit: 12,
+                scope_color_theme: "plasma".into(),
                 ..Default::default()
             };
             save_global_settings(&new_settings).unwrap();
 
             let loaded = load_or_init_global_settings().unwrap();
-            assert_eq!(loaded.voice_limit, 12);
+            assert_eq!(loaded.scope_color_theme, "plasma");
         });
     }
 
     #[test]
-    fn save_voice_limit_and_midi_learn_preserve_each_other_sequential() {
+    fn save_ui_settings_and_midi_learn_preserve_each_other_sequential() {
         with_test_data_dir(|_| {
-            save_voice_limit(4).unwrap();
+            update_global_ui_settings(GlobalSettingsPatch {
+                scope_color_theme: Some("jade".into()),
+                ..Default::default()
+            })
+            .unwrap();
             save_midi_learn_bindings(vec![]).unwrap();
 
             let settings = load_or_init_global_settings().unwrap();
-            assert_eq!(settings.voice_limit, 4);
+            assert_eq!(settings.scope_color_theme, "jade");
             assert!(settings.midi_learn_bindings.is_empty());
         });
     }
@@ -401,15 +481,26 @@ mod tests {
         reset_global_settings_cache();
 
         let original = load_or_init_global_settings().unwrap();
+        let version_before = global_settings_version();
 
         let mut perms = fs::metadata(&path).unwrap().permissions();
         perms.set_readonly(true);
         fs::set_permissions(&path, perms).unwrap();
 
-        assert!(save_voice_limit(12).is_err());
+        assert!(
+            update_global_ui_settings(GlobalSettingsPatch {
+                scope_color_theme: Some("jade".into()),
+                ..Default::default()
+            })
+            .is_err()
+        );
 
         let cache = GLOBAL_SETTINGS_CACHE.read().unwrap();
-        assert_eq!(cache.as_ref().unwrap().voice_limit, original.voice_limit);
+        assert_eq!(
+            cache.as_ref().unwrap().settings.scope_color_theme,
+            original.scope_color_theme
+        );
+        assert_eq!(global_settings_version(), version_before);
         drop(cache);
 
         reset_global_settings_cache();
@@ -435,7 +526,7 @@ mod tests {
             use std::thread;
 
             save_global_settings(&PluginGlobalSettings {
-                voice_limit: 8,
+                scope_color_theme: "vintage".into(),
                 ..Default::default()
             })
             .unwrap();
@@ -455,7 +546,11 @@ mod tests {
                 let b = Arc::clone(&barrier);
                 thread::spawn(move || {
                     b.wait();
-                    save_voice_limit(4).unwrap()
+                    update_global_ui_settings(GlobalSettingsPatch {
+                        scope_color_theme: Some("jade".into()),
+                        ..Default::default()
+                    })
+                    .unwrap()
                 })
             };
 
@@ -463,30 +558,7 @@ mod tests {
             t2.join().unwrap();
 
             let cache = GLOBAL_SETTINGS_CACHE.read().unwrap();
-            assert_eq!(cache.as_ref().unwrap().voice_limit, 4);
-        });
-    }
-
-    #[test]
-    fn save_global_settings_preserves_across_fields_sequential() {
-        with_test_data_dir(|_| {
-            save_voice_limit(4).unwrap();
-
-            let midi_bindings = vec![crate::session_state::MidiLearnBinding {
-                param_key: "macro1".to_string(),
-                channel: 0,
-                cc: 1,
-            }];
-            save_midi_learn_bindings(midi_bindings.clone()).unwrap();
-
-            let settings = load_or_init_global_settings().unwrap();
-            assert_eq!(settings.voice_limit, 4);
-            assert_eq!(settings.midi_learn_bindings, midi_bindings);
-
-            save_voice_limit(8).unwrap();
-            let settings = load_or_init_global_settings().unwrap();
-            assert_eq!(settings.voice_limit, 8);
-            assert_eq!(settings.midi_learn_bindings, midi_bindings);
+            assert_eq!(cache.as_ref().unwrap().settings.scope_color_theme, "jade");
         });
     }
 }

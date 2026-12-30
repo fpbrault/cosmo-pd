@@ -92,12 +92,12 @@ export type PluginBridgeWindowFacade = {
 	__czGetEditorState?: () => Promise<
 		PluginIpcMethods["getEditorState"]["response"]
 	>;
-	__czGetVoiceLimit?: () => Promise<
-		PluginIpcMethods["getVoiceLimit"]["response"]
+	__czGetGlobalSettings?: () => Promise<
+		PluginIpcMethods["getGlobalSettings"]["response"]
 	>;
-	__czSetVoiceLimit?: (
-		limit: PluginIpcMethods["setVoiceLimit"]["request"],
-	) => void;
+	__czUpdateGlobalSettings?: (
+		patch: PluginIpcMethods["updateGlobalSettings"]["request"],
+	) => Promise<PluginIpcMethods["updateGlobalSettings"]["response"]>;
 	__czGetMidiLearnState?: () => Promise<
 		PluginIpcMethods["getMidiLearnState"]["response"]
 	>;
@@ -134,6 +134,7 @@ declare global {
 		__czOnMidiCc?: (channel: number, cc: number, value: number) => void;
 		__czOnMidiCcBatch?: (events: Array<[number, number, number]>) => void;
 		__czOnMidiLearnState?: (json: string) => void;
+		__czOnGlobalSettings?: (json: string) => void;
 		__czOnParamChanges?: (changes: UiParamChange[]) => void;
 		/**
 		 * Per-method capability flags set by the installed bridge. Methods whose

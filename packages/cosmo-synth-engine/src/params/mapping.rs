@@ -2,7 +2,7 @@ use crate::generators::{AlgoControlKindV1, algo_definitions_v1};
 
 use super::{
     AlgoControlId, AlgoControlSlots, AlgoControlValueV1, EngineParamRangeV1, LineParams,
-    SynthParams, engine_param_ranges_v1,
+    MAX_VOICE_LIMIT, MIN_VOICE_LIMIT, SynthParams, engine_param_ranges_v1,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -436,6 +436,10 @@ pub fn set_parameter_value_by_key(params: &mut SynthParams, key: &str, value: f3
         "modEnvSustain" => params.mod_env.sustain = value,
         "modEnvRelease" => params.mod_env.release = value,
         "tempoBpm" => params.tempo_bpm = value,
+        "voiceLimit" => {
+            params.voice_limit =
+                (value.round() as i32).clamp(MIN_VOICE_LIMIT as i32, MAX_VOICE_LIMIT as i32) as u8
+        }
         "lineOctave" => {
             let detune_octave = params.line2.octave - params.line1.octave;
             params.line1.octave = value;

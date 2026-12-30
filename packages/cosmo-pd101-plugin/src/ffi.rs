@@ -230,7 +230,6 @@ impl ScopeRing {
 
 enum EngineCommand {
     ResetAudioState,
-    SetVoiceLimit(usize),
     SetParams(Arc<SynthParams>, u32),
     SetScalar(u32, f32),
     NoteOn {
@@ -287,7 +286,6 @@ impl FfiAudioState {
     fn apply_command(&mut self, command: EngineCommand, engine: &CosmoPd101FfiEngine) {
         match command {
             EngineCommand::ResetAudioState => self.processor.reset_audio_state(),
-            EngineCommand::SetVoiceLimit(limit) => self.processor.set_voice_limit(limit),
             EngineCommand::SetScalar(id, value) => Timeline::new(self, 0).parameter(id, value, 0),
             EngineCommand::SetParams(mut params, preserve) => {
                 let previous = Arc::clone(&self.processor.params);
@@ -706,17 +704,6 @@ pub extern "C" fn cosmo_pd101_ffi_reset_audio_state(
         return CosmoPd101FfiStatus::NullPointer;
     };
     engine.enqueue(EngineCommand::ResetAudioState)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn cosmo_pd101_ffi_set_voice_limit(
-    engine: *mut CosmoPd101FfiEngine,
-    limit: usize,
-) -> CosmoPd101FfiStatus {
-    let Ok(engine) = engine_ref(engine) else {
-        return CosmoPd101FfiStatus::NullPointer;
-    };
-    engine.enqueue(EngineCommand::SetVoiceLimit(limit))
 }
 
 /// # Safety
@@ -1526,43 +1513,38 @@ mod tests {
     }
 
     #[test]
-    fn ffi_set_voice_limit_rejects_null_engine() {
-        assert_eq!(
-            cosmo_pd101_ffi_set_voice_limit(ptr::null_mut(), 1),
-            CosmoPd101FfiStatus::NullPointer,
-        );
-    }
-
-    #[test]
-    fn ffi_set_voice_limit_accepts_valid_and_out_of_range_values() {
+    fn ffi_set_params_json_applies_and_clamps_voice_limit() {
         let engine = cosmo_pd101_ffi_engine_create(44_100.0, 64);
         assert!(!engine.is_null());
         let mut output = vec![0.0; 64];
 
-        assert_eq!(
-            cosmo_pd101_ffi_set_voice_limit(engine, 4),
-            CosmoPd101FfiStatus::Ok,
-        );
+        let apply_limit = |limit: u8| {
+            let params = SynthParams {
+                voice_limit: limit,
+                ..Default::default()
+            };
+            let json = CString::new(serde_json::to_string(&params).unwrap()).unwrap();
+            assert_eq!(
+                unsafe { cosmo_pd101_ffi_set_params_json(engine, json.as_ptr()) },
+                CosmoPd101FfiStatus::Ok,
+            );
+        };
+
+        apply_limit(4);
         unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) };
         assert_eq!(
             unsafe { &*engine }.mod_snapshot.lock().unwrap().voice_limit,
             4
         );
 
-        assert_eq!(
-            cosmo_pd101_ffi_set_voice_limit(engine, 0),
-            CosmoPd101FfiStatus::Ok,
-        );
+        apply_limit(0);
         unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) };
         assert_eq!(
             unsafe { &*engine }.mod_snapshot.lock().unwrap().voice_limit as usize,
             cosmo_synth_engine::params::MIN_VOICE_LIMIT,
         );
 
-        assert_eq!(
-            cosmo_pd101_ffi_set_voice_limit(engine, usize::MAX),
-            CosmoPd101FfiStatus::Ok,
-        );
+        apply_limit(u8::MAX);
         unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) };
         assert_eq!(
             unsafe { &*engine }.mod_snapshot.lock().unwrap().voice_limit as usize,
@@ -1573,12 +1555,17 @@ mod tests {
     }
 
     #[test]
-    fn ffi_set_voice_limit_one_reuses_single_poly_voice() {
+    fn ffi_set_params_voice_limit_one_reuses_single_poly_voice() {
         let engine = cosmo_pd101_ffi_engine_create(44_100.0, 64);
         assert!(!engine.is_null());
 
+        let params = SynthParams {
+            voice_limit: 1,
+            ..Default::default()
+        };
+        let json = CString::new(serde_json::to_string(&params).unwrap()).unwrap();
         assert_eq!(
-            cosmo_pd101_ffi_set_voice_limit(engine, 1),
+            unsafe { cosmo_pd101_ffi_set_params_json(engine, json.as_ptr()) },
             CosmoPd101FfiStatus::Ok,
         );
         assert_eq!(

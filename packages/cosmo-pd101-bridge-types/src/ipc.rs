@@ -8,6 +8,7 @@ use crate::preset::{
 };
 use crate::runtime::{ScopeDataResponse, TransportInfoResponse};
 use crate::session::PresetSession;
+use crate::settings::{GlobalSettings, GlobalSettingsPatch};
 use cosmo_synth_engine::params::SynthParams;
 use cosmo_synth_engine::processor::state::{RuntimeModSources, RuntimeVoiceDebugState};
 
@@ -169,10 +170,10 @@ pub enum PluginIpcRequest {
     ClearMidiLearnBindings,
 
     // ── Settings ──
-    #[serde(rename = "getVoiceLimit")]
-    GetVoiceLimit,
-    #[serde(rename = "setVoiceLimit")]
-    SetVoiceLimit(u8),
+    #[serde(rename = "getGlobalSettings")]
+    GetGlobalSettings,
+    #[serde(rename = "updateGlobalSettings")]
+    UpdateGlobalSettings(GlobalSettingsPatch),
 }
 
 /// Typed result for each IPC request. The transport serializes only `result`.
@@ -276,10 +277,10 @@ pub enum PluginIpcResponse {
     RemoveMidiBinding,
     #[serde(rename = "clearMidiLearnBindings")]
     ClearMidiLearnBindings,
-    #[serde(rename = "getVoiceLimit")]
-    GetVoiceLimit(u8),
-    #[serde(rename = "setVoiceLimit")]
-    SetVoiceLimit,
+    #[serde(rename = "getGlobalSettings")]
+    GetGlobalSettings(GlobalSettings),
+    #[serde(rename = "updateGlobalSettings")]
+    UpdateGlobalSettings(GlobalSettings),
 }
 
 impl PluginIpcResponse {
@@ -635,12 +636,14 @@ impl PluginIpcRequest {
             "clearMidiLearnBindings" => Self::ClearMidiLearnBindings,
 
             // ── Settings ──
-            "getVoiceLimit" => Self::GetVoiceLimit,
-            "setVoiceLimit" => Self::SetVoiceLimit(
-                args.first()
-                    .and_then(|v| v.as_u64())
-                    .and_then(|n| u8::try_from(n).ok())
-                    .ok_or_else(|| "setVoiceLimit expects a u8 (1-16)".to_string())?,
+            "getGlobalSettings" => Self::GetGlobalSettings,
+            "updateGlobalSettings" => Self::UpdateGlobalSettings(
+                serde_json::from_value(
+                    args.first()
+                        .ok_or_else(|| "updateGlobalSettings expects a payload".to_string())?
+                        .clone(),
+                )
+                .map_err(|e| format!("invalid GlobalSettingsPatch: {e}"))?,
             ),
 
             _ => return Err(format!("unknown method: {method}")),
@@ -1007,6 +1010,18 @@ mod tests {
                 id: 15,
                 request: PluginIpcRequest::SetPresetName("foo".into()),
             },
+            PluginIpcEnvelope {
+                id: 16,
+                request: PluginIpcRequest::GetGlobalSettings,
+            },
+            PluginIpcEnvelope {
+                id: 17,
+                request: PluginIpcRequest::UpdateGlobalSettings(GlobalSettingsPatch {
+                    scope_color_theme: Some("jade".into()),
+                    keyboard_input_mode: Some("aftertouch".into()),
+                    pc_keyboard_overlay_visible: Some(true),
+                }),
+            },
         ];
         for env in cases {
             let json = serde_json::to_string(&env).unwrap();
@@ -1057,6 +1072,13 @@ mod tests {
                 }
                 (PluginIpcRequest::GetPresetName, PluginIpcRequest::GetPresetName) => {}
                 (PluginIpcRequest::SetPresetName(a), PluginIpcRequest::SetPresetName(b)) => {
+                    assert_eq!(a, b);
+                }
+                (PluginIpcRequest::GetGlobalSettings, PluginIpcRequest::GetGlobalSettings) => {}
+                (
+                    PluginIpcRequest::UpdateGlobalSettings(a),
+                    PluginIpcRequest::UpdateGlobalSettings(b),
+                ) => {
                     assert_eq!(a, b);
                 }
                 _ => panic!(

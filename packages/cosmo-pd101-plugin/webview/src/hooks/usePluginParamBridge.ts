@@ -7,6 +7,7 @@ import {
 } from "@cosmo/cosmo-pd101";
 import { useEffect, useRef, useState } from "react";
 import { ensurePluginBridge } from "@/lib/pluginBridge";
+import { useGlobalSettingsSync } from "./useGlobalSettingsSync";
 import { useSessionStateSync } from "./useSessionStateSync";
 
 export function usePluginParamBridge(
@@ -15,6 +16,7 @@ export function usePluginParamBridge(
 	bridgeReady: boolean;
 	paramsReady: boolean;
 	editorReady: boolean;
+	globalSettingsReady: boolean;
 	loadPresetData: (id: string) => Promise<string>;
 	getPresetSession: () => Promise<PluginPresetSession | null>;
 	setPresetSession: (session: PluginPresetSession) => Promise<void>;
@@ -52,6 +54,7 @@ export function usePluginParamBridge(
 	const { paramsReady, loadPresetData, getPresetSession, setPresetSession } =
 		usePluginBridgeSynthEngine(options);
 	const editorReady = useSessionStateSync();
+	const globalSettingsReady = useGlobalSettingsSync();
 
 	useEffect(() => {
 		const unsubscribe = subscribeMidiLearnState();
@@ -62,6 +65,7 @@ export function usePluginParamBridge(
 		bridgeReady,
 		paramsReady,
 		editorReady,
+		globalSettingsReady,
 		loadPresetData,
 		getPresetSession,
 		setPresetSession,

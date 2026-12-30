@@ -4,7 +4,7 @@
 use super::*;
 use crate::midi_learn::EXTRA_KEYS;
 use crate::params::{DAW_PARAM_IDS, write_daw_param_by_id};
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicU8, AtomicUsize};
 
 const NO_PROGRAM: usize = usize::MAX;
 

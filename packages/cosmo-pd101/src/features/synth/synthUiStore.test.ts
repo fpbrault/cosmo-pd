@@ -18,7 +18,6 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
-			pcKeyboardOverlayVisible: false,
 		});
 	});
 
@@ -31,7 +30,6 @@ describe("synthUiStore", () => {
 		useSynthUiStore.getState().setSimpleExpandedSection("effects");
 		useSynthUiStore.getState().setSimpleEditedAlgoForLine(2, "b");
 		useSynthUiStore.getState().setKeyboardVisible(false);
-		useSynthUiStore.getState().setPcKeyboardOverlayVisible(true);
 		const savedState = localStorage.getItem(SYNTH_UI_STATE_STORAGE_KEY);
 
 		useSynthUiStore.setState({
@@ -44,7 +42,6 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
-			pcKeyboardOverlayVisible: false,
 		});
 		expect(savedState).not.toBeNull();
 		localStorage.setItem(SYNTH_UI_STATE_STORAGE_KEY, savedState ?? "");
@@ -61,7 +58,6 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 2,
 			simpleEditedAlgoByLine: { 1: "a", 2: "b" },
 			keyboardVisible: false,
-			pcKeyboardOverlayVisible: true,
 		});
 	});
 
@@ -94,7 +90,6 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
-			pcKeyboardOverlayVisible: false,
 		});
 	});
 
@@ -123,19 +118,5 @@ describe("synthUiStore", () => {
 		await useSynthUiStore.persist.rehydrate();
 
 		expect(useSynthUiStore.getState().simpleExpandedSection).toBe("envelope");
-	});
-
-	it("preserves an explicitly persisted PC key label preference", async () => {
-		localStorage.setItem(
-			SYNTH_UI_STATE_STORAGE_KEY,
-			JSON.stringify({
-				state: { pcKeyboardOverlayVisible: true },
-				version: 0,
-			}),
-		);
-
-		await useSynthUiStore.persist.rehydrate();
-
-		expect(useSynthUiStore.getState().pcKeyboardOverlayVisible).toBe(true);
 	});
 });
