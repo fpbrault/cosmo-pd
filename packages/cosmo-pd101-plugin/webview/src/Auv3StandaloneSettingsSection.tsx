@@ -7,14 +7,16 @@ const DEFAULT_SETTINGS: StandaloneAppSettings = {
 	bufferSize: 128,
 };
 
-const BUFFER_SIZES = [128, 256, 512, 1024] as const;
+const BUFFER_SIZES = [64, 128, 256, 512, 1024] as const;
 
 function channelLabel(channel: number) {
 	return channel === 0 ? "Omni" : `${channel}`;
 }
 
-function clampSettings(settings: Partial<StandaloneAppSettings>) {
-	return {
+function clampSettings(
+	settings: Partial<StandaloneAppSettings>,
+): StandaloneAppSettings {
+	const next: StandaloneAppSettings = {
 		midiChannel:
 			typeof settings.midiChannel === "number"
 				? Math.max(0, Math.min(16, Math.round(settings.midiChannel)))
@@ -29,6 +31,25 @@ function clampSettings(settings: Partial<StandaloneAppSettings>) {
 			? (settings.bufferSize as StandaloneAppSettings["bufferSize"])
 			: DEFAULT_SETTINGS.bufferSize,
 	};
+	if (
+		typeof settings.activeBufferSize === "number" &&
+		Number.isFinite(settings.activeBufferSize) &&
+		settings.activeBufferSize > 0
+	) {
+		next.activeBufferSize = Math.round(settings.activeBufferSize);
+	}
+	if (
+		typeof settings.activeSampleRate === "number" &&
+		Number.isFinite(settings.activeSampleRate) &&
+		settings.activeSampleRate > 0
+	) {
+		next.activeSampleRate = Math.round(settings.activeSampleRate);
+	}
+	return next;
+}
+
+function formatSampleRate(hz: number): string {
+	return `${(hz / 1000).toFixed(1).replace(/\.0$/, "")} kHz`;
 }
 
 export default function Auv3StandaloneSettingsSection() {
@@ -45,8 +66,21 @@ export default function Auv3StandaloneSettingsSection() {
 				}
 			})
 			.catch(() => {});
+
+		const handleRemoteUpdate = (event: Event) => {
+			const detail = (event as CustomEvent<Partial<StandaloneAppSettings>>)
+				.detail;
+			if (!cancelled && detail && typeof detail === "object") {
+				setSettings((current) => clampSettings({ ...current, ...detail }));
+			}
+		};
+		window.addEventListener("cz-standalone-app-settings", handleRemoteUpdate);
 		return () => {
 			cancelled = true;
+			window.removeEventListener(
+				"cz-standalone-app-settings",
+				handleRemoteUpdate,
+			);
 		};
 	}, []);
 
@@ -54,10 +88,21 @@ export default function Auv3StandaloneSettingsSection() {
 		const next = clampSettings({ ...settings, ...patch });
 		setSettings(next);
 		void window
-			.__czSetStandaloneAppSettings?.(next)
+			.__czSetStandaloneAppSettings?.({
+				midiChannel: next.midiChannel,
+				keepRunningInBackground: next.keepRunningInBackground,
+				bufferSize: next.bufferSize,
+			})
 			.then((applied) => setSettings(clampSettings(applied)))
 			.catch(() => {});
 	};
+
+	const hasActiveStatus =
+		settings.activeBufferSize !== undefined ||
+		settings.activeSampleRate !== undefined;
+	const bufferOverridden =
+		settings.activeBufferSize !== undefined &&
+		Math.abs(settings.activeBufferSize - settings.bufferSize) > 2;
 
 	return (
 		<div className="border-cz-border/70 space-y-3 border-t pt-3">
@@ -121,6 +166,18 @@ export default function Auv3StandaloneSettingsSection() {
 						</button>
 					))}
 				</div>
+				{hasActiveStatus && (
+					<p className="text-4xs text-cz-cream-dim/70 font-mono">
+						Active:{" "}
+						{settings.activeBufferSize !== undefined
+							? `${settings.activeBufferSize} smp`
+							: "—"}
+						{settings.activeSampleRate !== undefined
+							? ` @ ${formatSampleRate(settings.activeSampleRate)}`
+							: ""}
+						{bufferOverridden ? " (hardware override)" : ""}
+					</p>
+				)}
 			</div>
 		</div>
 	);

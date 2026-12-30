@@ -9,7 +9,7 @@ import os
 private let czAULog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "CzAU")
 
 public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unchecked Sendable {
-	static let maxSupportedFrameCount = 1024
+	static let maxSupportedFrameCount = 4096
 	static let standaloneHostPresentationStateKey = "CosmoStandaloneHostPresentation"
 
 	let libraryRoot: String?
@@ -20,7 +20,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	private var inputBusArrayStorage: AUAudioUnitBusArray!
 	private let engineLock = NSLock()
 	private var engine: CosmoPd101FfiEngineRef?
-	private var maxFrames: Int = 1024
+	private var maxFrames: Int = 4096
 	private var midiChannel: Int = 0
 	private var installedMidiBindings: [String: Int32] = [:]
 	private var globalSettingsToken: Int32 = -1
@@ -126,6 +126,13 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			super.fullStateForDocument = newValue
 			isStandaloneHostPresentation =
 				newValue?[Self.standaloneHostPresentationStateKey] as? Bool ?? false
+			if isStandaloneHostPresentation {
+				let defaults = UserDefaults(suiteName: GlobalSettingsStore.appGroupId) ?? .standard
+				let storedChannel = defaults.object(forKey: "com.cosmo.pd101.standalone.midiChannel") as? Int ?? 0
+				setMidiChannel(storedChannel)
+			} else {
+				setMidiChannel(0)
+			}
 			if let json = newValue?["CzParamsJson"] as? String {
 				pendingFactoryPresetIndex = nil
 				currentPreset = nil

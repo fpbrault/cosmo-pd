@@ -40,6 +40,7 @@ declare global {
 		__czSetStandaloneAppSettings?: (
 			settings: StandaloneAppSettings,
 		) => Promise<StandaloneAppSettings>;
+		__czOnStandaloneAppSettings?: (json: string) => void;
 	}
 }
 
@@ -47,6 +48,8 @@ export type StandaloneAppSettings = {
 	midiChannel: number;
 	keepRunningInBackground: boolean;
 	bufferSize: number;
+	activeBufferSize?: number;
+	activeSampleRate?: number;
 };
 
 const IPC_TIMEOUT_MS = 250;
@@ -854,6 +857,26 @@ function installStandaloneAppSettingsBridge() {
 		invokeAuv3<StandaloneAppSettings>("getStandaloneAppSettings");
 	window.__czSetStandaloneAppSettings = (settings) =>
 		invokeAuv3<StandaloneAppSettings>("setStandaloneAppSettings", settings);
+	try {
+		Object.defineProperty(window, "__czOnStandaloneAppSettings", {
+			configurable: true,
+			writable: true,
+			value: (json: string) => {
+				try {
+					const settings = JSON.parse(json) as StandaloneAppSettings;
+					window.dispatchEvent(
+						new CustomEvent("cz-standalone-app-settings", {
+							detail: settings,
+						}),
+					);
+				} catch {
+					console.error("[auv3Bridge] Invalid StandaloneAppSettings JSON");
+				}
+			},
+		});
+	} catch {
+		// Host may prevent definition; will fall back gracefully.
+	}
 }
 
 export function ensureAuv3Bridge(): boolean {

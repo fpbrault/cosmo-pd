@@ -387,7 +387,7 @@ describe("AUv3 bridge contract", () => {
 		expect(swiftSource).toContain("savedStateJson = json");
 	});
 
-	it("keeps AUv3 standalone buffer choices aligned and applies the render frame limit", () => {
+	it("keeps AUv3 standalone buffer choices aligned and updates AVAudioSession without clamping AUv3 render capacity", () => {
 		const swiftSource = readText(xcodeControllerPath);
 		const audioUnitSource = readText(
 			path.join(
@@ -395,15 +395,37 @@ describe("AUv3 bridge contract", () => {
 				"CosmoPD101Host/CosmoPD101AUv3Ext-macOSExtension/Common/Audio Unit/CosmoPD101AUv3Ext_macOSExtensionAudioUnit.swift",
 			),
 		);
+		const playEngineSource = readText(
+			path.join(
+				packageRoot,
+				"CosmoPD101Host/CosmoPD101AUv3Ext-macOS/Common/Audio/SimplePlayEngine.swift",
+			),
+		);
 
 		expect(swiftSource).toContain(
-			"static let allowedBufferSizes = [128, 256, 512, 1024]",
+			"static let allowedBufferSizes = [64, 128, 256, 512, 1024]",
 		);
-		expect(swiftSource).toContain(
+		expect(swiftSource).not.toContain(
 			"audioUnit.maximumFramesToRender = AUAudioFrameCount(bufferSize)",
 		);
+		expect(swiftSource).toContain("notify_post(settingsChangedNotification)");
+		expect(swiftSource).toContain(
+			"guard currentHostContext().supportsStandaloneAppSettings else { return }",
+		);
+		expect(playEngineSource).toContain(
+			"static let allowedBufferSizes = [64, 128, 256, 512, 1024]",
+		);
+		expect(playEngineSource).toContain(
+			"StandaloneAudioSettings.settingsChangedNotification",
+		);
+		expect(playEngineSource).toContain(
+			"AVAudioSession.routeChangeNotification",
+		);
+		expect(playEngineSource).toContain(
+			"AVAudioSession.interruptionNotification",
+		);
 		expect(audioUnitSource).toContain(
-			"static let maxSupportedFrameCount = 1024",
+			"static let maxSupportedFrameCount = 4096",
 		);
 		expect(audioUnitSource).toContain(
 			"maximumFramesToRender = AUAudioFrameCount(Self.maxSupportedFrameCount)",

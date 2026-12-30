@@ -278,6 +278,20 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		)
 	}
 
+	func pushStandaloneAppSettings(_ settings: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(settings),
+			let data = try? JSONSerialization.data(withJSONObject: settings),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnStandaloneAppSettings==='function'){window.__czOnStandaloneAppSettings(\(literal));}"
+		)
+	}
+
 	func pushMidiLearnState(_ state: [String: Any]) {
 		guard !isDestroyed, isReady else { return }
 		guard JSONSerialization.isValidJSONObject(state),
