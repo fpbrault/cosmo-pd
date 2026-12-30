@@ -3,7 +3,7 @@ use std::ffi::CStr;
 use std::os::raw::c_char;
 use std::ptr;
 use std::slice;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use cosmo_synth_engine::envelope::{
@@ -334,6 +334,12 @@ impl FfiAudioState {
             return CosmoPd101FfiStatus::InvalidArgument;
         }
 
+        let global_velocity_curve =
+            f32::from_bits(engine.global_velocity_curve_bits.load(Ordering::Acquire));
+        if (self.processor.global_velocity_curve() - global_velocity_curve).abs() > 1e-6 {
+            self.processor
+                .set_global_velocity_curve(global_velocity_curve);
+        }
         while let Some(command) = engine.commands.pop() {
             self.apply_command(command, engine);
         }
@@ -377,6 +383,7 @@ pub struct CosmoPd101FfiEngine {
     retired_params: ArrayQueue<Arc<SynthParams>>,
     midi: midi_learn::Mappings,
     revision: AtomicU64,
+    global_velocity_curve_bits: AtomicU32,
     params: Mutex<Arc<SynthParams>>,
     scope_snapshot: Mutex<ScopeRing>,
     voice_snapshot: Mutex<Vec<RuntimeVoiceDebugState>>,
@@ -406,6 +413,7 @@ impl CosmoPd101FfiEngine {
             retired_params: ArrayQueue::new(COMMAND_QUEUE_CAPACITY),
             midi: midi_learn::Mappings::new(),
             revision: AtomicU64::new(0),
+            global_velocity_curve_bits: AtomicU32::new(0.0_f32.to_bits()),
             params: snapshot_mutex(params),
             scope_snapshot: snapshot_mutex(ScopeRing::new(sample_rate)),
             voice_snapshot: snapshot_mutex(Vec::with_capacity(
@@ -1154,6 +1162,21 @@ pub extern "C" fn cosmo_pd101_ffi_set_poly_aftertouch(
     })
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn cosmo_pd101_ffi_set_velocity_curve(
+    engine: *mut CosmoPd101FfiEngine,
+    curve: f32,
+) -> CosmoPd101FfiStatus {
+    let Ok(engine) = engine_ref(engine) else {
+        return CosmoPd101FfiStatus::NullPointer;
+    };
+    let normalized = cosmo_pd101_bridge_types::normalize_velocity_curve(curve);
+    engine
+        .global_velocity_curve_bits
+        .store(normalized.to_bits(), Ordering::Release);
+    CosmoPd101FfiStatus::Ok
+}
+
 /// # Safety
 ///
 /// `engine` must be a valid, non-null pointer returned by
@@ -1888,6 +1911,59 @@ mod tests {
         unsafe { &*engine }
             .render_active
             .store(false, Ordering::Release);
+        unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn ffi_set_velocity_curve_updates_engine_lock_free() {
+        let engine = cosmo_pd101_ffi_engine_create(48_000.0, 64);
+        assert!(!engine.is_null());
+
+        assert_eq!(
+            cosmo_pd101_ffi_set_velocity_curve(engine, 0.5),
+            CosmoPd101FfiStatus::Ok
+        );
+        assert_eq!(
+            cosmo_pd101_ffi_note_on(engine, 60, 261.63, 0.5),
+            CosmoPd101FfiStatus::Ok
+        );
+        let mut output = vec![0.0; 64];
+        assert_eq!(
+            unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) },
+            CosmoPd101FfiStatus::Ok
+        );
+        let soft_vel = unsafe { &*(*engine).audio.get() }
+            .processor
+            .voices
+            .iter()
+            .find(|v| v.note == Some(60))
+            .unwrap()
+            .velocity;
+
+        assert_eq!(
+            cosmo_pd101_ffi_set_velocity_curve(engine, -0.5),
+            CosmoPd101FfiStatus::Ok
+        );
+        assert_eq!(
+            cosmo_pd101_ffi_note_on(engine, 64, 329.63, 0.5),
+            CosmoPd101FfiStatus::Ok
+        );
+        assert_eq!(
+            unsafe { cosmo_pd101_ffi_render_mono(engine, output.as_mut_ptr(), output.len()) },
+            CosmoPd101FfiStatus::Ok
+        );
+        let hard_vel = unsafe { &*(*engine).audio.get() }
+            .processor
+            .voices
+            .iter()
+            .find(|v| v.note == Some(64))
+            .unwrap()
+            .velocity;
+
+        assert!(
+            soft_vel > 0.5 && hard_vel < 0.5,
+            "expected soft ({soft_vel}) > 0.5 > hard ({hard_vel})"
+        );
         unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
     }
 }

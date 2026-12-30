@@ -38,6 +38,7 @@ export {
 	normalizeGlobalSynthSettings,
 	normalizeKeyboardInputMode,
 	normalizeScopeColorTheme,
+	normalizeVelocityCurve,
 	useGlobalSynthSettings,
 } from "./features/synth/globalSynthSettingsStore";
 export { useAudioEngine } from "./features/synth/hooks/useAudioEngine";

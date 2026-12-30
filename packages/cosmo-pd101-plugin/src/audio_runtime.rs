@@ -228,6 +228,10 @@ impl CzPluginDspState {
         let Some(proc) = audio.processor.as_mut() else {
             return;
         };
+        let global_velocity_curve = crate::global_settings::current_global_velocity_curve();
+        if (proc.global_velocity_curve() - global_velocity_curve).abs() > 1e-6 {
+            proc.set_global_velocity_curve(global_velocity_curve);
+        }
         if !self.shared_state.patches.consume(|patch, reset| {
             let incoming = Arc::get_mut(&mut patch.processor).expect("private editor patch");
             for (i, &id) in DAW_PARAM_IDS.iter().enumerate() {

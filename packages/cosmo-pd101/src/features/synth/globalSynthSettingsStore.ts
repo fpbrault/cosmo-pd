@@ -12,12 +12,14 @@ export type GlobalSynthSettingsData = {
 	scopeColorTheme: ScopeColorTheme;
 	keyboardInputMode: KeyboardInputMode;
 	pcKeyboardOverlayVisible: boolean;
+	velocityCurve: number;
 };
 
 type GlobalSynthSettingsActions = {
 	setScopeColorTheme: (theme: ScopeColorTheme) => void;
 	setKeyboardInputMode: (mode: KeyboardInputMode) => void;
 	setPcKeyboardOverlayVisible: (visible: boolean) => void;
+	setVelocityCurve: (curve: number) => void;
 	applyGlobalSettingsSnapshot: (
 		settings: Partial<GlobalSettings> | null | undefined,
 	) => void;
@@ -42,6 +44,7 @@ export const DEFAULT_GLOBAL_SYNTH_SETTINGS: GlobalSynthSettingsData = {
 	scopeColorTheme: "vintage",
 	keyboardInputMode: "velocity",
 	pcKeyboardOverlayVisible: false,
+	velocityCurve: 0,
 };
 
 export function normalizeScopeColorTheme(value: unknown): ScopeColorTheme {
@@ -61,6 +64,14 @@ export function normalizeKeyboardInputMode(value: unknown): KeyboardInputMode {
 		: DEFAULT_GLOBAL_SYNTH_SETTINGS.keyboardInputMode;
 }
 
+export function normalizeVelocityCurve(value: unknown): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) {
+		return DEFAULT_GLOBAL_SYNTH_SETTINGS.velocityCurve;
+	}
+	const clamped = Math.max(-1, Math.min(1, value));
+	return Math.abs(clamped) < 1e-6 ? 0 : clamped;
+}
+
 export function normalizeGlobalSynthSettings(
 	value: unknown,
 ): GlobalSynthSettingsData {
@@ -76,6 +87,7 @@ export function normalizeGlobalSynthSettings(
 			typeof candidate.pcKeyboardOverlayVisible === "boolean"
 				? candidate.pcKeyboardOverlayVisible
 				: DEFAULT_GLOBAL_SYNTH_SETTINGS.pcKeyboardOverlayVisible,
+		velocityCurve: normalizeVelocityCurve(candidate.velocityCurve),
 	};
 }
 
@@ -154,6 +166,8 @@ export const useGlobalSynthSettings = create<GlobalSynthSettingsStore>()(
 				set({ keyboardInputMode: normalizeKeyboardInputMode(mode) }),
 			setPcKeyboardOverlayVisible: (visible) =>
 				set({ pcKeyboardOverlayVisible: Boolean(visible) }),
+			setVelocityCurve: (curve) =>
+				set({ velocityCurve: normalizeVelocityCurve(curve) }),
 			applyGlobalSettingsSnapshot: (settings) => {
 				if (!settings || typeof settings !== "object") {
 					return;
@@ -171,6 +185,10 @@ export const useGlobalSynthSettings = create<GlobalSynthSettingsStore>()(
 						typeof settings.pcKeyboardOverlayVisible === "boolean"
 							? settings.pcKeyboardOverlayVisible
 							: state.pcKeyboardOverlayVisible,
+					velocityCurve:
+						settings.velocityCurve !== undefined
+							? normalizeVelocityCurve(settings.velocityCurve)
+							: state.velocityCurve,
 				}));
 			},
 		}),
@@ -181,6 +199,7 @@ export const useGlobalSynthSettings = create<GlobalSynthSettingsStore>()(
 				scopeColorTheme: state.scopeColorTheme,
 				keyboardInputMode: state.keyboardInputMode,
 				pcKeyboardOverlayVisible: state.pcKeyboardOverlayVisible,
+				velocityCurve: state.velocityCurve,
 			}),
 			merge: (persistedState, currentState) => ({
 				...currentState,

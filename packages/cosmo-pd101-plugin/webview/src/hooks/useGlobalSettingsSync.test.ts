@@ -13,6 +13,7 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 		keyboardInputMode: useGlobalSynthSettings.getState().keyboardInputMode,
 		pcKeyboardOverlayVisible:
 			useGlobalSynthSettings.getState().pcKeyboardOverlayVisible,
+		velocityCurve: useGlobalSynthSettings.getState().velocityCurve,
 	};
 	useGlobalSynthSettings.setState({ ...DEFAULT_GLOBAL_SYNTH_SETTINGS });
 
@@ -38,6 +39,7 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 				scopeColorTheme: "jade",
 				keyboardInputMode: "aftertouch",
 				pcKeyboardOverlayVisible: true,
+				velocityCurve: 0.5,
 			});
 			await pending;
 		});
@@ -50,6 +52,7 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 		expect(useGlobalSynthSettings.getState().pcKeyboardOverlayVisible).toBe(
 			true,
 		);
+		expect(useGlobalSynthSettings.getState().velocityCurve).toBe(0.5);
 		expect(update).not.toHaveBeenCalled();
 
 		act(() => {
@@ -57,6 +60,12 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 		});
 		expect(update).toHaveBeenCalledTimes(1);
 		expect(update).toHaveBeenCalledWith({ scopeColorTheme: "plasma" });
+
+		act(() => {
+			useGlobalSynthSettings.getState().setVelocityCurve(-0.5);
+		});
+		expect(update).toHaveBeenCalledTimes(2);
+		expect(update).toHaveBeenCalledWith({ velocityCurve: -0.5 });
 
 		// Remote pushes update local store without echoing back to native.
 		act(() => {
@@ -66,6 +75,7 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 						scopeColorTheme: "amber",
 						keyboardInputMode: "velocity",
 						pcKeyboardOverlayVisible: false,
+						velocityCurve: 0.25,
 					},
 				}),
 			);
@@ -77,7 +87,8 @@ it("hydrates global settings before subscribing and sends only changed fields", 
 		expect(useGlobalSynthSettings.getState().pcKeyboardOverlayVisible).toBe(
 			false,
 		);
-		expect(update).toHaveBeenCalledTimes(1);
+		expect(useGlobalSynthSettings.getState().velocityCurve).toBe(0.25);
+		expect(update).toHaveBeenCalledTimes(2);
 	} finally {
 		hook.unmount();
 		delete window.__czGetGlobalSettings;

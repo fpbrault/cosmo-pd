@@ -152,6 +152,7 @@ export type GlobalSettings = {
 	scopeColorTheme?: string,
 	keyboardInputMode?: string,
 	pcKeyboardOverlayVisible?: boolean,
+	velocityCurve?: number | null,
 };
 
 /**  Partial update payload for `updateGlobalSettings`. */
@@ -159,6 +160,7 @@ export type GlobalSettingsPatch = {
 	scopeColorTheme?: string | null,
 	keyboardInputMode?: string | null,
 	pcKeyboardOverlayVisible?: boolean | null,
+	velocityCurve?: number | null,
 };
 
 /**  Grain delay parameters */

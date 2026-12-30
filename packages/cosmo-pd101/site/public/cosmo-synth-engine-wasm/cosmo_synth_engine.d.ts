@@ -98,6 +98,11 @@ declare namespace wasm_bindgen {
          * Set the sustain (damper) pedal state.
          */
         setSustain(on: boolean): void;
+        /**
+         * Set the global keyboard/MIDI velocity curve in [-1.0, 1.0].
+         * Positive values soften light touches; negative values require harder strikes.
+         */
+        setVelocityCurve(curve: number): void;
     }
 
     /**
@@ -129,6 +134,7 @@ declare interface InitOutput {
     readonly czsynthprocessor_setPitchBend: (a: number, b: number) => void;
     readonly czsynthprocessor_setPolyAftertouch: (a: number, b: number, c: number) => void;
     readonly czsynthprocessor_setSustain: (a: number, b: number) => void;
+    readonly czsynthprocessor_setVelocityCurve: (a: number, b: number) => void;
     readonly engineBuildProfile: (a: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_export: (a: number, b: number) => number;

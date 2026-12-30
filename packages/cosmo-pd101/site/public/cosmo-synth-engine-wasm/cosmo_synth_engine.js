@@ -228,6 +228,14 @@ let wasm_bindgen = (function(exports) {
         setSustain(on) {
             wasm.czsynthprocessor_setSustain(this.__wbg_ptr, on);
         }
+        /**
+         * Set the global keyboard/MIDI velocity curve in [-1.0, 1.0].
+         * Positive values soften light touches; negative values require harder strikes.
+         * @param {number} curve
+         */
+        setVelocityCurve(curve) {
+            wasm.czsynthprocessor_setVelocityCurve(this.__wbg_ptr, curve);
+        }
     }
     if (Symbol.dispose) CzSynthProcessor.prototype[Symbol.dispose] = CzSynthProcessor.prototype.free;
     exports.CzSynthProcessor = CzSynthProcessor;

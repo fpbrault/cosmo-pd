@@ -120,6 +120,13 @@ impl CzSynthProcessor {
         self.inner.set_macro(index, value);
     }
 
+    /// Set the global keyboard/MIDI velocity curve in [-1.0, 1.0].
+    /// Positive values soften light touches; negative values require harder strikes.
+    #[wasm_bindgen(js_name = setVelocityCurve)]
+    pub fn set_velocity_curve(&mut self, curve: f32) {
+        self.inner.set_global_velocity_curve(curve);
+    }
+
     /// Set which effect type occupies a given FX slot (0–5).
     ///
     /// `type_name` is the camelCase string representation of `FxSlotType`

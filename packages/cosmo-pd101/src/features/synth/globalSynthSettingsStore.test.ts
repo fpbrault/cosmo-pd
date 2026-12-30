@@ -17,6 +17,7 @@ describe("globalSynthSettingsStore", () => {
 		useGlobalSynthSettings.getState().setScopeColorTheme("jade");
 		useGlobalSynthSettings.getState().setKeyboardInputMode("aftertouch");
 		useGlobalSynthSettings.getState().setPcKeyboardOverlayVisible(true);
+		useGlobalSynthSettings.getState().setVelocityCurve(0.5);
 		const saved = localStorage.getItem(GLOBAL_SETTINGS_STORAGE_KEY);
 		expect(saved).not.toBeNull();
 
@@ -29,6 +30,7 @@ describe("globalSynthSettingsStore", () => {
 			scopeColorTheme: "jade",
 			keyboardInputMode: "aftertouch",
 			pcKeyboardOverlayVisible: true,
+			velocityCurve: 0.5,
 		});
 	});
 
@@ -51,6 +53,7 @@ describe("globalSynthSettingsStore", () => {
 			scopeColorTheme: "amber",
 			keyboardInputMode: "aftertouch",
 			pcKeyboardOverlayVisible: true,
+			velocityCurve: 0,
 		});
 	});
 
@@ -59,12 +62,17 @@ describe("globalSynthSettingsStore", () => {
 			scopeColorTheme: "classic",
 			keyboardInputMode: "bogus",
 			pcKeyboardOverlayVisible: true,
+			velocityCurve: 2.5,
 		});
 
 		expect(useGlobalSynthSettings.getState()).toMatchObject({
 			scopeColorTheme: "vintage",
 			keyboardInputMode: "velocity",
 			pcKeyboardOverlayVisible: true,
+			velocityCurve: 1,
 		});
+
+		useGlobalSynthSettings.getState().setVelocityCurve(Number.NaN);
+		expect(useGlobalSynthSettings.getState().velocityCurve).toBe(0);
 	});
 });

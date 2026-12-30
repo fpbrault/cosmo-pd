@@ -41,7 +41,8 @@ pub use preset::{
 pub use runtime::{ScopeDataResponse, TransportInfoResponse};
 pub use session::PresetSession;
 pub use settings::{
-    DEFAULT_KEYBOARD_INPUT_MODE, DEFAULT_SCOPE_COLOR_THEME, GlobalSettings, GlobalSettingsPatch,
-    default_keyboard_input_mode, default_scope_color_theme, normalize_keyboard_input_mode,
-    normalize_scope_color_theme,
+    DEFAULT_KEYBOARD_INPUT_MODE, DEFAULT_SCOPE_COLOR_THEME, DEFAULT_VELOCITY_CURVE, GlobalSettings,
+    GlobalSettingsPatch, default_keyboard_input_mode, default_scope_color_theme,
+    default_velocity_curve, normalize_keyboard_input_mode, normalize_scope_color_theme,
+    normalize_velocity_curve,
 };

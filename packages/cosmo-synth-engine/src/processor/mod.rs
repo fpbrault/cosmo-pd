@@ -94,6 +94,7 @@ pub struct CosmoProcessor {
     envelope_timing: EnvelopeTimingCache,
     voice_limit: usize,
     render_voice_limit: usize,
+    global_velocity_curve: f32,
     pub shared_mod_env: AdsrEnv,
 }
 
@@ -138,10 +139,23 @@ impl CosmoProcessor {
             envelope_timing: EnvelopeTimingCache::new(sample_rate),
             voice_limit: DEFAULT_VOICE_LIMIT,
             render_voice_limit: DEFAULT_VOICE_LIMIT,
+            global_velocity_curve: 0.0,
             shared_mod_env: AdsrEnv::default(),
         };
         proc.update_fx();
         proc
+    }
+
+    pub fn set_global_velocity_curve(&mut self, curve: f32) {
+        self.global_velocity_curve = if curve.is_finite() {
+            curve.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+
+    pub fn global_velocity_curve(&self) -> f32 {
+        self.global_velocity_curve
     }
 
     pub fn runtime_mod_sources(&self) -> RuntimeModSources {
@@ -2113,5 +2127,52 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(proc.active_voice_limit(), MAX_VOICES);
+    }
+
+    #[test]
+    fn global_velocity_curve_shapes_note_velocity_and_survives_preset_changes() {
+        let mut proc = CosmoProcessor::new(48_000.0);
+        proc.set_global_velocity_curve(0.5);
+        proc.set_params(SynthParams::default());
+        assert_eq!(proc.global_velocity_curve(), 0.5);
+
+        proc.note_on(60, 261.63, 0.5);
+        let soft_vel = proc
+            .voices
+            .iter()
+            .find(|v| v.note == Some(60))
+            .unwrap()
+            .velocity;
+
+        proc.set_global_velocity_curve(0.0);
+        proc.note_on(62, 293.66, 0.5);
+        let linear_vel = proc
+            .voices
+            .iter()
+            .find(|v| v.note == Some(62))
+            .unwrap()
+            .velocity;
+
+        proc.set_global_velocity_curve(-0.5);
+        proc.note_on(64, 329.63, 0.5);
+        let hard_vel = proc
+            .voices
+            .iter()
+            .find(|v| v.note == Some(64))
+            .unwrap()
+            .velocity;
+
+        assert!(
+            soft_vel > linear_vel && linear_vel > hard_vel,
+            "expected soft ({soft_vel}) > linear ({linear_vel}) > hard ({hard_vel})"
+        );
+        assert!((linear_vel - 0.5).abs() < 1e-4);
+
+        proc.set_global_velocity_curve(f32::NAN);
+        assert_eq!(proc.global_velocity_curve(), 0.0);
+        proc.set_global_velocity_curve(5.0);
+        assert_eq!(proc.global_velocity_curve(), 1.0);
+        proc.set_global_velocity_curve(-5.0);
+        assert_eq!(proc.global_velocity_curve(), -1.0);
     }
 }

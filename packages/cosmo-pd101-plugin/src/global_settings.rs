@@ -3,12 +3,13 @@ use std::path::{Path, PathBuf};
 #[cfg(test)]
 use std::sync::Mutex;
 use std::sync::RwLock;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use cosmo_pd101_bridge_types::{
     GlobalSettings, GlobalSettingsPatch, default_keyboard_input_mode, default_scope_color_theme,
-    normalize_keyboard_input_mode, normalize_scope_color_theme,
+    default_velocity_curve, normalize_keyboard_input_mode, normalize_scope_color_theme,
+    normalize_velocity_curve,
 };
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +23,15 @@ struct CachedGlobalSettings {
 
 static GLOBAL_SETTINGS_CACHE: RwLock<Option<CachedGlobalSettings>> = RwLock::new(None);
 static GLOBAL_SETTINGS_VERSION: AtomicU64 = AtomicU64::new(0);
+static GLOBAL_VELOCITY_CURVE_BITS: AtomicU32 = AtomicU32::new(0);
+
+fn publish_global_velocity_curve(curve: f32) {
+    GLOBAL_VELOCITY_CURVE_BITS.store(normalize_velocity_curve(curve).to_bits(), Ordering::Release);
+}
+
+pub fn current_global_velocity_curve() -> f32 {
+    f32::from_bits(GLOBAL_VELOCITY_CURVE_BITS.load(Ordering::Acquire))
+}
 
 const GLOBAL_SETTINGS_FILE_NAME: &str = "global_settings.json";
 
@@ -48,12 +58,15 @@ pub struct PluginGlobalSettings {
     pub keyboard_input_mode: String,
     #[serde(default)]
     pub pc_keyboard_overlay_visible: bool,
+    #[serde(default = "default_velocity_curve")]
+    pub velocity_curve: f32,
 }
 
 impl PluginGlobalSettings {
     pub fn normalized(mut self) -> Self {
         self.scope_color_theme = normalize_scope_color_theme(&self.scope_color_theme);
         self.keyboard_input_mode = normalize_keyboard_input_mode(&self.keyboard_input_mode);
+        self.velocity_curve = normalize_velocity_curve(self.velocity_curve);
         self
     }
 
@@ -62,6 +75,7 @@ impl PluginGlobalSettings {
             scope_color_theme: normalize_scope_color_theme(&self.scope_color_theme),
             keyboard_input_mode: normalize_keyboard_input_mode(&self.keyboard_input_mode),
             pc_keyboard_overlay_visible: self.pc_keyboard_overlay_visible,
+            velocity_curve: normalize_velocity_curve(self.velocity_curve),
         }
     }
 
@@ -71,6 +85,7 @@ impl PluginGlobalSettings {
         self.scope_color_theme = ui.scope_color_theme;
         self.keyboard_input_mode = ui.keyboard_input_mode;
         self.pc_keyboard_overlay_visible = ui.pc_keyboard_overlay_visible;
+        self.velocity_curve = ui.velocity_curve;
         changed
     }
 }
@@ -83,6 +98,7 @@ impl Default for PluginGlobalSettings {
             scope_color_theme: default_scope_color_theme(),
             keyboard_input_mode: default_keyboard_input_mode(),
             pc_keyboard_overlay_visible: false,
+            velocity_curve: default_velocity_curve(),
         }
     }
 }
@@ -94,6 +110,7 @@ pub fn global_settings_version() -> u64 {
 #[cfg(test)]
 pub(crate) fn reset_global_settings_cache() {
     *GLOBAL_SETTINGS_CACHE.write().unwrap() = None;
+    publish_global_velocity_curve(default_velocity_curve());
 }
 
 #[cfg(test)]
@@ -232,6 +249,7 @@ fn update_global_settings(
         settings: settings.clone(),
         modified,
     });
+    publish_global_velocity_curve(settings.velocity_curve);
     GLOBAL_SETTINGS_VERSION.fetch_add(1, Ordering::Release);
 
     Ok(settings)
@@ -281,6 +299,7 @@ pub fn load_or_init_global_settings() -> Result<PluginGlobalSettings, String> {
         settings: settings.clone(),
         modified,
     });
+    publish_global_velocity_curve(settings.velocity_curve);
     Ok(settings)
 }
 
@@ -341,6 +360,7 @@ mod tests {
         assert_eq!(settings.scope_color_theme, "vintage");
         assert_eq!(settings.keyboard_input_mode, "velocity");
         assert!(!settings.pc_keyboard_overlay_visible);
+        assert_eq!(settings.velocity_curve, 0.0);
     }
 
     #[test]
@@ -348,7 +368,10 @@ mod tests {
         let json = serde_json::to_value(PluginGlobalSettings::default()).unwrap();
         assert!(json.get("portamento").is_none());
         assert!(json.get("pitchBendRange").is_none());
-        assert!(json.get("velocityCurve").is_none());
+        assert_eq!(
+            json.get("velocityCurve").and_then(|v| v.as_f64()),
+            Some(0.0)
+        );
         assert!(json.get("voiceLimit").is_none());
     }
 
@@ -363,6 +386,7 @@ mod tests {
         assert_eq!(settings.scope_color_theme, "vintage");
         assert_eq!(settings.keyboard_input_mode, "velocity");
         assert!(!settings.pc_keyboard_overlay_visible);
+        assert_eq!(settings.velocity_curve, 0.0);
     }
 
     #[test]
@@ -374,6 +398,7 @@ mod tests {
                 scope_color_theme: "jade".into(),
                 keyboard_input_mode: "aftertouch".into(),
                 pc_keyboard_overlay_visible: true,
+                velocity_curve: 0.5,
             })
             .unwrap();
 
@@ -384,6 +409,7 @@ mod tests {
             assert_eq!(settings.scope_color_theme, "jade");
             assert_eq!(settings.keyboard_input_mode, "aftertouch");
             assert!(settings.pc_keyboard_overlay_visible);
+            assert_eq!(settings.velocity_curve, 0.5);
             assert!(settings.midi_learn_bindings.is_empty());
         });
     }
@@ -428,11 +454,14 @@ mod tests {
                 scope_color_theme: Some("classic".into()),
                 keyboard_input_mode: Some("invalid".into()),
                 pc_keyboard_overlay_visible: Some(true),
+                velocity_curve: Some(2.5),
             })
             .unwrap();
             assert_eq!(normalized.scope_color_theme, "vintage");
             assert_eq!(normalized.keyboard_input_mode, "velocity");
             assert!(normalized.pc_keyboard_overlay_visible);
+            assert_eq!(normalized.velocity_curve, 1.0);
+            assert_eq!(current_global_velocity_curve(), 1.0);
         });
     }
 

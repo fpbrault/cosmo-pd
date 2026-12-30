@@ -26,6 +26,10 @@ function buildPatch(
 		patch.pcKeyboardOverlayVisible = next.pcKeyboardOverlayVisible;
 		hasChanges = true;
 	}
+	if (next.velocityCurve !== prev.velocityCurve) {
+		patch.velocityCurve = next.velocityCurve;
+		hasChanges = true;
+	}
 	return hasChanges ? patch : null;
 }
 

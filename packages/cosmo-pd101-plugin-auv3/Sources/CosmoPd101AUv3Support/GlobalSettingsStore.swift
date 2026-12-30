@@ -11,6 +11,7 @@ public final class GlobalSettingsStore: @unchecked Sendable {
     public static let defaultScopeColorTheme = "vintage"
     public static let defaultKeyboardInputMode = "velocity"
     public static let defaultPcKeyboardOverlayVisible = false
+    public static let defaultVelocityCurve: Double = 0.0
 
     public static var defaultMidiBindings: [[String: Any]] {
         [
@@ -51,6 +52,22 @@ public final class GlobalSettingsStore: @unchecked Sendable {
         return validKeyboardInputModes.contains(raw) ? raw : defaultKeyboardInputMode
     }
 
+    public static func normalizeVelocityCurve(_ value: Any?) -> Double {
+        guard let number = value as? NSNumber,
+            CFGetTypeID(number) != CFBooleanGetTypeID()
+        else {
+            return defaultVelocityCurve
+        }
+        let raw = number.doubleValue
+        guard raw.isFinite else { return defaultVelocityCurve }
+        let clamped = max(-1.0, min(1.0, raw))
+        return abs(clamped) < 1e-6 ? 0.0 : clamped
+    }
+
+    public func loadVelocityCurve() -> Float {
+        Float(loadUiSettings()["velocityCurve"] as? Double ?? Self.defaultVelocityCurve)
+    }
+
     public func loadUiSettings() -> [String: Any] {
         lock.withLock {
             loadUiSettingsLocked()
@@ -69,6 +86,9 @@ public final class GlobalSettingsStore: @unchecked Sendable {
             }
             if let visible = patch["pcKeyboardOverlayVisible"] as? Bool {
                 current["pcKeyboardOverlayVisible"] = visible
+            }
+            if let curve = patch["velocityCurve"] {
+                current["velocityCurve"] = Self.normalizeVelocityCurve(curve)
             }
             if JSONSerialization.isValidJSONObject(current),
                 let data = try? JSONSerialization.data(withJSONObject: current)
@@ -111,6 +131,7 @@ public final class GlobalSettingsStore: @unchecked Sendable {
             "keyboardInputMode": Self.normalizeKeyboardInputMode(decoded?["keyboardInputMode"]),
             "pcKeyboardOverlayVisible": decoded?["pcKeyboardOverlayVisible"] as? Bool
                 ?? Self.defaultPcKeyboardOverlayVisible,
+            "velocityCurve": Self.normalizeVelocityCurve(decoded?["velocityCurve"]),
         ]
     }
 

@@ -385,6 +385,8 @@ impl PluginLogic for CzPlugin {
         state.shared_state.patches.discard();
         let sr = config.sample_rate as f32;
         let mut processor = CosmoProcessor::new(sr);
+        processor
+            .set_global_velocity_curve(crate::global_settings::current_global_velocity_curve());
         let mut current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut current_params, params);
         let rt_params = build_rt_synth_params(&current_params);

@@ -285,6 +285,11 @@ class CzSynthWorkletProcessor extends AudioWorkletProcessor {
 			case "polyAftertouch":
 				synth.setPolyAftertouch(d.note, d.value);
 				break;
+			case "setVelocityCurve":
+				if (typeof synth.setVelocityCurve === "function") {
+					synth.setVelocityCurve(d.value);
+				}
+				break;
 			case "panic":
 				if (typeof synth.resetAudioState === "function") {
 					synth.resetAudioState();

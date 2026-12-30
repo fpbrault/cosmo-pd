@@ -111,6 +111,10 @@ CosmoPd101FfiStatus cosmo_pd101_ffi_set_poly_aftertouch(
     uint8_t note,
     float value
 );
+CosmoPd101FfiStatus cosmo_pd101_ffi_set_velocity_curve(
+    CosmoPd101FfiEngine* engine,
+    float curve
+);
 
 CosmoPd101FfiStatus cosmo_pd101_ffi_render_mono(
     CosmoPd101FfiEngine* engine,

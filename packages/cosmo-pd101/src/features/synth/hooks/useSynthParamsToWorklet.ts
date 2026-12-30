@@ -3,6 +3,7 @@ import { subscribeApplyModulePreset } from "@/features/synth/engine/modulePreset
 import { SynthEngineController } from "@/features/synth/engine/synthEngineAdapter";
 import { createSynthEngineSnapshot } from "@/features/synth/engine/synthEngineSnapshot";
 import { createWorkletSynthEngineAdapter } from "@/features/synth/engine/workletSynthEngineAdapter";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthStore } from "@/features/synth/synthStore";
 import type { SynthParams, SynthPresetV1 } from "@/lib/synth/bindings/synth";
 
@@ -44,6 +45,21 @@ export function useSynthParamsToWorklet({
 		sync();
 		return useSynthStore.subscribe(sync);
 	}, [adapter, gatherState, effectivePitchHz]);
+
+	useEffect(() => {
+		const postVelocityCurve = (curve: number) => {
+			workletNodeRef.current?.port.postMessage({
+				type: "setVelocityCurve",
+				value: curve,
+			});
+		};
+		postVelocityCurve(useGlobalSynthSettings.getState().velocityCurve);
+		return useGlobalSynthSettings.subscribe((state, prevState) => {
+			if (state.velocityCurve !== prevState.velocityCurve) {
+				postVelocityCurve(state.velocityCurve);
+			}
+		});
+	}, [workletNodeRef]);
 
 	useEffect(() => {
 		return subscribeApplyModulePreset((request) => {

@@ -200,6 +200,7 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		cosmo_pd101_ffi_engine_destroy(oldEngine)
 		os_log(.default, log: czAULog, "[CzAU] allocateRenderResources: engine created sr=%.0f frames=%d pending=%@", sampleRate, maxFrames, pendingParamsJson != nil ? "yes" : "no")
+		setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
 		installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
 		if let pending = pendingParamsJson {
 			pendingParamsJson = nil
@@ -282,6 +283,12 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		withEngineLock {
 			midiChannel = nextChannel
+		}
+	}
+
+	public func setGlobalVelocityCurve(_ curve: Float) {
+		withRetainedEngine { engine in
+			_ = cosmo_pd101_ffi_set_velocity_curve(engine, curve)
 		}
 	}
 

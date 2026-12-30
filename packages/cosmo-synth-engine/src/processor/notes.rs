@@ -546,7 +546,7 @@ impl CosmoProcessor {
     pub fn note_on(&mut self, note: u8, frequency: f32, velocity: f32) {
         let vel = if velocity <= 0.0 { 1.0 } else { velocity };
         let vel = {
-            let curve = self.params.velocity_curve;
+            let curve = (self.global_velocity_curve + self.params.velocity_curve).clamp(-1.0, 1.0);
             if curve.abs() < 0.001 {
                 vel
             } else {

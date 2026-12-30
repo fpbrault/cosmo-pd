@@ -393,6 +393,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			sendResponse(session: session, id: id, result: GlobalSettingsStore.shared.loadUiSettings())
 		case "updateGlobalSettings":
 			let updated = GlobalSettingsStore.shared.updateUiSettings(patch: methodPayload as? [String: Any] ?? [:])
+			audioUnit.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
 			notify_post(GlobalSettingsStore.globalSettingsNotification)
 			sendResponse(session: session, id: id, result: updated)
 		case "getStandaloneAppSettings":
@@ -503,7 +504,11 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		#endif
 		if globalSettingsToken < 0 {
 			notify_register_dispatch(GlobalSettingsStore.globalSettingsNotification, &globalSettingsToken, .main) { [weak self] _ in
-				self?.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
+				guard let self else { return }
+				if let unit = self.audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit {
+					unit.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
+				}
+				self.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
 			}
 		}
 		if midiLearnToken < 0 {

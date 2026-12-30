@@ -1020,6 +1020,7 @@ mod tests {
                     scope_color_theme: Some("jade".into()),
                     keyboard_input_mode: Some("aftertouch".into()),
                     pc_keyboard_overlay_visible: Some(true),
+                    velocity_curve: Some(0.5),
                 }),
             },
         ];

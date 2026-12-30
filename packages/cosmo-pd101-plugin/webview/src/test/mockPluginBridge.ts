@@ -510,6 +510,7 @@ export function installMockPluginBridge(): void {
 		scopeColorTheme: "vintage",
 		keyboardInputMode: "velocity",
 		pcKeyboardOverlayVisible: false,
+		velocityCurve: 0,
 	};
 
 	window.ipc = {
@@ -582,6 +583,15 @@ export function installMockPluginBridge(): void {
 				if (typeof patch.pcKeyboardOverlayVisible === "boolean") {
 					virtualGlobalSettings.pcKeyboardOverlayVisible =
 						patch.pcKeyboardOverlayVisible;
+				}
+				if (
+					typeof patch.velocityCurve === "number" &&
+					Number.isFinite(patch.velocityCurve)
+				) {
+					virtualGlobalSettings.velocityCurve = Math.max(
+						-1,
+						Math.min(1, patch.velocityCurve),
+					);
 				}
 				respondIpc(id, { result: { ...virtualGlobalSettings } });
 				return;
