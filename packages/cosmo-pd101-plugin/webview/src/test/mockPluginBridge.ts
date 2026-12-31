@@ -506,6 +506,13 @@ export function installMockPluginBridge(): void {
 		});
 	}
 
+	const virtualGlobalSettings = {
+		scopeColorTheme: "vintage",
+		keyboardInputMode: "velocity",
+		pcKeyboardOverlayVisible: false,
+		velocityCurve: 0,
+	};
+
 	window.ipc = {
 		postMessage: (message: string) => {
 			let parsed: unknown;
@@ -556,6 +563,37 @@ export function installMockPluginBridge(): void {
 			}
 			if (method === "getEditorState" || method === "setEditorState") {
 				respondIpc(id, { result: null });
+				return;
+			}
+			if (method === "getGlobalSettings") {
+				respondIpc(id, { result: { ...virtualGlobalSettings } });
+				return;
+			}
+			if (method === "updateGlobalSettings") {
+				const patch =
+					typeof args[0] === "object" && args[0] !== null
+						? (args[0] as Record<string, unknown>)
+						: {};
+				if (typeof patch.scopeColorTheme === "string") {
+					virtualGlobalSettings.scopeColorTheme = patch.scopeColorTheme;
+				}
+				if (typeof patch.keyboardInputMode === "string") {
+					virtualGlobalSettings.keyboardInputMode = patch.keyboardInputMode;
+				}
+				if (typeof patch.pcKeyboardOverlayVisible === "boolean") {
+					virtualGlobalSettings.pcKeyboardOverlayVisible =
+						patch.pcKeyboardOverlayVisible;
+				}
+				if (
+					typeof patch.velocityCurve === "number" &&
+					Number.isFinite(patch.velocityCurve)
+				) {
+					virtualGlobalSettings.velocityCurve = Math.max(
+						-1,
+						Math.min(1, patch.velocityCurve),
+					);
+				}
+				respondIpc(id, { result: { ...virtualGlobalSettings } });
 				return;
 			}
 			if (method === "getParams") {

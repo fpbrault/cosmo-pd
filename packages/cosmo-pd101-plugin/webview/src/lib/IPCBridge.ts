@@ -310,6 +310,27 @@ function installMidiLearnStateHandler() {
 	}
 }
 
+function installGlobalSettingsHandler() {
+	try {
+		Object.defineProperty(window, "__czOnGlobalSettings", {
+			configurable: true,
+			writable: true,
+			value: (json: string) => {
+				try {
+					const settings = JSON.parse(json);
+					window.dispatchEvent(
+						new CustomEvent("cz-global-settings", { detail: settings }),
+					);
+				} catch {
+					console.error("[IPCBridge] Invalid GlobalSettings JSON");
+				}
+			},
+		});
+	} catch {
+		// Host may prevent definition; will fall back gracefully.
+	}
+}
+
 // ─── Scope polling ────────────────────────────────────────────────────────────
 
 function installScopeProperty(onActiveChange: (active: boolean) => void) {
@@ -713,6 +734,7 @@ export function ensureIPCBridge(): boolean {
 	installMidiCcHandler();
 	installParamChangesHandler();
 	installMidiLearnStateHandler();
+	installGlobalSettingsHandler();
 	installIpcRouter();
 	installScopePolling();
 	installRuntimeModSourcesPolling();

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { subscribeApplyModulePreset } from "@/features/synth/engine/modulePresetEvents";
 import { SynthEngineController } from "@/features/synth/engine/synthEngineAdapter";
 import { createSynthEngineSnapshot } from "@/features/synth/engine/synthEngineSnapshot";
 import { createWorkletSynthEngineAdapter } from "@/features/synth/engine/workletSynthEngineAdapter";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthStore } from "@/features/synth/synthStore";
 import type { SynthParams, SynthPresetV1 } from "@/lib/synth/bindings/synth";
 
@@ -11,7 +12,6 @@ type UseSynthParamsToWorkletParams = {
 	paramsRef: React.MutableRefObject<SynthParams>;
 	effectivePitchHz: number;
 	gatherState: () => SynthPresetV1;
-	voiceLimit?: number;
 };
 
 export function useSynthParamsToWorklet({
@@ -19,7 +19,6 @@ export function useSynthParamsToWorklet({
 	paramsRef,
 	effectivePitchHz,
 	gatherState,
-	voiceLimit,
 }: UseSynthParamsToWorkletParams) {
 	const adapter = useMemo(
 		() => createWorkletSynthEngineAdapter({ workletNodeRef, paramsRef }),
@@ -47,18 +46,20 @@ export function useSynthParamsToWorklet({
 		return useSynthStore.subscribe(sync);
 	}, [adapter, gatherState, effectivePitchHz]);
 
-	const voiceLimitRef = useRef<number | undefined>();
-
 	useEffect(() => {
-		if (voiceLimit === voiceLimitRef.current || voiceLimit === undefined)
-			return;
-		if (!workletNodeRef.current) return;
-		workletNodeRef.current.port.postMessage({
-			type: "setVoiceLimit",
-			limit: voiceLimit,
+		const postVelocityCurve = (curve: number) => {
+			workletNodeRef.current?.port.postMessage({
+				type: "setVelocityCurve",
+				value: curve,
+			});
+		};
+		postVelocityCurve(useGlobalSynthSettings.getState().velocityCurve);
+		return useGlobalSynthSettings.subscribe((state, prevState) => {
+			if (state.velocityCurve !== prevState.velocityCurve) {
+				postVelocityCurve(state.velocityCurve);
+			}
 		});
-		voiceLimitRef.current = voiceLimit;
-	}, [voiceLimit, workletNodeRef]);
+	}, [workletNodeRef]);
 
 	useEffect(() => {
 		return subscribeApplyModulePreset((request) => {

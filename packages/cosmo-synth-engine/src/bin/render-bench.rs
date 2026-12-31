@@ -1252,13 +1252,14 @@ fn render_pass(
     mut trace: Option<&mut Workload>,
 ) -> (f64, f64) {
     let mut processor = CosmoProcessor::new(config.sample_rate);
-    processor.set_voice_limit(DEFAULT_NOTES.len());
-    let params = (scenario.build_params)();
+    let mut params = (scenario.build_params)();
+    params.voice_limit = DEFAULT_NOTES.len() as u8;
     processor.set_params(params);
     let param_variants = scenario.build_param_variants.map(|build_param_variants| {
         build_param_variants()
             .into_iter()
             .map(|mut params| {
+                params.voice_limit = DEFAULT_NOTES.len() as u8;
                 normalize_synth_params_envelopes_to_raw_if_human(&mut params);
                 Arc::new(params)
             })

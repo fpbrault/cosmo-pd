@@ -2,16 +2,16 @@ import { fireEvent, render } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import MiniKeyboardOverlay from "./MiniKeyboardOverlay";
 
-const uiState: {
-	keyboardOctaves: number;
-	keyboardRange: number;
-	keyboardHeight: number;
-	keyboardInputMode: "velocity" | "aftertouch";
-	pcKeyboardOverlayVisible: boolean;
-} = {
+const uiState = {
 	keyboardOctaves: 3,
 	keyboardRange: 0,
 	keyboardHeight: 128,
+};
+
+const globalSettingsState: {
+	keyboardInputMode: "velocity" | "aftertouch";
+	pcKeyboardOverlayVisible: boolean;
+} = {
 	keyboardInputMode: "velocity",
 	pcKeyboardOverlayVisible: true,
 };
@@ -21,6 +21,13 @@ let polyModeValue: "poly8" | "mono" = "poly8";
 vi.mock("@/features/synth/synthUiStore", () => ({
 	useSynthUiStore: vi.fn((selector: (state: typeof uiState) => unknown) =>
 		selector(uiState),
+	),
+}));
+
+vi.mock("@/features/synth/globalSynthSettingsStore", () => ({
+	useGlobalSynthSettings: vi.fn(
+		(selector: (state: typeof globalSettingsState) => unknown) =>
+			selector(globalSettingsState),
 	),
 }));
 
@@ -43,8 +50,8 @@ describe("MiniKeyboardOverlay", () => {
 
 	beforeEach(() => {
 		polyModeValue = "poly8";
-		uiState.keyboardInputMode = "velocity";
-		uiState.pcKeyboardOverlayVisible = true;
+		globalSettingsState.keyboardInputMode = "velocity";
+		globalSettingsState.pcKeyboardOverlayVisible = true;
 		vi.restoreAllMocks();
 	});
 
@@ -184,7 +191,7 @@ describe("MiniKeyboardOverlay", () => {
 	});
 
 	it("hides PC key labels when disabled", () => {
-		uiState.pcKeyboardOverlayVisible = false;
+		globalSettingsState.pcKeyboardOverlayVisible = false;
 		const { container } = renderOverlay();
 
 		expect(container.querySelectorAll("[data-mini-pc-label]")).toHaveLength(0);
@@ -249,7 +256,7 @@ describe("MiniKeyboardOverlay", () => {
 	});
 
 	it("scales held key color opacity from aftertouch in aftertouch mode", () => {
-		uiState.keyboardInputMode = "aftertouch";
+		globalSettingsState.keyboardInputMode = "aftertouch";
 		const { container } = renderOverlay({
 			activeNotes: [36, 38],
 			noteVelocities: { 36: 1, 38: 1 },

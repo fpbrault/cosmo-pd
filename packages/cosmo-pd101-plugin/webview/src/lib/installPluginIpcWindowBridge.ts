@@ -73,10 +73,9 @@ const pluginBridgeWindowInstallers = {
 		fireAndForget("setEditorState", invoke("setEditorState", state));
 	},
 	__czGetEditorState: (invoke) => () => invoke("getEditorState"),
-	__czGetVoiceLimit: (invoke) => () => invoke("getVoiceLimit"),
-	__czSetVoiceLimit: (invoke) => (limit) => {
-		fireAndForget("setVoiceLimit", invoke("setVoiceLimit", limit));
-	},
+	__czGetGlobalSettings: (invoke) => () => invoke("getGlobalSettings"),
+	__czUpdateGlobalSettings: (invoke) => (patch) =>
+		invoke("updateGlobalSettings", patch),
 	__czGetMidiLearnState: (invoke) => () => invoke("getMidiLearnState"),
 	__czSetMidiLearnMode: (invoke) => (on) => {
 		fireAndForget("setMidiLearnMode", invoke("setMidiLearnMode", on));

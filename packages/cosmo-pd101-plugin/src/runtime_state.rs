@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use arc_swap::{ArcSwap, ArcSwapOption};
@@ -423,8 +423,6 @@ pub struct PluginSharedState {
     pub state_snapshot_synth_version: AtomicU64,
     /// Monotonic generation for Truce's `snapshot_version` gate.
     pub state_snapshot_generation: AtomicU64,
-    /// Runtime voice limit (1-16). Read/written by IPC, consumed by audio thread.
-    pub voice_limit: AtomicU8,
     pub(crate) patches: patches::EditorPatches,
 }
 
@@ -433,7 +431,6 @@ impl PluginSharedState {
         default_params: SynthParams,
         preset_library: Arc<Mutex<PresetLibrary>>,
         midi_learn_state: MidiLearnState,
-        voice_limit: u8,
     ) -> Self {
         let preset_session = Arc::new(PresetSnapshots::new(PresetSession::default()));
         Self {
@@ -462,7 +459,6 @@ impl PluginSharedState {
             state_snapshot: Arc::new(ArcSwap::from_pointee(Vec::new())),
             state_snapshot_synth_version: AtomicU64::new(0),
             state_snapshot_generation: AtomicU64::new(0),
-            voice_limit: AtomicU8::new(voice_limit),
             patches: Default::default(),
         }
     }
@@ -476,12 +472,7 @@ mod tests {
     fn shared_synth_state_publishes_params_and_versions() {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
-        let state = PluginSharedState::new(
-            params,
-            library,
-            MidiLearnState::default(),
-            crate::global_settings::DEFAULT_VOICE_LIMIT,
-        );
+        let state = PluginSharedState::new(params, library, MidiLearnState::default());
 
         let updated = SynthParams {
             volume: 0.42,
@@ -518,12 +509,7 @@ mod tests {
     fn telemetry_drain_updates_ipc_snapshots() {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
-        let state = PluginSharedState::new(
-            params,
-            library,
-            MidiLearnState::default(),
-            crate::global_settings::DEFAULT_VOICE_LIMIT,
-        );
+        let state = PluginSharedState::new(params, library, MidiLearnState::default());
         let mut frame = state
             .telemetry
             .exchange

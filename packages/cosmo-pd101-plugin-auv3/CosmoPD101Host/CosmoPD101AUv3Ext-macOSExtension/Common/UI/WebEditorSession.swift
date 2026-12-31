@@ -264,6 +264,34 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		_ = dispatcher.sendLifecycleEvent(name: "cz-library-changed")
 	}
 
+	func pushGlobalSettings(_ settings: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(settings),
+			let data = try? JSONSerialization.data(withJSONObject: settings),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnGlobalSettings==='function'){window.__czOnGlobalSettings(\(literal));}"
+		)
+	}
+
+	func pushMidiLearnState(_ state: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(state),
+			let data = try? JSONSerialization.data(withJSONObject: state),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnMidiLearnState==='function'){window.__czOnMidiLearnState(\(literal));}"
+		)
+	}
+
 	func pushTelemetryUpdates(forceChannels: Set<TelemetryChannel> = []) {
 		guard !isDestroyed, isReady else { return }
 		guard let script = delegate?.webEditorSessionNeedsTelemetryScript(

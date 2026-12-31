@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthStore } from "@/features/synth/synthStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { NOTE_TO_PC_KEY } from "@/lib/synth/pcKeyboardMapping";
@@ -41,8 +42,8 @@ export default function MiniKeyboardOverlay({
 }: MiniKeyboardOverlayProps) {
 	const keyboardOctaves = useSynthUiStore((s) => s.keyboardOctaves);
 	const keyboardRange = useSynthUiStore((s) => s.keyboardRange);
-	const keyboardInputMode = useSynthUiStore((s) => s.keyboardInputMode);
-	const pcKeyboardOverlayVisible = useSynthUiStore(
+	const keyboardInputMode = useGlobalSynthSettings((s) => s.keyboardInputMode);
+	const pcKeyboardOverlayVisible = useGlobalSynthSettings(
 		(s) => s.pcKeyboardOverlayVisible,
 	);
 	const polyMode = useSynthStore((s) => s.polyMode);

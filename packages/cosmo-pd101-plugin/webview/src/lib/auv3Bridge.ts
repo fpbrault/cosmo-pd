@@ -399,7 +399,7 @@ const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
 			"getPresetSession",
 			"getEditorState",
 			"getMidiLearnState",
-			"getVoiceLimit",
+			"getGlobalSettings",
 		].includes(method)
 	) {
 		try {
@@ -809,6 +809,27 @@ function installMidiLearnStateHandler() {
 	}
 }
 
+function installGlobalSettingsHandler() {
+	try {
+		Object.defineProperty(window, "__czOnGlobalSettings", {
+			configurable: true,
+			writable: true,
+			value: (json: string) => {
+				try {
+					const settings = JSON.parse(json);
+					window.dispatchEvent(
+						new CustomEvent("cz-global-settings", { detail: settings }),
+					);
+				} catch {
+					console.error("[auv3Bridge] Invalid GlobalSettings JSON");
+				}
+			},
+		});
+	} catch {
+		// Host may prevent definition; will fall back gracefully.
+	}
+}
+
 function installTransportSubscription() {
 	installAuv3DemandSubscription({
 		eventName: "cz-host-transport",
@@ -849,6 +870,7 @@ export function ensureAuv3Bridge(): boolean {
 	installIpcResponseHandler();
 	installMidiCcHandler();
 	installMidiLearnStateHandler();
+	installGlobalSettingsHandler();
 	installIpcRouter();
 	installScopePolling();
 	installRuntimeVoiceStatesSubscription();

@@ -12,9 +12,7 @@
 use dispatch2::run_on_main;
 #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
-#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
-use std::sync::atomic::AtomicU64;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use std::{
@@ -137,6 +135,7 @@ pub struct CzEditor {
     pending_parent_ns_view: Option<usize>,
     params: Arc<CzPluginParams>,
     last_midi_learn_version: u32,
+    last_global_settings_version: Arc<AtomicU64>,
     last_sent_params_json: Arc<Mutex<String>>,
     #[cfg(target_os = "macos")]
     standalone_window: Option<StandaloneWindow>,
@@ -168,6 +167,8 @@ impl CzEditor {
             cache.clear();
         }
         self.last_midi_learn_version = u32::MAX;
+        self.last_global_settings_version
+            .store(u64::MAX, Ordering::Release);
         self.pending_parent_ns_view = None;
         self.clear_auv2_resize_handle();
         self.clear_standalone_window();
@@ -215,6 +216,7 @@ impl CzEditor {
             pending_parent_ns_view: None,
             params,
             last_midi_learn_version: u32::MAX,
+            last_global_settings_version: Arc::new(AtomicU64::new(u64::MAX)),
             last_sent_params_json: Arc::new(Mutex::new(String::new())),
             #[cfg(target_os = "macos")]
             standalone_window: None,
@@ -469,6 +471,13 @@ impl CzEditor {
             }
         }
     }
+
+    fn push_global_settings_if_changed(&self) {
+        push_global_settings_to_webview_if_changed(
+            &self.webview_state,
+            &self.last_global_settings_version,
+        );
+    }
 }
 
 impl Editor for CzEditor {
@@ -645,6 +654,7 @@ impl Editor for CzEditor {
                 .pending_param_changes_flushed_via_ipc
                 .clone();
             let midi_learn = self.shared_state.midi_learn.clone();
+            let last_global_settings_version = self.last_global_settings_version.clone();
             run_on_main(move |_mtm| {
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
                 let r_af_active =
@@ -680,6 +690,10 @@ impl Editor for CzEditor {
                         let _ = wv.evaluate_script(&script);
                     }
                 }
+                push_global_settings_to_webview_if_changed(
+                    &webview_state,
+                    &last_global_settings_version,
+                );
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
                 push_midi_cc_batch_to_webview(&webview_state, &events);
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -731,6 +745,7 @@ impl Editor for CzEditor {
         if midi_learn_state_changed {
             self.push_midi_learn_state();
         }
+        self.push_global_settings_if_changed();
 
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
         push_midi_cc_batch_to_webview(&self.webview_state, &events);
@@ -750,8 +765,38 @@ impl Editor for CzEditor {
             cache.clear();
         }
         self.last_midi_learn_version = u32::MAX;
+        crate::global_settings::refresh_global_settings_if_modified_on_disk();
+        self.last_global_settings_version
+            .store(u64::MAX, Ordering::Release);
         self.push_params();
         self.push_midi_learn_state();
+        self.push_global_settings_if_changed();
+    }
+}
+
+fn push_global_settings_to_webview_if_changed(
+    webview_state: &Arc<Mutex<WebViewContainer>>,
+    last_version: &AtomicU64,
+) {
+    let current_version = crate::global_settings::poll_global_settings_version();
+    if last_version.load(Ordering::Acquire) == current_version {
+        return;
+    }
+    let Ok(settings) = crate::global_settings::load_global_ui_settings() else {
+        return;
+    };
+    let Ok(json) = serde_json::to_string(&settings) else {
+        return;
+    };
+    let escaped = json.replace('\\', "\\\\").replace('"', "\\\"");
+    let script = format!(
+        "if(typeof window.__czOnGlobalSettings === 'function') {{ window.__czOnGlobalSettings(\"{escaped}\"); }}"
+    );
+    if let Ok(container) = webview_state.lock()
+        && let Some(wv) = &container.webview
+    {
+        let _ = wv.evaluate_script(&script);
+        last_version.store(current_version, Ordering::Release);
     }
 }
 

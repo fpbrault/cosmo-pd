@@ -11,26 +11,6 @@ private let czWebViewLog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "C
 import UIKit
 #endif
 
-private enum VoiceLimitSettings {
-	static let defaultValue = 8
-	static let userDefaultsKey = "com.cosmo.pd101.voiceLimit"
-
-	static func clamp(_ value: Int) -> Int {
-		max(1, min(value, 16))
-	}
-
-	static func load() -> Int {
-		let stored = UserDefaults.standard.integer(forKey: userDefaultsKey)
-		return stored == 0 ? defaultValue : clamp(stored)
-	}
-
-	static func save(_ value: Int) -> Int {
-		let clamped = clamp(value)
-		UserDefaults.standard.set(clamped, forKey: userDefaultsKey)
-		return clamped
-	}
-}
-
 private enum StandaloneAppSettings {
 	static let groupId = "group.dev.purraudio.cosmo-pd101"
 	static let midiChannelKey = "com.cosmo.pd101.standalone.midiChannel"
@@ -88,18 +68,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	#endif
 	private var midiLearnState = MidiLearnState()
 	private let instanceID = UUID().uuidString
-	private var cachedVoiceLimit: Int = 0
-	private var voiceLimit: Int {
-		get {
-			if cachedVoiceLimit == 0 {
-				cachedVoiceLimit = VoiceLimitSettings.load()
-			}
-			return cachedVoiceLimit
-		}
-		set {
-			cachedVoiceLimit = VoiceLimitSettings.save(newValue)
-		}
-	}
 
 	@objc public var cosmoAuv3FitMode: String = "fit-width" {
 		didSet { currentSession?.publishHostContext(currentHostContext(), reason: "fitMode") }
@@ -116,6 +84,8 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private static let libraryQueue = DispatchQueue(label: "dev.purraudio.presetLibrary", qos: .userInitiated)
 	private static let libraryNotification = "group.dev.purraudio.cosmo-pd101.libraryChanged"
 	private var libraryToken: Int32 = -1
+	private var globalSettingsToken: Int32 = -1
+	private var midiLearnToken: Int32 = -1
 	private var inactiveSnapshotView: WebEditorHostView?
 	private var hostInactiveAt: Date?
 	private var pushStateCount = 0
@@ -131,6 +101,8 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 
 	deinit {
 		if libraryToken >= 0 { notify_cancel(libraryToken) }
+		if globalSettingsToken >= 0 { notify_cancel(globalSettingsToken) }
+		if midiLearnToken >= 0 { notify_cancel(midiLearnToken) }
 		currentSession?.destroy(reason: "deinit")
 		#if os(iOS)
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.NSExtensionHostDidBecomeActive, object: nil)
@@ -227,7 +199,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 
 	nonisolated public func createAudioUnit(with componentDescription: AudioComponentDescription) throws -> AUAudioUnit {
 		let unit = try CosmoPD101AUv3Ext_macOSExtensionAudioUnit(componentDescription: componentDescription, options: [])
-		unit.setVoiceLimit(VoiceLimitSettings.load())
 		Task { @MainActor in
 			self.applyStandaloneAppSettings(StandaloneAppSettings.load(), to: unit)
 		}
@@ -358,7 +329,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			sendResponse(session: session, id: id, result: audioUnit.instrumentSession.editorState)
 		case "getMidiLearnState":
 			midiLearnState.pendingParamKey = audioUnit.collectMidiBindings()
-			sendResponse(session: session, id: id, result: midiLearnState.payload(session: audioUnit.instrumentSession))
+			sendResponse(session: session, id: id, result: midiLearnState.payload())
 		case "setMidiLearnMode":
 			midiLearnState.learnMode = methodPayload as? Bool ?? false
 			if !midiLearnState.learnMode {
@@ -389,7 +360,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				return
 			}
 			audioUnit.collectMidiBindings()
-			var bindings = audioUnit.instrumentSession.midiBindings
+			var bindings = GlobalSettingsStore.shared.loadMidiBindings()
 			bindings.removeAll { $0["paramKey"] as? String == paramKey }
 			bindings.append(MidiLearnBinding(paramKey: paramKey, channel: channel, cc: cc).payload)
 			guard audioUnit.installMidiBindings(bindings) else {
@@ -404,7 +375,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				return
 			}
 			audioUnit.collectMidiBindings()
-			let retained = audioUnit.instrumentSession.midiBindings.filter { MidiLearnBinding(payload: $0) != binding }
+			let retained = GlobalSettingsStore.shared.loadMidiBindings().filter { MidiLearnBinding(payload: $0) != binding }
 			guard audioUnit.installMidiBindings(retained) else {
 				sendError(session: session, id: id, message: "MIDI engine unavailable")
 				return
@@ -418,24 +389,13 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			}
 			midiLearnState.version += 1
 			sendResponse(session: session, id: id, result: NSNull())
-		case "getVoiceLimit":
-			sendResponse(session: session, id: id, result: voiceLimit)
-		case "setVoiceLimit":
-			let requested = methodPayload as? Int
-			if let limit = methodPayload as? Int {
-				voiceLimit = limit
-				audioUnit.setVoiceLimit(voiceLimit)
-			}
-			let applied = audioUnit.setVoiceLimit(voiceLimit)
-			os_log(
-				.default,
-				log: czVCLog,
-				"setVoiceLimit requested=%d persisted=%d applied=%{public}@",
-				requested ?? -1,
-				voiceLimit,
-				applied ? "true" : "false"
-			)
-			sendResponse(session: session, id: id, result: NSNull())
+		case "getGlobalSettings":
+			sendResponse(session: session, id: id, result: GlobalSettingsStore.shared.loadUiSettings())
+		case "updateGlobalSettings":
+			let updated = GlobalSettingsStore.shared.updateUiSettings(patch: methodPayload as? [String: Any] ?? [:])
+			audioUnit.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
+			notify_post(GlobalSettingsStore.globalSettingsNotification)
+			sendResponse(session: session, id: id, result: updated)
 		case "getStandaloneAppSettings":
 			sendResponse(session: session, id: id, result: StandaloneAppSettings.load())
 		case "setStandaloneAppSettings":
@@ -542,6 +502,18 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 			}
 		}
 		#endif
+		if globalSettingsToken < 0 {
+			notify_register_dispatch(GlobalSettingsStore.globalSettingsNotification, &globalSettingsToken, .main) { [weak self] _ in
+				self?.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
+			}
+		}
+		if midiLearnToken < 0 {
+			notify_register_dispatch(GlobalSettingsStore.midiLearnNotification, &midiLearnToken, .main) { [weak self] _ in
+				guard let self else { return }
+				self.midiLearnState.version += 1
+				self.currentSession?.pushMidiLearnState(self.midiLearnState.payload())
+			}
+		}
 		session.install(in: view, bounds: view.bounds)
 		logSizing(reason)
 	}
@@ -998,12 +970,12 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		var pendingParamKey: String?
 		var version = 0
 
-		func payload(session: InstrumentSession) -> [String: Any] {
+		func payload() -> [String: Any] {
 			[
 				"learnMode": learnMode,
 				"pendingParamKey": pendingParamKey ?? NSNull(),
-				"bindings": session.midiBindings,
-				"version": version + session.midiVersion,
+				"bindings": GlobalSettingsStore.shared.loadMidiBindings(),
+				"version": version + GlobalSettingsStore.shared.midiBindingsVersion,
 			]
 		}
 	}

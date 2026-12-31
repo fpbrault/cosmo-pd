@@ -359,6 +359,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -893,6 +894,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -1420,6 +1422,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -1925,6 +1928,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: true,
@@ -2382,6 +2386,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -2863,6 +2868,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -3347,6 +3353,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "mono",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: true,
@@ -3841,6 +3848,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -4313,6 +4321,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -4792,6 +4801,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -5244,6 +5254,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -5775,6 +5786,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -6296,6 +6308,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -6836,6 +6849,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -7370,6 +7384,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -7910,6 +7925,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -8431,6 +8447,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -8924,6 +8941,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -9475,6 +9493,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -9985,6 +10004,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -10472,6 +10492,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -11006,6 +11027,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -11487,6 +11509,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -12027,6 +12050,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -12548,6 +12572,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -13099,6 +13124,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -13626,6 +13652,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -14153,6 +14180,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -14693,6 +14721,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -15233,6 +15262,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -15756,6 +15786,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -16266,6 +16297,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -16787,6 +16819,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -17291,6 +17324,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -17831,6 +17865,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -18382,6 +18417,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -18875,6 +18911,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -19426,6 +19463,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -19966,6 +20004,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -20500,6 +20539,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -21004,6 +21044,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -21538,6 +21579,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -22061,6 +22103,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -22588,6 +22631,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -23105,6 +23149,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -23626,6 +23671,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -24149,6 +24195,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -24660,6 +24707,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -25153,6 +25201,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -25676,6 +25725,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -26210,6 +26260,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -26703,6 +26754,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -27220,6 +27272,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -27737,6 +27790,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -28294,6 +28348,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -28818,6 +28873,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -29305,6 +29361,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -29832,6 +29889,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -30366,6 +30424,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -30859,6 +30918,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -31410,6 +31470,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -31950,6 +32011,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -32443,6 +32505,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -32953,6 +33016,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -33480,6 +33544,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -33984,6 +34049,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -34488,6 +34554,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -34992,6 +35059,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -35496,6 +35564,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -36047,6 +36116,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -36587,6 +36657,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -37114,6 +37185,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -37671,6 +37743,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -38211,6 +38284,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -38734,6 +38808,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -39257,6 +39332,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -39780,6 +39856,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -40273,6 +40350,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -40796,6 +40874,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -41317,6 +41396,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -41857,6 +41937,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -42361,6 +42442,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -42884,6 +42966,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -43424,6 +43507,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -43951,6 +44035,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -44444,6 +44529,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -44937,6 +45023,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -45447,6 +45534,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -45968,6 +46056,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -46491,6 +46580,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "mono",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: true,
@@ -46976,6 +47066,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -47469,6 +47560,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -47990,6 +48082,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -48547,6 +48640,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -49104,6 +49198,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -49661,6 +49756,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -50171,6 +50267,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -50728,6 +50825,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -51255,6 +51353,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -51765,6 +51864,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -52292,6 +52392,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -52832,6 +52933,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -53342,6 +53444,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -53869,6 +53972,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -54396,6 +54500,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -54889,6 +54994,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -55382,6 +55488,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -55851,6 +55958,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -56385,6 +56493,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -56908,6 +57017,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -57459,6 +57569,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -57969,6 +58080,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -58479,6 +58591,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -58955,6 +59068,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -59448,6 +59562,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -59941,6 +60056,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -60475,6 +60591,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -61005,6 +61122,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -61476,6 +61594,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -62000,6 +62119,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "mono",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: true,
@@ -62485,6 +62605,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -62995,6 +63116,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,
@@ -63506,6 +63628,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "mono",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: true,
@@ -63974,6 +64097,7 @@ export const FACTORY_PRESETS: LibraryPreset[] = [
 				tempoBpm: 120.0,
 				volume: 1.0,
 				polyMode: "poly8",
+				voiceLimit: 8,
 				legato: false,
 				portamento: {
 					enabled: false,

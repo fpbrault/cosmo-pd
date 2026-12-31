@@ -8,7 +8,6 @@ import {
 	SYNTH_RENDERER_DESIGN_HEIGHT,
 	SYNTH_RENDERER_MIN_ASPECT_RATIO,
 	SynthRenderer,
-	useGlobalSynthSettings,
 	useSynthPresetManager,
 	useSynthStore,
 } from "@cosmo/cosmo-pd101";
@@ -290,6 +289,7 @@ export default function PluginPage({
 		bridgeReady,
 		paramsReady,
 		editorReady,
+		globalSettingsReady,
 		getPresetSession,
 		setPresetSession: persistPresetSession,
 	} = usePluginParamBridge({
@@ -490,33 +490,6 @@ export default function PluginPage({
 		presetManager.isPresetDirty,
 	]);
 
-	const pluginVoiceLimit = useGlobalSynthSettings((s) => s.voiceLimit);
-	const setPluginVoiceLimit = useGlobalSynthSettings((s) => s.setVoiceLimit);
-
-	const [voiceLimitHydrated, setVoiceLimitHydrated] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		window
-			.__czGetVoiceLimit?.()
-			.then((limit) => {
-				if (cancelled) return;
-				if (typeof limit === "number") {
-					setPluginVoiceLimit(limit);
-				}
-				setVoiceLimitHydrated(true);
-			})
-			.catch(console.error);
-		return () => {
-			cancelled = true;
-		};
-	}, [setPluginVoiceLimit]);
-
-	useEffect(() => {
-		if (!voiceLimitHydrated) return;
-		void window.__czSetVoiceLimit?.(pluginVoiceLimit);
-	}, [voiceLimitHydrated, pluginVoiceLimit]);
-
 	const combinedScale = rendererFrame?.frameScale ?? 1;
 	const frameWidth =
 		rendererFrame?.frameWidth ??
@@ -546,6 +519,7 @@ export default function PluginPage({
 	const loading =
 		!sessionReady ||
 		!editorReady ||
+		!globalSettingsReady ||
 		status.state === "loading" ||
 		connectionFailed;
 	useEffect(() => {

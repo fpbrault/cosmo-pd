@@ -1,7 +1,7 @@
 import {
 	type ScopeColorTheme,
-	useSynthUiStore,
-} from "@/features/synth/synthUiStore";
+	useGlobalSynthSettings,
+} from "@/features/synth/globalSynthSettingsStore";
 
 const palette: Record<ScopeColorTheme, string> = {
 	vintage: "bg-[var(--lcd-glass)] [--lcd-glass:#b8cec5] text-[#20352f]",
@@ -11,5 +11,5 @@ const palette: Record<ScopeColorTheme, string> = {
 };
 
 export function useLcdPalette(): string {
-	return useSynthUiStore((state) => palette[state.scopeColorTheme]);
+	return useGlobalSynthSettings((state) => palette[state.scopeColorTheme]);
 }
