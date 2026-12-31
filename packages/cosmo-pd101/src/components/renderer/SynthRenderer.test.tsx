@@ -117,7 +117,19 @@ vi.mock("./SynthRendererMainPanel", () => ({
 	default: () => <div data-testid="synth-main-panel" />,
 }));
 vi.mock("@/components/performance/PerformanceView", () => ({
-	default: () => <div data-testid="performance-view" />,
+	default: ({
+		showVisualizer = true,
+		fillHeight = true,
+	}: {
+		showVisualizer?: boolean;
+		fillHeight?: boolean;
+	}) => (
+		<div
+			data-testid="performance-view"
+			data-show-visualizer={showVisualizer ? "true" : "false"}
+			data-fill-height={fillHeight ? "true" : "false"}
+		/>
+	),
 }));
 vi.mock("./SynthRendererOverlays", () => ({
 	default: () => <div data-testid="synth-overlays" />,
@@ -126,7 +138,26 @@ vi.mock("@/components/layout/MiniKeyboardOverlay", () => ({
 	default: () => <div data-testid="mini-keyboard-overlay" />,
 }));
 vi.mock("@/components/layout/SynthInfoBar", () => ({
-	default: () => <div data-testid="synth-info-bar" />,
+	default: ({
+		keyboardVisible,
+		onKeyboardToggle,
+	}: {
+		keyboardVisible?: boolean;
+		onKeyboardToggle?: () => void;
+	}) => (
+		<div
+			data-testid="synth-info-bar"
+			data-keyboard-visible={keyboardVisible ? "true" : "false"}
+		>
+			<button
+				type="button"
+				data-testid="toggle-keyboard"
+				onClick={onKeyboardToggle}
+			>
+				toggle keys
+			</button>
+		</div>
+	),
 }));
 
 const mockRuntime: SynthRuntime = {
@@ -222,10 +253,12 @@ const mockPresetManager = {
 	rebuildLibrary: vi.fn(),
 };
 
-function renderWithProvider() {
+function renderWithProvider(
+	props?: Partial<React.ComponentProps<typeof SynthRenderer>>,
+) {
 	return render(
 		<PresetManagerProvider value={mockPresetManager}>
-			<SynthRenderer runtime={mockRuntime} appVersion="0.2.0" />
+			<SynthRenderer runtime={mockRuntime} appVersion="0.2.0" {...props} />
 		</PresetManagerProvider>,
 	);
 }
@@ -295,5 +328,66 @@ describe("SynthRenderer", () => {
 		expect(mockPresetManager.setNavigationEntryIds).toHaveBeenCalledWith([
 			"gamma",
 		]);
+	});
+
+	it("renders compact Simple hosted layout without visualizer or keyboard", () => {
+		mockSynthUiStoreState.workspaceMode = "performance";
+		mockSynthUiStoreState.keyboardVisible = true;
+		const onKeyboardToggle = vi.fn();
+
+		renderWithProvider({
+			hostedLayout: {
+				showVisualizer: false,
+				showKeyboard: false,
+				onKeyboardToggle,
+			},
+		});
+
+		expect(screen.getByTestId("performance-view")).toHaveAttribute(
+			"data-show-visualizer",
+			"false",
+		);
+		expect(screen.getByTestId("performance-view")).toHaveAttribute(
+			"data-fill-height",
+			"true",
+		);
+		expect(
+			screen.queryByTestId("mini-keyboard-overlay"),
+		).not.toBeInTheDocument();
+		expect(screen.getByTestId("synth-info-bar")).toHaveAttribute(
+			"data-keyboard-visible",
+			"false",
+		);
+
+		fireEvent.click(screen.getByTestId("toggle-keyboard"));
+		expect(onKeyboardToggle).toHaveBeenCalledTimes(1);
+		expect(mockSynthUiStoreState.setKeyboardVisible).not.toHaveBeenCalled();
+	});
+
+	it("renders swapped Simple keyboard layout without resize separator when visualizer is hidden", () => {
+		mockSynthUiStoreState.workspaceMode = "performance";
+		renderWithProvider({
+			hostedLayout: {
+				showVisualizer: false,
+				showKeyboard: true,
+				onKeyboardToggle: vi.fn(),
+			},
+		});
+
+		expect(
+			screen.getByTestId("simple-keyboard-swap-layout"),
+		).toBeInTheDocument();
+		expect(screen.getByTestId("performance-view")).toHaveAttribute(
+			"data-show-visualizer",
+			"false",
+		);
+		expect(screen.getByTestId("performance-view")).toHaveAttribute(
+			"data-fill-height",
+			"false",
+		);
+		expect(screen.getByTestId("mini-keyboard-overlay")).toBeInTheDocument();
+		expect(
+			screen.queryByTestId("simple-keyboard-resize"),
+		).not.toBeInTheDocument();
 	});
 });
