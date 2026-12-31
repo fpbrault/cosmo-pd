@@ -10,6 +10,7 @@ type StepEnvelopeStepCardProps = {
 	step: StepEnvData["steps"][number];
 	stepIndex: number;
 	simple?: boolean;
+	compactInline?: boolean;
 	highlighted?: boolean;
 	onSelect?: () => void;
 	activeStepCount: number;
@@ -27,6 +28,7 @@ export default function StepEnvelopeStepCard({
 	step,
 	stepIndex,
 	simple = false,
+	compactInline = false,
 	highlighted,
 	onSelect,
 	activeStepCount,
@@ -47,6 +49,101 @@ export default function StepEnvelopeStepCard({
 	const endTooltip = t("tooltips.phaseLine.envelopeEnd");
 	const sustainHoverHandlers = useHoverInfoHandlers(sustainTooltip);
 	const endHoverHandlers = useHoverInfoHandlers(endTooltip);
+
+	if (compactInline) {
+		return (
+			<fieldset
+				aria-label={t("tooltips.phaseLine.stepAria", {
+					step: stepIndex + 1,
+				})}
+				onPointerDownCapture={onSelect}
+				onFocusCapture={onSelect}
+				data-kind={envKind}
+				data-simple={simple}
+				data-compact-inline="true"
+				className={`flex min-w-0 items-center justify-between gap-1.5 rounded-md border px-2 py-1 data-[kind=dca]:text-[#ff944a] data-[kind=dco]:text-[#b4d548] data-[kind=dcw]:text-[#76b4ff] ${highlighted && isActiveStep ? "border-current bg-current/10" : "border-base-300/60 bg-base-300/20"}`}
+			>
+				<span
+					className={`w-4 shrink-0 text-center font-mono text-sm font-bold ${highlighted && isActiveStep ? "" : "text-base-content/70"}`}
+				>
+					{stepIndex + 1}
+				</span>
+				<div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-1">
+					{isEndStep ? (
+						<div
+							title={t("tooltips.phaseLine.fixedLevel")}
+							className="text-base-content/75 flex h-12 items-center justify-center gap-1.5 font-mono"
+						>
+							<FiLock aria-hidden size={16} />
+							<span className="text-left text-[0.55rem] leading-tight font-semibold uppercase">
+								{t("tooltips.phaseLine.levelLabel")}
+								<b className="block text-sm">00</b>
+							</span>
+						</div>
+					) : (
+						<ControlKnob
+							value={step.level ?? 0}
+							onChange={onLevelChange}
+							size={46}
+							showReadout
+							className="h-12 min-w-0 shrink-0 flex-row! justify-center gap-1!"
+							labelClassName="text-left text-[0.55rem]! leading-tight tracking-wider! text-inherit! [&>span:last-child]:text-sm [&>span:last-child]:text-inherit!"
+							min={0}
+							max={99}
+							label={t("tooltips.phaseLine.levelLabel")}
+							tooltip={t("tooltips.phaseLine.envelopeLevel", {
+								step: stepIndex + 1,
+							})}
+							valueFormatter={(v) => String(Math.round(v)).padStart(2, "0")}
+							color={levelKnobColor}
+							modDestination={resolveTargetFromMetadata("env.stepLevel", {
+								lineIndex,
+								envKind,
+								stepIndex: stepIndex + 1,
+							})}
+						/>
+					)}
+					<ControlKnob
+						value={step.rate ?? 0}
+						onChange={onRateChange}
+						min={0}
+						max={99}
+						label={t("tooltips.phaseLine.rateLabel")}
+						tooltip={t("tooltips.phaseLine.envelopeRate", {
+							step: stepIndex + 1,
+						})}
+						valueFormatter={(v) => String(Math.round(v)).padStart(2, "0")}
+						color="#d6d1ca"
+						size={46}
+						showReadout
+						className="h-12 min-w-0 shrink-0 flex-row! justify-center gap-1!"
+						labelClassName="text-base-content/80! text-left text-[0.55rem]! leading-tight tracking-wider! [&>span:last-child]:text-sm"
+						modDestination={resolveTargetFromMetadata("env.stepRate", {
+							lineIndex,
+							envKind,
+							stepIndex: stepIndex + 1,
+						})}
+					/>
+				</div>
+				<button
+					type="button"
+					onClick={onSetSustain}
+					aria-pressed={isSustainStep}
+					aria-label={`${t("tooltips.phaseLine.sustainLabel")} step ${stepIndex + 1}`}
+					title={sustainTooltip}
+					data-hover-info={sustainTooltip}
+					{...sustainHoverHandlers}
+					className={`hover:border-cz-cream h-8 shrink-0 cursor-pointer rounded border px-2 font-mono text-[0.6rem] leading-none font-bold tracking-wider uppercase transition-colors ${
+						isSustainStep
+							? "border-warning/70 bg-warning/20 text-amber-300"
+							: "border-base-300/60 bg-base-100/40 text-base-content/65"
+					}`}
+				>
+					{t("tooltips.phaseLine.sustainLabel")}
+				</button>
+			</fieldset>
+		);
+	}
 
 	const knobClass = simple
 		? "min-w-0"

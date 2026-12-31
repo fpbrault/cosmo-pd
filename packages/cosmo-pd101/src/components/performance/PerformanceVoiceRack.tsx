@@ -3,8 +3,10 @@ import SimpleSectionHeader from "./SimpleSectionHeader";
 
 export default function PerformanceVoiceRack({
 	children,
+	spacious = false,
 }: {
 	children: ReactNode;
+	spacious?: boolean;
 }) {
 	let hasPreviousSection = false;
 	return (
@@ -13,7 +15,13 @@ export default function PerformanceVoiceRack({
 			data-testid="simple-voice-rack"
 		>
 			<SimpleSectionHeader className="text-[0.5rem]">VOICE</SimpleSectionHeader>
-			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12.5rem_minmax(0,2fr)_12.5rem_minmax(0,2fr)_9rem_minmax(0,2fr)_8.5rem_minmax(0,1fr)]">
+			<div
+				className={`grid min-h-0 flex-1 ${
+					spacious
+						? "grid-cols-[minmax(0,1fr)_16rem_minmax(0,2fr)_16rem_minmax(0,2fr)_10.5rem_minmax(0,2fr)_10rem_minmax(0,1fr)]"
+						: "grid-cols-[minmax(0,1fr)_12.5rem_minmax(0,2fr)_12.5rem_minmax(0,2fr)_9rem_minmax(0,2fr)_8.5rem_minmax(0,1fr)]"
+				}`}
+			>
 				<span aria-hidden="true" className="min-w-0" />
 				{Children.map(children, (section) => {
 					const showDivider = hasPreviousSection;

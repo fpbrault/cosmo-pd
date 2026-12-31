@@ -23,7 +23,8 @@ export default function FxSlotFrame({
 	selected,
 	onSelect,
 	layout,
-}: FxSelection & { slot: number; layout: FxLayout }) {
+	knobSize,
+}: FxSelection & { slot: number; layout: FxLayout; knobSize?: number }) {
 	const { t } = useTranslation("synth");
 	const config = useSynthStore((s) => s.fxSlots[slot]);
 	const setType = useSynthStore((s) => s.setFxSlotType);
@@ -144,7 +145,7 @@ export default function FxSlotFrame({
 					aria-haspopup="dialog"
 					aria-label={`Add effect in slot ${slot + 1}`}
 					onClick={() => setOpen(!open)}
-					className={`text-cz-cream/80 focus-visible:ring-cz-cream grid cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none ${focus ? "size-11" : "size-14"}`}
+					className={`text-cz-cream/80 focus-visible:ring-cz-cream grid cursor-pointer place-items-center rounded-full border border-dashed border-white/30 font-mono text-lg hover:border-white/60 hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none ${focus ? "size-11" : knobSize && knobSize > 108 ? "size-20 text-2xl" : "size-14"}`}
 				>
 					+
 				</button>
@@ -173,7 +174,7 @@ export default function FxSlotFrame({
 						{editButton}
 					</div>
 					<div
-						className={`pointer-events-none relative bottom-2.5 grid min-h-0 flex-1 place-content-center ${enabled ? "" : "opacity-55"}`}
+						className={`pointer-events-none relative grid min-h-0 flex-1 place-content-center ${knobSize ? "" : "bottom-2.5"} ${enabled ? "" : "opacity-55"}`}
 					>
 						{/* Keep the transparent SVG margins outside the knob hit area. */}
 						<div
@@ -181,7 +182,11 @@ export default function FxSlotFrame({
 								active ? undefined : "[&_[data-knob-body]]:pointer-events-auto"
 							}
 						>
-							<PerformanceEffectSlot config={config} slot={slot} />
+							<PerformanceEffectSlot
+								config={config}
+								slot={slot}
+								knobSize={knobSize}
+							/>
 						</div>
 					</div>
 					{typePicker}

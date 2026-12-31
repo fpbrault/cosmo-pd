@@ -23,12 +23,14 @@ function downloadPresetFile(file: ExportedPresetFile) {
 
 type SynthRendererLibraryOverlayProps = {
 	isOpen: boolean;
+	compact?: boolean;
 	onNavigationEntriesChange: (entryIds: string[], filterLabel?: string) => void;
 	onClose: () => void;
 };
 
 export default memo(function SynthRendererLibraryOverlay({
 	isOpen,
+	compact = false,
 	onNavigationEntriesChange,
 	onClose,
 }: SynthRendererLibraryOverlayProps) {
@@ -140,6 +142,7 @@ export default memo(function SynthRendererLibraryOverlay({
 				onNavigationEntriesChange={onNavigationEntriesChange}
 				onClose={onClose}
 				isOpen={isOpen}
+				compact={compact}
 			/>
 		</motion.div>
 	);
