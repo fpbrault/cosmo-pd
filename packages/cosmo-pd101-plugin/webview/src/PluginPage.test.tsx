@@ -35,6 +35,8 @@ const mockComputeAuv3HostFitLayout = vi.hoisted(() =>
 			hostWidth: number;
 			hostHeight: number;
 			deviceLandscapeAspectRatio: number;
+			dynamicMinHeight?: number;
+			scrollbarGutter?: number;
 		}) => ({
 			aspectRatio: deviceLandscapeAspectRatio,
 			naturalWidth: hostWidth,
@@ -44,9 +46,26 @@ const mockComputeAuv3HostFitLayout = vi.hoisted(() =>
 			scaledHeight: hostHeight,
 			offsetX: 0,
 			offsetY: 0,
+			needsScroll: false,
 		}),
 	),
 );
+const mockSynthUiStoreState = vi.hoisted(() => ({
+	keyboardHeight: 160,
+	workspaceMode: "performance" as "edit" | "performance",
+	libraryModeOpen: false,
+	keyboardVisible: true,
+	setKeyboardVisible: vi.fn(),
+}));
+const mockLastHostedLayout = vi.hoisted(() => ({
+	current: undefined as
+		| {
+				showVisualizer: boolean;
+				showKeyboard: boolean;
+				onKeyboardToggle: () => void;
+		  }
+		| undefined,
+}));
 vi.mock("./hooks/usePluginParamBridge", () => ({
 	usePluginParamBridge: mockUsePluginParamBridge,
 }));
@@ -59,18 +78,21 @@ vi.mock("./hooks/createPluginPresetManagerRepository", () => ({
 	createPluginPresetManagerRepository: mockCreatePluginPresetManagerRepository,
 }));
 
-vi.mock("@cosmo/cosmo-pd101", () => {
+vi.mock("@cosmo/cosmo-pd101", async () => {
+	const actual =
+		await vi.importActual<typeof import("@cosmo/cosmo-pd101")>(
+			"@cosmo/cosmo-pd101",
+		);
 	const synthStoreState = {
 		applyPreset: vi.fn(),
 		gatherPresetState: () => ({ schemaVersion: 1, params: { volume: 1 } }),
 	};
-	const synthUiStoreState = {
-		keyboardHeight: 160,
-	};
 
 	return {
+		computeAuv3AvailableVirtualHeight: actual.computeAuv3AvailableVirtualHeight,
 		computeAuv3HostFitLayout: mockComputeAuv3HostFitLayout,
 		computeRendererFrameLayout: mockComputeRendererFrameLayout,
+		resolveAuv3HostedLayoutPolicy: actual.resolveAuv3HostedLayoutPolicy,
 		PresetManagerProvider: ({ children }: { children: React.ReactNode }) => (
 			<div>{children}</div>
 		),
@@ -79,22 +101,40 @@ vi.mock("@cosmo/cosmo-pd101", () => {
 		SYNTH_RENDERER_MIN_ASPECT_RATIO: 4 / 3,
 		SynthRenderer: ({
 			keyboardSettingsExtra,
+			hostedLayout,
 		}: {
 			keyboardSettingsExtra?: React.ReactNode;
-		}) => (
-			<div data-testid="synth-renderer">
-				{keyboardSettingsExtra ? (
-					<div data-testid="keyboard-settings-extra">
-						{keyboardSettingsExtra}
-					</div>
-				) : null}
-			</div>
-		),
+			hostedLayout?: {
+				showVisualizer: boolean;
+				showKeyboard: boolean;
+				onKeyboardToggle: () => void;
+			};
+		}) => {
+			mockLastHostedLayout.current = hostedLayout;
+			return (
+				<div
+					data-testid="synth-renderer"
+					data-hosted-viz={
+						hostedLayout ? String(hostedLayout.showVisualizer) : "none"
+					}
+					data-hosted-keys={
+						hostedLayout ? String(hostedLayout.showKeyboard) : "none"
+					}
+				>
+					{keyboardSettingsExtra ? (
+						<div data-testid="keyboard-settings-extra">
+							{keyboardSettingsExtra}
+						</div>
+					) : null}
+				</div>
+			);
+		},
 		useSynthPresetManager: mockUseSynthPresetManager,
 		useSynthStore: (selector: (state: typeof synthStoreState) => unknown) =>
 			selector(synthStoreState),
-		useSynthUiStore: (selector: (state: typeof synthUiStoreState) => unknown) =>
-			selector(synthUiStoreState),
+		useSynthUiStore: (
+			selector: (state: typeof mockSynthUiStoreState) => unknown,
+		) => selector(mockSynthUiStoreState),
 	};
 });
 
@@ -104,6 +144,11 @@ describe("PluginPage", () => {
 	let recomputeDirtyState: ReturnType<typeof vi.fn>;
 
 	beforeEach(() => {
+		mockSynthUiStoreState.workspaceMode = "performance";
+		mockSynthUiStoreState.libraryModeOpen = false;
+		mockSynthUiStoreState.keyboardVisible = true;
+		mockSynthUiStoreState.setKeyboardVisible.mockReset();
+		mockLastHostedLayout.current = undefined;
 		mockComputeAuv3HostFitLayout.mockReset();
 		mockComputeAuv3HostFitLayout.mockImplementation(
 			({
@@ -123,6 +168,7 @@ describe("PluginPage", () => {
 				scaledHeight: hostHeight,
 				offsetX: 0,
 				offsetY: 0,
+				needsScroll: false,
 			}),
 		);
 		mockComputeRendererFrameLayout.mockReset();
@@ -330,6 +376,7 @@ describe("PluginPage", () => {
 			scaledHeight: 456,
 			offsetX: 0,
 			offsetY: 0,
+			needsScroll: true,
 		});
 
 		const { container } = render(<PluginPage appVersion="0.2.0" />);
@@ -342,12 +389,14 @@ describe("PluginPage", () => {
 
 		expect(mockComputeAuv3HostFitLayout).toHaveBeenLastCalledWith(
 			expect.objectContaining({
-				hostWidth: 652,
+				hostWidth: 684,
 				hostHeight: 456,
 				fitMode: "fit-width",
+				scrollbarGutter: 32,
 			}),
 		);
 		expect(hostedViewport).toHaveAttribute("data-auv3-hosted");
+		expect(hostedViewport).toHaveAttribute("data-auv3-scroll", "true");
 		expect(hostedViewport.className).toContain("overflow-hidden");
 		expect(hostedViewport.className).not.toContain("overflow-y-auto");
 		expect(container.querySelector("#auv3-hosted-scroll-viewport")).toHaveClass(
@@ -358,7 +407,7 @@ describe("PluginPage", () => {
 		expect((scaledFrame as HTMLElement).style.transform).toBe("scale(0.5)");
 		expect((scaledFrame as HTMLElement).style.transformOrigin).toBe("top left");
 		expect(contentWrapper.className).toContain("top-0");
-		expect(contentWrapper.className).toContain("left-0");
+		expect(contentWrapper.style.left).toBe("0px");
 		expect(contentWrapper.style.width).toBe("684px");
 		expect(contentWrapper.style.height).toBe("456px");
 		expect(scrollSpacer.style.height).toBe("456px");
@@ -429,10 +478,11 @@ describe("PluginPage", () => {
 
 			expect(mockComputeAuv3HostFitLayout).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					hostWidth: 736,
+					hostWidth: 768,
 					hostHeight: 1024,
 					deviceLandscapeAspectRatio: 4 / 3,
 					fitMode: "fit-width",
+					scrollbarGutter: 32,
 				}),
 			);
 		} finally {
@@ -490,10 +540,11 @@ describe("PluginPage", () => {
 
 			expect(mockComputeAuv3HostFitLayout).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					hostWidth: 652,
+					hostWidth: 684,
 					hostHeight: 456,
 					deviceLandscapeAspectRatio: 16 / 11,
 					fitMode: "fit-width",
+					scrollbarGutter: 32,
 				}),
 			);
 		} finally {
@@ -1016,10 +1067,11 @@ describe("PluginPage", () => {
 		await vi.waitFor(() => {
 			expect(mockComputeAuv3HostFitLayout).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					hostWidth: 768,
+					hostWidth: 800,
 					hostHeight: 600,
 					deviceLandscapeAspectRatio: 16 / 11,
 					fitMode: "fit-width",
+					scrollbarGutter: 32,
 				}),
 			);
 		});
@@ -1076,15 +1128,93 @@ describe("PluginPage", () => {
 			await vi.waitFor(() => {
 				expect(mockComputeAuv3HostFitLayout).toHaveBeenLastCalledWith(
 					expect.objectContaining({
-						hostWidth: 868,
+						hostWidth: 900,
 						hostHeight: 700,
 						deviceLandscapeAspectRatio: 4 / 3,
 						fitMode: "fit-width",
+						scrollbarGutter: 32,
 					}),
 				);
 			});
 		} finally {
 			getBoundingClientRect.mockRestore();
 		}
+	});
+
+	it("omits the scrollbar gutter and hides viz/keyboard in Short Simple hosted iOS AUv3", async () => {
+		window.__czHostPlatform = "ios";
+		window.__czRuntimeMode = "auv3-hosted";
+		window.__czHostSize = {
+			width: 782,
+			height: 272,
+			deviceLandscapeAspectRatio: 1024 / 715,
+			fitMode: "fit-width",
+		};
+		mockComputeAuv3HostFitLayout.mockReturnValue({
+			aspectRatio: 1024 / 715,
+			naturalWidth: 1306,
+			naturalHeight: 454,
+			scale: 782 / 1306,
+			scaledWidth: 782,
+			scaledHeight: 272,
+			offsetX: 0,
+			offsetY: 0,
+			needsScroll: false,
+		});
+
+		const { container, findByTestId } = render(
+			<PluginPage appVersion="0.2.0" />,
+		);
+		const renderer = await findByTestId("synth-renderer");
+		const hostedViewport = container.firstElementChild as HTMLElement;
+
+		expect(hostedViewport).toHaveAttribute("data-auv3-tier", "compact");
+		expect(hostedViewport).toHaveAttribute("data-auv3-scroll", "false");
+		expect(container.querySelector("#auv3-hosted-scroll-viewport")).toHaveClass(
+			"w-full",
+			"overflow-hidden",
+		);
+		expect(renderer).toHaveAttribute("data-hosted-viz", "false");
+		expect(renderer).toHaveAttribute("data-hosted-keys", "false");
+	});
+
+	it("swaps visualizer for keyboard when toggling keys in Medium Simple hosted iOS AUv3", async () => {
+		window.__czHostPlatform = "ios";
+		window.__czRuntimeMode = "auv3-hosted";
+		window.__czHostSize = {
+			width: 782,
+			height: 384,
+			deviceLandscapeAspectRatio: 1024 / 715,
+			fitMode: "fit-width",
+		};
+
+		const { container, findByTestId } = render(
+			<PluginPage appVersion="0.2.0" />,
+		);
+		const renderer = await findByTestId("synth-renderer");
+		const hostedViewport = container.firstElementChild as HTMLElement;
+
+		expect(hostedViewport).toHaveAttribute("data-auv3-tier", "medium");
+		expect(renderer).toHaveAttribute("data-hosted-viz", "true");
+		expect(renderer).toHaveAttribute("data-hosted-keys", "false");
+
+		act(() => {
+			mockLastHostedLayout.current?.onKeyboardToggle();
+		});
+
+		await vi.waitFor(() => {
+			expect(renderer).toHaveAttribute("data-hosted-viz", "false");
+			expect(renderer).toHaveAttribute("data-hosted-keys", "true");
+		});
+		expect(mockSynthUiStoreState.setKeyboardVisible).not.toHaveBeenCalled();
+
+		act(() => {
+			mockLastHostedLayout.current?.onKeyboardToggle();
+		});
+
+		await vi.waitFor(() => {
+			expect(renderer).toHaveAttribute("data-hosted-viz", "true");
+			expect(renderer).toHaveAttribute("data-hosted-keys", "false");
+		});
 	});
 });

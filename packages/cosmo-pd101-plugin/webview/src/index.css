@@ -12,6 +12,6 @@ body,
 	background: transparent;
 }
 
-[data-auv3-hosted] {
+[data-auv3-hosted][data-auv3-scroll="true"] {
 	touch-action: pan-y;
 }

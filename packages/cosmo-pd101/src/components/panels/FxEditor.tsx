@@ -1,3 +1,4 @@
+import { MdClose } from "react-icons/md";
 import { useSynthStore } from "@/features/synth/synthStore";
 import FxSlotModuleRenderer from "./drawer-modules/FxSlotModuleRenderer";
 import { FX_SLOT_MODULE_CONFIGS } from "./drawer-modules/fxSlotModuleConfig";
@@ -8,9 +9,11 @@ import FxTrace from "./FxTrace";
 export default function FxEditor({
 	slot,
 	compact = false,
+	onClose,
 }: {
 	slot: number;
 	compact?: boolean;
+	onClose?: () => void;
 }) {
 	const type = useSynthStore((s) => s.fxSlots[slot]?.type);
 	const config = FX_SLOT_MODULE_CONFIGS[type];
@@ -42,6 +45,16 @@ export default function FxEditor({
 					slot={slot}
 				/>
 			</FxSlotContext.Provider>
+			{compact && onClose ? (
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label="Close FX editor"
+					className="btn btn-ghost btn-xs text-cz-cream/80 hover:text-cz-cream ml-auto h-7 min-h-0 w-7 shrink-0 p-0"
+				>
+					<MdClose size={16} />
+				</button>
+			) : null}
 		</section>
 	);
 }

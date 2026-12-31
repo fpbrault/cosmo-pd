@@ -44,6 +44,12 @@ type MiniKeyboardProps = {
 	onPolyAftertouch: (note: number, pressure: number) => void;
 };
 
+export type SynthHostedLayoutConfig = {
+	showVisualizer: boolean;
+	showKeyboard: boolean;
+	onKeyboardToggle: () => void;
+};
+
 export type SynthRendererProps = {
 	appVersion: string;
 	frameStyle?: CSSProperties;
@@ -54,6 +60,7 @@ export type SynthRendererProps = {
 	onAudioLevelChange?: (level: number) => void;
 	disableAudioGate?: boolean;
 	miniKeyboard?: MiniKeyboardProps;
+	hostedLayout?: SynthHostedLayoutConfig;
 };
 
 const RESIZE_GRIP =
@@ -73,6 +80,7 @@ const SynthRenderer = memo(function SynthRenderer({
 	onAudioLevelChange,
 	disableAudioGate = false,
 	miniKeyboard,
+	hostedLayout,
 }: SynthRendererProps) {
 	const modMatrix = useSynthStore((s) => s.modMatrix);
 	const setModMatrix = useSynthStore((s) => s.setModMatrix);
@@ -108,18 +116,35 @@ const SynthRenderer = memo(function SynthRenderer({
 	useAudioLevelMonitor(runtime.analyserNodeRef, onAudioLevelChange);
 	useIpadTouchPress();
 
-	const keyboardVisibleRef = useRef(keyboardVisible);
-	keyboardVisibleRef.current = keyboardVisible;
+	const effectiveShowVisualizer = hostedLayout
+		? hostedLayout.showVisualizer
+		: true;
+	const effectiveKeyboardVisible = hostedLayout
+		? hostedLayout.showKeyboard
+		: keyboardVisible;
+	const effectiveKeyboardVisibleRef = useRef(effectiveKeyboardVisible);
+	effectiveKeyboardVisibleRef.current = effectiveKeyboardVisible;
+	const hostedLayoutRef = useRef(hostedLayout);
+	hostedLayoutRef.current = hostedLayout;
 	const keyboardPanelRef = usePanelRef();
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: mount-only sync
 	useEffect(() => {
-		if (!keyboardVisibleRef.current) {
-			keyboardPanelRef.current?.collapse();
+		if (workspaceMode !== "edit") return;
+		const panel = keyboardPanelRef.current;
+		if (!panel) return;
+		if (!effectiveKeyboardVisible) {
+			panel.collapse();
+		} else if (panel.isCollapsed()) {
+			panel.expand();
+			panel.resize("23%");
 		}
-	}, []);
+	}, [effectiveKeyboardVisible, keyboardPanelRef, workspaceMode]);
 
 	const handleKeyboardToggle = useCallback(() => {
+		if (hostedLayout) {
+			hostedLayout.onKeyboardToggle();
+			return;
+		}
 		if (workspaceMode === "performance") {
 			setKeyboardVisible(!keyboardVisible);
 			return;
@@ -132,7 +157,13 @@ const SynthRenderer = memo(function SynthRenderer({
 			panel.expand();
 			panel.resize("23%");
 		}
-	}, [keyboardVisible, keyboardPanelRef, setKeyboardVisible, workspaceMode]);
+	}, [
+		hostedLayout,
+		keyboardVisible,
+		keyboardPanelRef,
+		setKeyboardVisible,
+		workspaceMode,
+	]);
 
 	const handleCloseLibrary = useCallback(() => {
 		setLibraryModeOpen(false);
@@ -193,42 +224,71 @@ const SynthRenderer = memo(function SynthRenderer({
 
 							{workspaceMode === "performance" ? (
 								<div className="bg-cz-surface z-10 min-h-0 flex-1 overflow-hidden px-1">
-									{keyboardVisible && !libraryModeOpen ? (
-										<Group
-											orientation="vertical"
-											className="h-full min-h-0 gap-0"
-										>
-											<Panel minSize="30%">
-												<PerformanceView />
-											</Panel>
-											<Separator className={RESIZE_HANDLE_VERTICAL}>
-												<div
-													className={`${RESIZE_GRIP} h-1 w-12`}
-													data-testid="simple-keyboard-resize"
-												/>
-											</Separator>
-											<Panel
-												defaultSize="40%"
-												minSize="20%"
-												collapsible
-												maxSize="50%"
+									{effectiveKeyboardVisible && !libraryModeOpen ? (
+										effectiveShowVisualizer ? (
+											<Group
+												orientation="vertical"
+												className="h-full min-h-0 gap-0"
 											>
-												<MiniKeyboardOverlay
-													activeNotes={activeNotes}
-													noteVelocities={noteVelocities}
-													noteAftertouch={noteAftertouch}
-													pitchBend={pitchBend}
-													modWheel={modWheel}
-													onNoteOn={sendNoteOn}
-													onNoteOff={sendNoteOff}
-													onPitchBend={sendPitchBend}
-													onModWheel={sendModWheel}
-													onPolyAftertouch={sendPolyAftertouch}
+												<Panel minSize="30%">
+													<PerformanceView showVisualizer />
+												</Panel>
+												<Separator className={RESIZE_HANDLE_VERTICAL}>
+													<div
+														className={`${RESIZE_GRIP} h-1 w-12`}
+														data-testid="simple-keyboard-resize"
+													/>
+												</Separator>
+												<Panel
+													defaultSize="40%"
+													minSize="20%"
+													collapsible
+													maxSize="50%"
+												>
+													<MiniKeyboardOverlay
+														activeNotes={activeNotes}
+														noteVelocities={noteVelocities}
+														noteAftertouch={noteAftertouch}
+														pitchBend={pitchBend}
+														modWheel={modWheel}
+														onNoteOn={sendNoteOn}
+														onNoteOff={sendNoteOff}
+														onPitchBend={sendPitchBend}
+														onModWheel={sendModWheel}
+														onPolyAftertouch={sendPolyAftertouch}
+													/>
+												</Panel>
+											</Group>
+										) : (
+											<div
+												className="flex h-full min-h-0 flex-col gap-1"
+												data-testid="simple-keyboard-swap-layout"
+											>
+												<PerformanceView
+													showVisualizer={false}
+													fillHeight={false}
 												/>
-											</Panel>
-										</Group>
+												<div className="min-h-0 flex-1">
+													<MiniKeyboardOverlay
+														activeNotes={activeNotes}
+														noteVelocities={noteVelocities}
+														noteAftertouch={noteAftertouch}
+														pitchBend={pitchBend}
+														modWheel={modWheel}
+														onNoteOn={sendNoteOn}
+														onNoteOff={sendNoteOff}
+														onPitchBend={sendPitchBend}
+														onModWheel={sendModWheel}
+														onPolyAftertouch={sendPolyAftertouch}
+													/>
+												</div>
+											</div>
+										)
 									) : (
-										<PerformanceView />
+										<PerformanceView
+											showVisualizer={effectiveShowVisualizer}
+											fillHeight
+										/>
 									)}
 								</div>
 							) : (
@@ -285,15 +345,25 @@ const SynthRenderer = memo(function SynthRenderer({
 													const size = _size.asPercentage;
 													const prev = prevSize.asPercentage;
 													if (size === 0 && prev > 0) {
-														if (keyboardVisibleRef.current)
-															setKeyboardVisible(false);
+														if (effectiveKeyboardVisibleRef.current) {
+															if (hostedLayoutRef.current) {
+																hostedLayoutRef.current.onKeyboardToggle();
+															} else {
+																setKeyboardVisible(false);
+															}
+														}
 													} else if (size > 0 && prev === 0) {
-														if (!keyboardVisibleRef.current)
-															setKeyboardVisible(true);
+														if (!effectiveKeyboardVisibleRef.current) {
+															if (hostedLayoutRef.current) {
+																hostedLayoutRef.current.onKeyboardToggle();
+															} else {
+																setKeyboardVisible(true);
+															}
+														}
 													}
 												}}
 											>
-												{keyboardVisible && !libraryModeOpen ? (
+												{effectiveKeyboardVisible && !libraryModeOpen ? (
 													<MiniKeyboardOverlay
 														activeNotes={activeNotes}
 														noteVelocities={noteVelocities}
@@ -324,7 +394,7 @@ const SynthRenderer = memo(function SynthRenderer({
 								audioGate={audioGate}
 								bottomBarExtra={bottomBarExtra}
 								keyboardSettingsExtra={keyboardSettingsExtra}
-								keyboardVisible={keyboardVisible}
+								keyboardVisible={effectiveKeyboardVisible}
 								onKeyboardToggle={handleKeyboardToggle}
 							/>
 						</div>
