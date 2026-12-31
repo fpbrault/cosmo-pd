@@ -510,3 +510,11 @@
 		touch-action: manipulation;
 	}
 }
+
+.cz-popover-scale-inner {
+	zoom: var(--cz-popover-scale, 1);
+}
+
+[data-auv3-popover-scaled="true"] .cz-envelope-popover-body {
+	zoom: 1;
+}

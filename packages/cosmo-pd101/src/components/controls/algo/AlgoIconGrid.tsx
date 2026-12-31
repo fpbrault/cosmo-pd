@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MdClose } from "react-icons/md";
 import {
 	HoverInfoTrigger,
 	useHoverInfoHandlers,
@@ -23,6 +24,9 @@ type AlgoIconGridProps = {
 	allowNone?: boolean;
 	ariaLabel?: string;
 	popoverAriaLabel?: string;
+	popoverTitle?: string;
+	popoverFooter?: ReactNode;
+	closeOnSelect?: boolean;
 	onOpen?: () => void;
 	className?: string;
 };
@@ -37,6 +41,9 @@ export default function AlgoIconGrid({
 	allowNone = false,
 	ariaLabel,
 	popoverAriaLabel,
+	popoverTitle,
+	popoverFooter,
+	closeOnSelect = true,
 	onOpen,
 	className,
 }: AlgoIconGridProps) {
@@ -118,7 +125,7 @@ export default function AlgoIconGrid({
 								{...hoverHandlers}
 								onClick={() => {
 									onChange(algorithm.value);
-									setPopoverOpen(false);
+									if (closeOnSelect) setPopoverOpen(false);
 								}}
 								className="border-cz-border bg-cz-surface text-cz-gold hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset flex size-16 flex-col items-center justify-center border font-mono text-[0.45rem] uppercase hover:text-white aria-pressed:text-white"
 							>
@@ -141,7 +148,7 @@ export default function AlgoIconGrid({
 							{...hoverHandlers}
 							onClick={() => {
 								onChange(null);
-								setPopoverOpen(false);
+								if (closeOnSelect) setPopoverOpen(false);
 							}}
 							className="border-cz-border bg-cz-surface text-cz-gold hover:border-cz-light-blue aria-pressed:border-cz-light-blue aria-pressed:bg-cz-inset flex size-16 flex-col items-center justify-center border font-mono text-[0.45rem] uppercase hover:text-white aria-pressed:text-white"
 						>
@@ -220,7 +227,36 @@ export default function AlgoIconGrid({
 					ariaLabel={popoverAriaLabel ?? ariaLabel ?? "Select algorithm"}
 					placement="top"
 				>
-					{picker}
+					{popoverFooter || popoverTitle ? (
+						<div className="flex flex-col gap-1.5 p-1.5">
+							{popoverTitle ? (
+								<div className="flex items-center justify-between gap-2 px-1">
+									<span className="text-cz-cream font-mono text-[0.58rem] font-bold tracking-[0.16em] uppercase">
+										{popoverTitle}
+									</span>
+									<button
+										type="button"
+										onClick={() => setPopoverOpen(false)}
+										aria-label={t("simpleMode.algorithm.closeEditor")}
+										className="btn btn-ghost btn-xs text-cz-cream/75 hover:text-cz-cream size-6 min-h-0 p-0"
+									>
+										<MdClose size={14} />
+									</button>
+								</div>
+							) : null}
+							{picker}
+							{popoverFooter ? (
+								<div
+									className="border-cz-border border-t pt-2"
+									data-testid="algorithm-popover-controls"
+								>
+									{popoverFooter}
+								</div>
+							) : null}
+						</div>
+					) : (
+						picker
+					)}
 				</Popover>
 			</>
 		);

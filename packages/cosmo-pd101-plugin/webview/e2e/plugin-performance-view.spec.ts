@@ -61,32 +61,19 @@ test.describe("Simple workspace", () => {
 				exact: true,
 			}),
 		).toHaveCount(1);
-		await expect(
-			lineEditor.getByRole("button", {
-				name: "Edit line 1 algorithm A controls",
-				exact: true,
-			}),
-		).toHaveCount(1);
-		await lineEditor
-			.getByRole("button", {
-				name: "Edit line 1 algorithm A controls",
-				exact: true,
-			})
-			.click();
-		await expect(
-			page.getByRole("dialog", {
-				name: "Edit line 1 algorithm A controls",
-			}),
-		).toBeVisible();
-		await page.keyboard.press("Escape");
 		await lineEditor
 			.getByRole("button", {
 				name: "Edit line 1 algorithm A",
 				exact: true,
 			})
 			.click();
+		const algoDialog = page.getByRole("dialog", {
+			name: "Edit line 1 algorithm A",
+		});
+		await expect(algoDialog).toBeVisible();
+		await expect(algoDialog.getByTestId("algorithm-picker-grid")).toBeVisible();
 		await expect(
-			page.getByRole("dialog", { name: "Edit line 1 algorithm A" }),
+			algoDialog.getByTestId("algorithm-popover-controls"),
 		).toBeVisible();
 		await page.keyboard.press("Escape");
 		await expect(page.getByTestId("simple-envelope-summary")).toBeVisible();
@@ -598,6 +585,7 @@ test.describe("Simple workspace", () => {
 			.getByRole("dialog", { name: "Edit line 2 algorithm B" })
 			.getByRole("button", { name: "Pinch" })
 			.click();
+		await page.keyboard.press("Escape");
 		await expect(
 			line2Editor.getByRole("spinbutton", { name: "Blend" }),
 		).toBeEnabled();
@@ -606,6 +594,7 @@ test.describe("Simple workspace", () => {
 			.getByRole("dialog", { name: "Edit line 2 algorithm B" })
 			.getByRole("button", { name: "None" })
 			.click();
+		await page.keyboard.press("Escape");
 		await expect(
 			line2Editor.getByRole("spinbutton", { name: "Blend" }),
 		).toHaveCount(0);
