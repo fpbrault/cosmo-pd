@@ -9,6 +9,7 @@ import Foundation
 import CoreAudioKit
 import AVFoundation
 @preconcurrency import AVFAudio
+import notify
 import os
 
 private let speLog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "SPE")
@@ -16,8 +17,12 @@ private let speLog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "SPE")
 private enum StandaloneAudioSettings {
     static let groupId = "group.dev.purraudio.cosmo-pd101"
     static let bufferSizeKey = "com.cosmo.pd101.standalone.bufferSize"
+    static let activeBufferSizeKey = "com.cosmo.pd101.standalone.activeBufferSize"
+    static let activeSampleRateKey = "com.cosmo.pd101.standalone.activeSampleRate"
+    static let settingsChangedNotification = "group.dev.purraudio.cosmo-pd101.standaloneSettingsChanged"
+    static let audioStatusChangedNotification = "group.dev.purraudio.cosmo-pd101.standaloneAudioStatusChanged"
     static let defaultBufferSize = 128
-    static let allowedBufferSizes = [128, 256, 512, 1024]
+    static let allowedBufferSizes = [64, 128, 256, 512, 1024]
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: groupId) ?? .standard
@@ -27,6 +32,20 @@ private enum StandaloneAudioSettings {
         let stored = defaults.object(forKey: bufferSizeKey) as? Int
         let value = stored ?? defaultBufferSize
         return allowedBufferSizes.contains(value) ? value : defaultBufferSize
+    }
+
+    static func publishActiveAudioStatus(bufferSize: Int, sampleRate: Int) {
+        if bufferSize > 0 {
+            defaults.set(bufferSize, forKey: activeBufferSizeKey)
+        } else {
+            defaults.removeObject(forKey: activeBufferSizeKey)
+        }
+        if sampleRate > 0 {
+            defaults.set(sampleRate, forKey: activeSampleRateKey)
+        } else {
+            defaults.removeObject(forKey: activeSampleRateKey)
+        }
+        notify_post(audioStatusChangedNotification)
     }
 }
 
@@ -116,9 +135,9 @@ extension AVAudioUnit {
         return components.first
     }
     
-	fileprivate func loadAudioUnitViewController() async -> ViewController? {
+	fileprivate func loadAudioUnitViewController(initialState: [String: Any]? = nil) async -> ViewController? {
 		NSLog("[SPE] loadAudioUnitViewController: requesting VC...")
-		var standaloneState = auAudioUnit.fullStateForDocument ?? [:]
+		var standaloneState = initialState ?? auAudioUnit.fullStateForDocument ?? [:]
 		standaloneState["CosmoStandaloneHostPresentation"] = true
 		auAudioUnit.fullStateForDocument = standaloneState
         let viewController = await withTaskGroup(of: ViewController?.self) { group in
@@ -175,11 +194,11 @@ public class SimplePlayEngine {
     // Synchronizes starting/stopping the engine and scheduling file segments.
     private let stateChangeQueue = DispatchQueue(label: "com.example.apple-samplecode.StateChangeQueue")
     
-    // Playback engine.
-    private let engine = AVAudioEngine()
+    // Playback engine (recreated on media services reset).
+    private var engine = AVAudioEngine()
     
-    // Engine's player node.
-    private let player = AVAudioPlayerNode()
+    // Engine's player node (recreated alongside engine).
+    private var player = AVAudioPlayerNode()
     
     // File to play.
     private var file: AVAudioFile?
@@ -187,6 +206,7 @@ public class SimplePlayEngine {
     
     // Whether we are playing.
     private(set) var isPlaying = false
+    private var interruptedWhilePlaying = false
 	private let normalOutputVolume: Float = 1
 	private var fadeOutGeneration = 0
     
@@ -195,20 +215,134 @@ public class SimplePlayEngine {
     
     // This block can be used to send MIDI UMP events to the Audio Unit
     var scheduleMIDIEventListBlock: AUMIDIEventListBlock? = nil
+
+    var onMediaServicesWereReset: (() -> Void)?
+    var onInterruptionEndedWithoutResume: (() -> Void)?
+
+    nonisolated(unsafe) private var standaloneSettingsToken: Int32 = -1
+    nonisolated(unsafe) private var sessionObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var engineConfigObserver: NSObjectProtocol?
     
     // MARK: Initialization
     
     public init() {
+        configureAudioEngine()
+        setupMIDI()
+        setupStandaloneAudioObservers()
+    }
+
+    deinit {
+        if standaloneSettingsToken >= 0 {
+            notify_cancel(standaloneSettingsToken)
+        }
+        for observer in sessionObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let engineConfigObserver {
+            NotificationCenter.default.removeObserver(engineConfigObserver)
+        }
+    }
+
+    private func configureAudioEngine() {
         engine.attach(player)
         
-        guard let fileURL = Bundle.main.url(forResource: "Synth", withExtension: "aif") else {
+        if let fileURL = Bundle.main.url(forResource: "Synth", withExtension: "aif") {
+            setPlayerFile(fileURL)
+        } else {
             os_log(.error, log: speLog, "\"Synth.aif\" file not found; running without playback file")
-            return
         }
-        setPlayerFile(fileURL)
         
         engine.prepare()
+        registerEngineConfigObserver()
+    }
+
+    private func registerEngineConfigObserver() {
+#if os(iOS) || os(visionOS)
+        if let engineConfigObserver {
+            NotificationCenter.default.removeObserver(engineConfigObserver)
+        }
+        engineConfigObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: engine,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleEngineConfigurationChange()
+            }
+        }
+#endif
+    }
+
+    /// Disposes invalidated audio objects after `mediaServicesWereResetNotification`
+    /// and initializes a fresh `AVAudioEngine` graph before reloading the Audio Unit.
+    public func recreateAudioEngineForMediaServicesReset() {
+        stateChangeQueue.sync {
+            self.cancelFadeOutLocked()
+            self.interruptedWhilePlaying = false
+            self.isPlaying = false
+            self.player.stop()
+            self.engine.stop()
+            self.engine.reset()
+            self.avAudioUnit = nil
+            self.scheduleMIDIEventListBlock = nil
+            self.file = nil
+            self.loopBuffer = nil
+            self.engine = AVAudioEngine()
+            self.player = AVAudioPlayerNode()
+            self.configureAudioEngine()
+        }
         setupMIDI()
+    }
+
+    private func setupStandaloneAudioObservers() {
+#if os(iOS) || os(visionOS)
+        notify_register_dispatch(
+            StandaloneAudioSettings.settingsChangedNotification,
+            &standaloneSettingsToken,
+            .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleStandaloneSettingsChanged()
+            }
+        }
+
+        let center = NotificationCenter.default
+        sessionObservers.append(
+            center.addObserver(
+                forName: AVAudioSession.routeChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleAudioRouteChange()
+                }
+            }
+        )
+        sessionObservers.append(
+            center.addObserver(
+                forName: AVAudioSession.interruptionNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let optionsValue = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
+                Task { @MainActor [weak self] in
+                    self?.handleAudioInterruption(typeValue: typeValue, optionsValue: optionsValue)
+                }
+            }
+        )
+        sessionObservers.append(
+            center.addObserver(
+                forName: AVAudioSession.mediaServicesWereResetNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleMediaServicesWereReset()
+                }
+            }
+        )
+#endif
     }
     
     private func setupMIDI() {
@@ -319,7 +453,12 @@ public class SimplePlayEngine {
     }
     #endif
     
-    func initComponent(type: String, subType: String, manufacturer: String) async -> ViewController? {
+    func initComponent(
+        type: String,
+        subType: String,
+        manufacturer: String,
+        restoringState: [String: Any]? = nil
+    ) async -> ViewController? {
         lastInitErrorMessage = nil
         // Reset the engine to remove any configured audio units.
         reset()
@@ -396,7 +535,7 @@ public class SimplePlayEngine {
             
             self.connect(avAudioUnit: audioUnit)
             
-            return await audioUnit.loadAudioUnitViewController()
+            return await audioUnit.loadAudioUnitViewController(initialState: restoringState)
         } catch {
 			let message = "Failed to instantiate AVAudioUnit: \(error.localizedDescription)"
 			print("[SimplePlayEngine] \(message)")
@@ -427,13 +566,21 @@ public class SimplePlayEngine {
 #if os(iOS) || os(visionOS)
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default)
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             if active {
                 let sampleRate = session.sampleRate > 0 ? session.sampleRate : 48_000
                 let duration = Double(StandaloneAudioSettings.bufferSize) / sampleRate
                 try session.setPreferredIOBufferDuration(duration)
             }
             try session.setActive(active)
+            if active {
+                let activeSampleRate = session.sampleRate > 0 ? session.sampleRate : 48_000
+                let desiredDuration = Double(StandaloneAudioSettings.bufferSize) / activeSampleRate
+                if abs(session.preferredIOBufferDuration - desiredDuration) > 1e-6 {
+                    try? session.setPreferredIOBufferDuration(desiredDuration)
+                }
+                publishActiveAudioSessionStatus(session)
+            }
             os_log(
                 "Audio session active=%{public}@ category=%{public}@ sampleRate=%{public}.1f ioBuffer=%{public}.5f",
                 log: speLog,
@@ -448,6 +595,146 @@ public class SimplePlayEngine {
         }
 #endif
     }
+
+#if os(iOS) || os(visionOS)
+    private func publishActiveAudioSessionStatus(_ session: AVAudioSession) {
+        let sampleRate = session.sampleRate > 0 ? session.sampleRate : 0
+        let activeFrames = sampleRate > 0 ? Int((session.ioBufferDuration * sampleRate).rounded()) : 0
+        let activeRate = Int(sampleRate.rounded())
+        StandaloneAudioSettings.publishActiveAudioStatus(bufferSize: activeFrames, sampleRate: activeRate)
+    }
+
+    private func applyPreferredBufferSize() {
+        let session = AVAudioSession.sharedInstance()
+        let sampleRate = session.sampleRate > 0 ? session.sampleRate : 48_000
+        let targetFrames = StandaloneAudioSettings.bufferSize
+        let duration = Double(targetFrames) / sampleRate
+        do {
+            try session.setPreferredIOBufferDuration(duration)
+            publishActiveAudioSessionStatus(session)
+            os_log(
+                "Applied preferred bufferSize=%d duration=%.5f actual=%.5f sampleRate=%.1f",
+                log: speLog,
+                type: .default,
+                targetFrames,
+                duration,
+                session.ioBufferDuration,
+                session.sampleRate
+            )
+        } catch {
+            os_log(.error, log: speLog, "Could not update preferred I/O buffer duration: %@", error.localizedDescription)
+        }
+    }
+
+    private func reconnectAndRestartEngineIfNeeded(reason: String) {
+        guard isPlaying, let avAudioUnit else { return }
+        let hardwareFormat = engine.outputNode.outputFormat(forBus: 0)
+        guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else { return }
+        let mixerRate = engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
+        let needsReconnect = !engine.isRunning || abs(mixerRate - hardwareFormat.sampleRate) > 1.0
+        guard needsReconnect else { return }
+        if engine.isRunning {
+            engine.stop()
+        }
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: hardwareFormat)
+        if !avAudioUnit.wantsAudioInput {
+            let stereoFormat = AVAudioFormat(standardFormatWithSampleRate: hardwareFormat.sampleRate, channels: 2)
+            engine.connect(avAudioUnit, to: engine.mainMixerNode, format: stereoFormat)
+        }
+        do {
+            try engine.start()
+            if avAudioUnit.wantsAudioInput {
+                player.play()
+            }
+            os_log(
+                "Restarted audio engine after %{public}@ sampleRate=%.1f",
+                log: speLog,
+                type: .default,
+                reason,
+                hardwareFormat.sampleRate
+            )
+        } catch {
+            os_log(.error, log: speLog, "Failed to restart audio engine after %{public}@: %@", reason, error.localizedDescription)
+        }
+    }
+
+    private func handleStandaloneSettingsChanged() {
+        stateChangeQueue.sync {
+            guard self.isPlaying else { return }
+            self.applyPreferredBufferSize()
+        }
+    }
+
+    private func handleAudioRouteChange() {
+        stateChangeQueue.sync {
+            let session = AVAudioSession.sharedInstance()
+            if self.isPlaying {
+                self.applyPreferredBufferSize()
+                self.reconnectAndRestartEngineIfNeeded(reason: "routeChange")
+            } else {
+                self.publishActiveAudioSessionStatus(session)
+            }
+        }
+    }
+
+    private func handleAudioInterruption(typeValue: UInt?, optionsValue: UInt?) {
+        guard let typeValue, let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+            return
+        }
+        var shouldNotifyManualResume = false
+        stateChangeQueue.sync {
+            switch type {
+            case .began:
+                self.interruptedWhilePlaying = self.isPlaying
+                if self.engine.isRunning {
+                    self.engine.pause()
+                }
+                if self.avAudioUnit?.wantsAudioInput == true {
+                    self.player.pause()
+                }
+            case .ended:
+                let wasPlaying = self.interruptedWhilePlaying
+                self.interruptedWhilePlaying = false
+                guard wasPlaying && self.isPlaying else { return }
+                let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue ?? 0)
+                if options.contains(.shouldResume) {
+                    self.setSessionActive(true)
+                    self.reconnectAndRestartEngineIfNeeded(reason: "interruptionEnded")
+                } else {
+                    self.stopPlayingInternal()
+                    shouldNotifyManualResume = true
+                    os_log(
+                        "Audio interruption ended without shouldResume; keeping playback paused",
+                        log: speLog,
+                        type: .default
+                    )
+                }
+            @unknown default:
+                break
+            }
+        }
+        if shouldNotifyManualResume {
+            onInterruptionEndedWithoutResume?()
+        }
+    }
+
+    private func handleMediaServicesWereReset() {
+        os_log(.error, log: speLog, "Media services were reset; requesting full audio graph rebuild")
+        onMediaServicesWereReset?()
+    }
+
+    private func handleEngineConfigurationChange() {
+        stateChangeQueue.sync {
+            let session = AVAudioSession.sharedInstance()
+            if self.isPlaying {
+                self.applyPreferredBufferSize()
+                self.reconnectAndRestartEngineIfNeeded(reason: "engineConfigChange")
+            } else {
+                self.publishActiveAudioSessionStatus(session)
+            }
+        }
+    }
+#endif
     
     // MARK: Playback State
     

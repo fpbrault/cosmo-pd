@@ -16,10 +16,14 @@ private enum StandaloneAppSettings {
 	static let midiChannelKey = "com.cosmo.pd101.standalone.midiChannel"
 	static let keepRunningInBackgroundKey = "com.cosmo.pd101.standalone.keepRunningInBackground"
 	static let bufferSizeKey = "com.cosmo.pd101.standalone.bufferSize"
+	static let activeBufferSizeKey = "com.cosmo.pd101.standalone.activeBufferSize"
+	static let activeSampleRateKey = "com.cosmo.pd101.standalone.activeSampleRate"
+	static let settingsChangedNotification = "group.dev.purraudio.cosmo-pd101.standaloneSettingsChanged"
+	static let audioStatusChangedNotification = "group.dev.purraudio.cosmo-pd101.standaloneAudioStatusChanged"
 	static let defaultMidiChannel = 0
 	static let defaultKeepRunningInBackground = false
 	static let defaultBufferSize = 128
-	static let allowedBufferSizes = [128, 256, 512, 1024]
+	static let allowedBufferSizes = [64, 128, 256, 512, 1024]
 
 	private static var defaults: UserDefaults {
 		UserDefaults(suiteName: groupId) ?? .standard
@@ -36,11 +40,18 @@ private enum StandaloneAppSettings {
 	static func load() -> [String: Any] {
 		let storedMidiChannel = defaults.object(forKey: midiChannelKey) as? Int
 		let storedBufferSize = defaults.object(forKey: bufferSizeKey) as? Int
-		return [
+		var payload: [String: Any] = [
 			"midiChannel": clampMidiChannel(storedMidiChannel ?? defaultMidiChannel),
 			"keepRunningInBackground": defaults.object(forKey: keepRunningInBackgroundKey) as? Bool ?? defaultKeepRunningInBackground,
 			"bufferSize": clampBufferSize(storedBufferSize ?? defaultBufferSize),
 		]
+		if let activeBufferSize = defaults.object(forKey: activeBufferSizeKey) as? Int, activeBufferSize > 0 {
+			payload["activeBufferSize"] = activeBufferSize
+		}
+		if let activeSampleRate = defaults.object(forKey: activeSampleRateKey) as? Int, activeSampleRate > 0 {
+			payload["activeSampleRate"] = activeSampleRate
+		}
+		return payload
 	}
 
 	static func save(_ payload: [String: Any]) -> [String: Any] {
@@ -50,11 +61,8 @@ private enum StandaloneAppSettings {
 		defaults.set(midiChannel, forKey: midiChannelKey)
 		defaults.set(keepRunningInBackground, forKey: keepRunningInBackgroundKey)
 		defaults.set(bufferSize, forKey: bufferSizeKey)
-		return [
-			"midiChannel": midiChannel,
-			"keepRunningInBackground": keepRunningInBackground,
-			"bufferSize": bufferSize,
-		]
+		notify_post(settingsChangedNotification)
+		return load()
 	}
 }
 
@@ -76,7 +84,14 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		didSet { currentSession?.publishHostContext(currentHostContext(), reason: "runtimeMode") }
 	}
 	@objc public var cosmoAuv3SupportsStandaloneAppSettings = false {
-		didSet { currentSession?.publishHostContext(currentHostContext(), reason: "standaloneAppSettingsSupport") }
+		didSet {
+			currentSession?.publishHostContext(currentHostContext(), reason: "standaloneAppSettingsSupport")
+			if cosmoAuv3SupportsStandaloneAppSettings,
+				let unit = audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit
+			{
+				applyStandaloneAppSettings(StandaloneAppSettings.load(), to: unit)
+			}
+		}
 	}
 
 	nonisolated(unsafe) var audioUnit: AUAudioUnit?
@@ -86,6 +101,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	private var libraryToken: Int32 = -1
 	private var globalSettingsToken: Int32 = -1
 	private var midiLearnToken: Int32 = -1
+	private var standaloneAudioStatusToken: Int32 = -1
 	private var inactiveSnapshotView: WebEditorHostView?
 	private var hostInactiveAt: Date?
 	private var pushStateCount = 0
@@ -103,6 +119,7 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		if libraryToken >= 0 { notify_cancel(libraryToken) }
 		if globalSettingsToken >= 0 { notify_cancel(globalSettingsToken) }
 		if midiLearnToken >= 0 { notify_cancel(midiLearnToken) }
+		if standaloneAudioStatusToken >= 0 { notify_cancel(standaloneAudioStatusToken) }
 		currentSession?.destroy(reason: "deinit")
 		#if os(iOS)
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.NSExtensionHostDidBecomeActive, object: nil)
@@ -199,9 +216,6 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 
 	nonisolated public func createAudioUnit(with componentDescription: AudioComponentDescription) throws -> AUAudioUnit {
 		let unit = try CosmoPD101AUv3Ext_macOSExtensionAudioUnit(componentDescription: componentDescription, options: [])
-		Task { @MainActor in
-			self.applyStandaloneAppSettings(StandaloneAppSettings.load(), to: unit)
-		}
 		audioUnit = unit
 		unit.documentRestored = { [weak self] in
 			DispatchQueue.main.async { [weak self] in
@@ -507,6 +521,12 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 				self?.currentSession?.pushGlobalSettings(GlobalSettingsStore.shared.loadUiSettings())
 			}
 		}
+		if standaloneAudioStatusToken < 0 {
+			notify_register_dispatch(StandaloneAppSettings.audioStatusChangedNotification, &standaloneAudioStatusToken, .main) { [weak self] _ in
+				guard let self, self.currentHostContext().supportsStandaloneAppSettings else { return }
+				self.currentSession?.pushStandaloneAppSettings(StandaloneAppSettings.load())
+			}
+		}
 		if midiLearnToken < 0 {
 			notify_register_dispatch(GlobalSettingsStore.midiLearnNotification, &midiLearnToken, .main) { [weak self] _ in
 				guard let self else { return }
@@ -667,10 +687,10 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 	}
 
 	private func applyStandaloneAppSettings(_ settings: [String: Any], to audioUnit: CosmoPD101AUv3Ext_macOSExtensionAudioUnit) {
+		guard currentHostContext().supportsStandaloneAppSettings else { return }
 		let midiChannel = StandaloneAppSettings.clampMidiChannel(settings["midiChannel"] as? Int ?? StandaloneAppSettings.defaultMidiChannel)
 		let bufferSize = StandaloneAppSettings.clampBufferSize(settings["bufferSize"] as? Int ?? StandaloneAppSettings.defaultBufferSize)
 		audioUnit.setMidiChannel(midiChannel)
-		audioUnit.maximumFramesToRender = AUAudioFrameCount(bufferSize)
 		os_log(
 			.default,
 			log: czVCLog,
