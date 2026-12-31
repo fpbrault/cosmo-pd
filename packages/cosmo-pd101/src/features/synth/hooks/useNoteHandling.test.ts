@@ -285,4 +285,47 @@ describe("useNoteHandling", () => {
 
 		expect(preventDefaultSpy).not.toHaveBeenCalled();
 	});
+
+	it("tracks per-note velocities and aftertouch while notes are held", () => {
+		const { result } = renderHook(() =>
+			useNoteHandling({
+				workletNodeRef:
+					mockWorkletNodeRef as unknown as React.RefObject<AudioWorkletNode>,
+				eventSink: mockEventSink,
+			}),
+		);
+
+		act(() => {
+			result.current.sendNoteOn(60, 64);
+			result.current.sendNoteOn(64, 127);
+		});
+
+		expect(result.current.noteVelocities[60]).toBeCloseTo(64 / 127);
+		expect(result.current.noteVelocities[64]).toBe(1);
+
+		act(() => {
+			result.current.sendPolyAftertouch(60, 0.75);
+		});
+		expect(result.current.noteAftertouch[60]).toBe(0.75);
+		expect(result.current.noteAftertouch[64]).toBeUndefined();
+
+		act(() => {
+			result.current.sendAftertouch(0.5);
+		});
+		expect(result.current.noteAftertouch[60]).toBe(0.5);
+		expect(result.current.noteAftertouch[64]).toBe(0.5);
+
+		act(() => {
+			result.current.sendNoteOff(60);
+		});
+		expect(result.current.noteVelocities[60]).toBeUndefined();
+		expect(result.current.noteAftertouch[60]).toBeUndefined();
+		expect(result.current.noteVelocities[64]).toBe(1);
+
+		act(() => {
+			result.current.panic();
+		});
+		expect(result.current.noteVelocities).toEqual({});
+		expect(result.current.noteAftertouch).toEqual({});
+	});
 });

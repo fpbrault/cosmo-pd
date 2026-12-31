@@ -590,6 +590,8 @@ export default function PluginPage({
 				disableAudioGate
 				miniKeyboard={{
 					activeNotes: runtime.activeNotes,
+					noteVelocities: runtime.noteVelocities,
+					noteAftertouch: runtime.noteAftertouch,
 					pitchBend: runtime.pitchBend,
 					modWheel: runtime.modWheel,
 					onNoteOn: runtime.sendNoteOn,

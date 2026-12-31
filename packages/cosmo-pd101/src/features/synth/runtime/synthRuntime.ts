@@ -10,6 +10,8 @@ export type SynthScopeFrameSubscription = (
 
 export type SynthRuntime = {
 	activeNotes: number[];
+	noteVelocities?: Record<number, number>;
+	noteAftertouch?: Record<number, number>;
 	pitchBend: number;
 	modWheel: number;
 	sendNoteOn: (note: number, velocity?: number) => void;

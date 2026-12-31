@@ -60,6 +60,43 @@ export function getBlackKeyWidthPercent(keyboardOctaves: number) {
 	return 50 / (keyboardOctaves * 7);
 }
 
+export const MIN_ACTIVE_KEY_OPACITY = 0.25;
+
+export function getHeldKeyOpacity(intensity: number): number {
+	const clamped = Math.max(
+		0,
+		Math.min(1, Number.isFinite(intensity) ? intensity : 1),
+	);
+	return (
+		Math.round(
+			(MIN_ACTIVE_KEY_OPACITY + clamped * (1 - MIN_ACTIVE_KEY_OPACITY)) * 10000,
+		) / 10000
+	);
+}
+
+export function getHeldKeyIntensity({
+	mode,
+	velocity,
+	aftertouch,
+}: {
+	mode: "velocity" | "aftertouch";
+	velocity?: number;
+	aftertouch?: number;
+}): number {
+	const clampedAftertouch =
+		aftertouch === undefined || !Number.isFinite(aftertouch)
+			? 0
+			: Math.max(0, Math.min(1, aftertouch));
+	if (mode === "aftertouch") {
+		return clampedAftertouch;
+	}
+	const clampedVelocity =
+		velocity === undefined || !Number.isFinite(velocity)
+			? 1
+			: Math.max(0, Math.min(1, velocity));
+	return Math.max(clampedVelocity, clampedAftertouch);
+}
+
 export function getNoteVelocity(
 	event: ReactPointerEvent<HTMLButtonElement> | PointerEvent,
 ): number {

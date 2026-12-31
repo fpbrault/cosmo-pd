@@ -93,6 +93,8 @@ export function usePluginSynthRuntime({
 	return useMemo(
 		() => ({
 			activeNotes: noteHandling.activeNotes,
+			noteVelocities: noteHandling.noteVelocities,
+			noteAftertouch: noteHandling.noteAftertouch,
 			pitchBend: noteHandling.pitchBend,
 			modWheel: noteHandling.modWheel,
 			sendNoteOn: noteHandling.sendNoteOn,
@@ -112,6 +114,8 @@ export function usePluginSynthRuntime({
 		}),
 		[
 			noteHandling.activeNotes,
+			noteHandling.noteVelocities,
+			noteHandling.noteAftertouch,
 			noteHandling.pitchBend,
 			noteHandling.modWheel,
 			noteHandling.sendNoteOn,

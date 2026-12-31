@@ -11,6 +11,7 @@ function PianoKey({
 	note,
 	label,
 	active,
+	activeOpacity = 1,
 	black,
 	left,
 	widthPercent,
@@ -20,6 +21,7 @@ function PianoKey({
 	note: number;
 	label: string;
 	active: boolean;
+	activeOpacity?: number;
 	black?: boolean;
 	left?: number;
 	widthPercent?: number;
@@ -31,8 +33,8 @@ function PianoKey({
 }) {
 	const keyClassName = black ? BLACK_KEY_CLASS_NAME : WHITE_KEY_CLASS_NAME;
 	const activeClassName = black
-		? "!border-cz-light-blue !bg-cz-light-blue"
-		: "translate-y-px !border-cz-light-blue !bg-cz-light-blue";
+		? "!border-cz-light-blue"
+		: "translate-y-px !border-cz-light-blue";
 
 	const octave = Math.floor(note / 12) - 1;
 	const noteName = `${label}${octave}`;
@@ -55,6 +57,14 @@ function PianoKey({
 			}
 			onPointerDown={(event) => onPointerDown(event, note)}
 		>
+			{active ? (
+				<span
+					aria-hidden="true"
+					className="bg-cz-light-blue pointer-events-none absolute inset-0 rounded-b-xs"
+					data-mini-key-fill={note}
+					style={{ opacity: activeOpacity }}
+				/>
+			) : null}
 			{pcKeyLabel ? (
 				<span
 					className={black ? blackPcLabelClassName : whitePcLabelClassName}
@@ -80,6 +90,7 @@ type MiniKeyboardKeybedProps = {
 	blackKeys: KeyConfig[];
 	blackKeyWidth: number;
 	activeNotes: Set<number>;
+	activeNoteOpacities?: Readonly<Record<number, number>>;
 	onKeyPointerDown: (
 		event: ReactPointerEvent<HTMLButtonElement>,
 		note: number,
@@ -92,6 +103,7 @@ export default function MiniKeyboardKeybed({
 	blackKeys,
 	blackKeyWidth,
 	activeNotes,
+	activeNoteOpacities,
 	onKeyPointerDown,
 	pcKeyLabels,
 }: MiniKeyboardKeybedProps) {
@@ -104,6 +116,7 @@ export default function MiniKeyboardKeybed({
 						note={key.note}
 						label={key.label}
 						active={activeNotes.has(key.note)}
+						activeOpacity={activeNoteOpacities?.[key.note]}
 						onPointerDown={onKeyPointerDown}
 						pcKeyLabel={pcKeyLabels?.[key.note]}
 					/>
@@ -117,6 +130,7 @@ export default function MiniKeyboardKeybed({
 						left={key.left}
 						widthPercent={blackKeyWidth}
 						active={activeNotes.has(key.note)}
+						activeOpacity={activeNoteOpacities?.[key.note]}
 						onPointerDown={onKeyPointerDown}
 						pcKeyLabel={pcKeyLabels?.[key.note]}
 					/>
