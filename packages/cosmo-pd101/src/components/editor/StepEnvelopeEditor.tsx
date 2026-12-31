@@ -27,6 +27,7 @@ interface StepEnvelopeEditorProps {
 	envKind?: EnvKind;
 	voiceMarkers?: StepEnvelopeVoiceMarker[];
 	simple?: boolean;
+	compactInline?: boolean;
 	headerEnd?: ReactNode;
 	headerActions?: ReactNode;
 	headerRightActions?: ReactNode;
@@ -44,6 +45,7 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	envKind = "dco",
 	voiceMarkers = [],
 	simple = false,
+	compactInline = false,
 	headerEnd,
 	headerActions,
 	headerRightActions,
@@ -194,7 +196,9 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 	);
 
 	return (
-		<div className="@container flex h-full min-h-0 flex-col space-y-2">
+		<div
+			className={`@container flex h-full min-h-0 flex-col ${compactInline ? "space-y-1" : "space-y-2"}`}
+		>
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
 				<div className="flex min-w-0 items-center gap-2">
 					<span
@@ -272,49 +276,92 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				</div>
 			</div>
 
-			<div className="border-base-300/60 bg-base-300/30 relative min-h-0 flex-1 overflow-hidden rounded-xl border">
-				<canvas
-					ref={canvasRef}
-					className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
-					style={{ imageRendering: "auto" }}
-					onPointerDown={handleCanvasPointerDown}
-					onPointerMove={handleCanvasPointerMove}
-					onPointerUp={handleCanvasPointerUp}
-					onPointerCancel={handleCanvasPointerUp}
-					onLostPointerCapture={handleCanvasPointerUp}
-					onPointerLeave={handleCanvasPointerLeave}
-				/>
-			</div>
-
-			<div
-				className={
-					simple
-						? "flex shrink-0 gap-1.5 overflow-x-auto"
-						: "grid shrink-0 grid-cols-[repeat(8,minmax(6rem,1fr))] gap-1.5 overflow-x-auto @min-[820px]:grid-cols-8"
-				}
-			>
-				{(simple ? steps.slice(0, activeStepCount) : steps).map(
-					(step, index) => (
-						<StepEnvelopeStepCard
-							key={STEP_KEYS[index]}
-							simple={simple}
-							step={step}
-							stepIndex={index}
-							highlighted={highlighted === index}
-							onSelect={() => setSelection(index)}
-							activeStepCount={activeStepCount}
-							sustainStep={sustainStep}
-							levelKnobColor={levelKnobColor}
-							lineIndex={lineIndex}
-							envKind={envKind}
-							onLevelChange={(value) => updateStep(index, "level", value)}
-							onRateChange={(value) => updateStep(index, "rate", value)}
-							onSetSustain={() => setSustainStepForIndex(index)}
-							onSetEnd={() => setEndStepForIndex(index)}
+			{compactInline ? (
+				<div className="flex min-h-0 flex-1 items-stretch gap-2 overflow-hidden">
+					<div className="border-base-300/60 bg-base-300/30 relative min-h-0 w-[42%] shrink-0 overflow-hidden rounded-xl border">
+						<canvas
+							ref={canvasRef}
+							className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+							style={{ imageRendering: "auto" }}
+							onPointerDown={handleCanvasPointerDown}
+							onPointerMove={handleCanvasPointerMove}
+							onPointerUp={handleCanvasPointerUp}
+							onPointerCancel={handleCanvasPointerUp}
+							onLostPointerCapture={handleCanvasPointerUp}
+							onPointerLeave={handleCanvasPointerLeave}
 						/>
-					),
-				)}
-			</div>
+					</div>
+					<div className="grid min-h-0 min-w-0 flex-1 grid-flow-col grid-cols-2 grid-rows-4 gap-1.5 overflow-y-auto">
+						{steps.slice(0, activeStepCount).map((step, index) => (
+							<StepEnvelopeStepCard
+								key={STEP_KEYS[index]}
+								simple={simple}
+								compactInline
+								step={step}
+								stepIndex={index}
+								highlighted={highlighted === index}
+								onSelect={() => setSelection(index)}
+								activeStepCount={activeStepCount}
+								sustainStep={sustainStep}
+								levelKnobColor={levelKnobColor}
+								lineIndex={lineIndex}
+								envKind={envKind}
+								onLevelChange={(value) => updateStep(index, "level", value)}
+								onRateChange={(value) => updateStep(index, "rate", value)}
+								onSetSustain={() => setSustainStepForIndex(index)}
+								onSetEnd={() => setEndStepForIndex(index)}
+							/>
+						))}
+					</div>
+				</div>
+			) : (
+				<>
+					<div className="border-base-300/60 bg-base-300/30 relative min-h-0 flex-1 overflow-hidden rounded-xl border">
+						<canvas
+							ref={canvasRef}
+							className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+							style={{ imageRendering: "auto" }}
+							onPointerDown={handleCanvasPointerDown}
+							onPointerMove={handleCanvasPointerMove}
+							onPointerUp={handleCanvasPointerUp}
+							onPointerCancel={handleCanvasPointerUp}
+							onLostPointerCapture={handleCanvasPointerUp}
+							onPointerLeave={handleCanvasPointerLeave}
+						/>
+					</div>
+
+					<div
+						className={
+							simple
+								? "flex shrink-0 gap-1.5 overflow-x-auto"
+								: "grid shrink-0 grid-cols-[repeat(8,minmax(6rem,1fr))] gap-1.5 overflow-x-auto @min-[820px]:grid-cols-8"
+						}
+					>
+						{(simple ? steps.slice(0, activeStepCount) : steps).map(
+							(step, index) => (
+								<StepEnvelopeStepCard
+									key={STEP_KEYS[index]}
+									simple={simple}
+									compactInline={false}
+									step={step}
+									stepIndex={index}
+									highlighted={highlighted === index}
+									onSelect={() => setSelection(index)}
+									activeStepCount={activeStepCount}
+									sustainStep={sustainStep}
+									levelKnobColor={levelKnobColor}
+									lineIndex={lineIndex}
+									envKind={envKind}
+									onLevelChange={(value) => updateStep(index, "level", value)}
+									onRateChange={(value) => updateStep(index, "rate", value)}
+									onSetSustain={() => setSustainStepForIndex(index)}
+									onSetEnd={() => setEndStepForIndex(index)}
+								/>
+							),
+						)}
+					</div>
+				</>
+			)}
 		</div>
 	);
 });

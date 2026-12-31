@@ -26,9 +26,11 @@ function getQuickControl(type: FxSlotType): FxControlV1 | null {
 export default function PerformanceEffectSlot({
 	slot,
 	config,
+	knobSize = 96,
 }: {
 	slot: number;
 	config: Exclude<FxSlotConfig, { type: "empty" }>;
+	knobSize?: number;
 }) {
 	const id = useFxInstanceId(slot);
 	const setFxSlotParams = useSynthStore((s) => s.setFxSlotParams);
@@ -53,7 +55,7 @@ export default function PerformanceEffectSlot({
 			min={quickControl.min ?? 0}
 			max={quickControl.max ?? 1}
 			defaultValue={quickControl.defaultF32 ?? undefined}
-			size={96}
+			size={knobSize}
 			color={FX_UI_META[config.type].color}
 			modDestination={
 				quickControl.modDestinationKey

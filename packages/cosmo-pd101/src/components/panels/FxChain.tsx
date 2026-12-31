@@ -27,7 +27,8 @@ export default function FxChain({
 	layout,
 	selected,
 	onSelect,
-}: FxSelection & { layout: FxLayout }) {
+	knobSize,
+}: FxSelection & { layout: FxLayout; knobSize?: number }) {
 	const [dragging, setDragging] = useState<number | null>(null);
 	const draggedType = useSynthStore((s) =>
 		dragging === null ? null : s.fxSlots[dragging].type,
@@ -125,6 +126,7 @@ export default function FxChain({
 							layout={layout}
 							selected={selected}
 							onSelect={onSelect}
+							knobSize={knobSize}
 						/>
 					))}
 				</div>

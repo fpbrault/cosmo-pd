@@ -39,6 +39,18 @@
 		"fxPrefix": "FX"
 	},
 	"common": {
+		"macros": "Macros",
+		"effects": "Effects",
+		"compactTabs": {
+			"ariaLabel": "Synth sections",
+			"voice": "Voice",
+			"voiceTooltip": "Voice — oscillators, algorithms, routing, and portamento",
+			"envelope": "Envelope",
+			"envelopeTooltip": "Envelope — DCO pitch, DCW timbre, and DCA amplitude envelopes",
+			"effects": "Effects",
+			"effectsShort": "FX",
+			"effectsTooltip": "Effects — 6-slot audio effects chain"
+		},
 		"lineSelect": "Line Select",
 		"modulation": "Modulation",
 		"normal": "Normal",
@@ -1127,6 +1139,8 @@
 		"filterAuthor": "Filter author",
 		"clearAuthorFilters": "Clear author filters",
 		"filterTags": "Filter tags",
+		"all": "All",
+		"clear": "Clear",
 		"clearTagFilters": "Clear tag filters",
 		"sortName": "Name",
 		"sortBank": "Bank",
@@ -1332,6 +1346,18 @@
 			"level": "Level",
 			"loop": "Loop"
 		},
+		"macros": "Macros",
+		"effects": "Effects",
+		"compactTabs": {
+			"ariaLabel": "Synth sections",
+			"voice": "Voice",
+			"voiceTooltip": "Voice — oscillators, algorithms, routing, and portamento",
+			"envelope": "Envelope",
+			"envelopeTooltip": "Envelope — DCO pitch, DCW timbre, and DCA amplitude envelopes",
+			"effects": "Effects",
+			"effectsShort": "FX",
+			"effectsTooltip": "Effects — 6-slot audio effects chain"
+		},
 		"lineSelect": "Line Select",
 		"modulation": "Modulation",
 		"voice": "Voice",
@@ -1358,7 +1384,8 @@
 		"addEffectAria": "Add effect to slot",
 		"addButton": "+",
 		"moveAria": "Move {{label}}",
-		"changeTypeAria": "Change effect type ({{label}})"
+		"changeTypeAria": "Change effect type ({{label}})",
+		"closeEditorAria": "Close FX editor"
 	},
 	"modulePreset": {
 		"saveDialogTitle": "Save FX Preset As",

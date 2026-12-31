@@ -25,12 +25,18 @@ export default memo(function PerformanceLineSection({
 	onToggle,
 	onActivate,
 	embedded,
+	spacious = false,
+	centered = false,
+	knobSize = 48,
 }: {
 	line: PhaseLineModel;
 	expanded: boolean;
 	onToggle?: () => void;
 	onActivate: (slot: "a" | "b") => void;
 	embedded?: boolean;
+	spacious?: boolean;
+	centered?: boolean;
+	knobSize?: number;
 }) {
 	const { t } = useTranslation("synth");
 	const algorithms = usePhaseLineAlgorithms(line.algo, line.meta.lineIndex);
@@ -43,7 +49,7 @@ export default memo(function PerformanceLineSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex w-[12.5rem] shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${expanded && !embedded ? "flex-1" : !expanded ? "w-[5.25rem] shrink-0" : ""} ${lineInactive ? "opacity-55 saturate-50" : ""}`}
+			className={`${embedded ? `flex ${spacious ? "w-[16rem]" : "w-[12.5rem]"} shrink-0 flex-col overflow-hidden` : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${expanded && !embedded ? "flex-1" : !expanded ? "w-[5.25rem] shrink-0" : ""} ${lineInactive ? "opacity-55 saturate-50" : ""}`}
 			data-testid={`simple-line-${lineIndex}-section`}
 			data-line-index={lineIndex}
 		>
@@ -86,7 +92,11 @@ export default memo(function PerformanceLineSection({
 				</div>
 			) : (
 				<div
-					className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-0.5"
+					className={
+						centered
+							? `flex min-h-0 flex-1 flex-col justify-center ${spacious ? "gap-3" : "gap-1.5"}`
+							: "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-0.5"
+					}
 					data-testid="simple-line-editor"
 					data-line-index={lineIndex}
 				>
@@ -116,7 +126,7 @@ export default memo(function PerformanceLineSection({
 							labelClassName={LINE_LABEL_CLASS}
 							value={line.parameters.level}
 							onChange={line.parameters.setLevel}
-							size={48}
+							size={knobSize}
 							variant="accent"
 							color={lineColor}
 							modDestination={lineIndex === 1 ? "line1DcaBase" : "line2DcaBase"}
@@ -128,7 +138,7 @@ export default memo(function PerformanceLineSection({
 							labelClassName={LINE_LABEL_CLASS}
 							value={line.parameters.warpAmount}
 							onChange={line.parameters.setWarpAmount}
-							size={48}
+							size={knobSize}
 							variant="accent"
 							color={lineColor}
 							modDestination={lineIndex === 1 ? "line1DcwBase" : "line2DcwBase"}
@@ -149,7 +159,7 @@ export default memo(function PerformanceLineSection({
 									: (value) =>
 											line.parameters.setDetuneOctave?.(Math.round(value))
 							}
-							size={48}
+							size={knobSize}
 							min={
 								lineIndex === 1 ? LINE_BASE_OCTAVE_MIN : LINE_DETUNE_OCTAVE_MIN
 							}
@@ -180,7 +190,7 @@ export default memo(function PerformanceLineSection({
 								min={0}
 								max={1}
 								step={0.001}
-								size={48}
+								size={knobSize}
 								variant="accent"
 								color={lineColor}
 								modDestination={blendDestination}
