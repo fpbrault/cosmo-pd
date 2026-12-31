@@ -1,21 +1,27 @@
 import {
 	type Auv3FitMode,
+	type Auv3HostedLayoutPolicy,
 	type Auv3HostFitLayout,
+	computeAuv3AvailableVirtualHeight,
 	computeAuv3HostFitLayout,
 	computeRendererFrameLayout,
 	type PresetManagerController,
 	PresetManagerProvider,
+	resolveAuv3HostedLayoutPolicy,
 	SYNTH_RENDERER_DESIGN_HEIGHT,
 	SYNTH_RENDERER_MIN_ASPECT_RATIO,
+	type SynthHostedLayoutConfig,
 	SynthRenderer,
 	useSynthPresetManager,
 	useSynthStore,
+	useSynthUiStore,
 } from "@cosmo/cosmo-pd101";
 import {
 	type CSSProperties,
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -38,6 +44,7 @@ type HostSize = {
 	height: number;
 	scale?: number;
 	deviceLandscapeAspectRatio?: number;
+	deviceLandscapeHeight?: number;
 	fitMode?: Auv3FitMode;
 	reason?: string;
 };
@@ -57,9 +64,21 @@ type PluginRendererLayout = {
 	scaledHeight: number;
 	offsetX: number;
 	offsetY: number;
+	needsScroll: boolean;
 };
 
-const AUV3_HOSTED_SCROLLBAR_GUTTER_PX = 32;
+const DEFAULT_HOSTED_LAYOUT_POLICY: Auv3HostedLayoutPolicy = {
+	mode: "full",
+	forceSimpleMode: false,
+	showVisualizer: true,
+	showKeyboard: true,
+	showKeyboardToggle: true,
+	hideSidebarScope: false,
+	isFullLayout: true,
+	compactLibrary: false,
+	targetNaturalHeight: SYNTH_RENDERER_DESIGN_HEIGHT,
+	verticalAlign: "center",
+};
 
 declare global {
 	interface Window {
@@ -85,6 +104,7 @@ function toPluginRendererLayout({
 		scaledHeight: frameHeight * frameScale,
 		offsetX: 0,
 		offsetY: 0,
+		needsScroll: false,
 	};
 }
 
@@ -99,13 +119,37 @@ function toAuv3PluginRendererLayout(
 		scaledHeight: layout.scaledHeight,
 		offsetX: layout.offsetX,
 		offsetY: layout.offsetY,
+		needsScroll: layout.needsScroll ?? false,
 	};
+}
+
+function hostedPoliciesMatch(
+	current: Auv3HostedLayoutPolicy,
+	next: Auv3HostedLayoutPolicy,
+) {
+	return (
+		current.mode === next.mode &&
+		current.forceSimpleMode === next.forceSimpleMode &&
+		current.showVisualizer === next.showVisualizer &&
+		current.showKeyboard === next.showKeyboard &&
+		current.showKeyboardToggle === next.showKeyboardToggle &&
+		current.hideSidebarScope === next.hideSidebarScope &&
+		current.isFullLayout === next.isFullLayout &&
+		current.compactLibrary === next.compactLibrary &&
+		Math.abs(current.targetNaturalHeight - next.targetNaturalHeight) < 0.5 &&
+		current.verticalAlign === next.verticalAlign
+	);
 }
 
 function getScreenLandscapeAspectRatio() {
 	const width = Math.max(window.screen.width, window.screen.height);
 	const height = Math.min(window.screen.width, window.screen.height);
 	return height > 0 ? width / height : 4 / 3;
+}
+
+function getScreenLandscapeHeight() {
+	const height = Math.min(window.screen.width, window.screen.height);
+	return height > 0 ? height : undefined;
 }
 
 function isValidHostSize(value: HostSize | undefined): value is HostSize {
@@ -139,6 +183,7 @@ function getAuv3HostBounds({
 			width: bounds.width,
 			height: bounds.height,
 			deviceLandscapeAspectRatio: nativeHostSize?.deviceLandscapeAspectRatio,
+			deviceLandscapeHeight: nativeHostSize?.deviceLandscapeHeight,
 			fitMode: nativeHostSize?.fitMode,
 		};
 	}
@@ -148,6 +193,7 @@ function getAuv3HostBounds({
 			width: viewport.width,
 			height: viewport.height,
 			deviceLandscapeAspectRatio: nativeHostSize?.deviceLandscapeAspectRatio,
+			deviceLandscapeHeight: nativeHostSize?.deviceLandscapeHeight,
 			fitMode: nativeHostSize?.fitMode,
 		};
 	}
@@ -169,7 +215,8 @@ function layoutsMatch(
 		Math.abs(current.scaledWidth - next.scaledWidth) < 0.5 &&
 		Math.abs(current.scaledHeight - next.scaledHeight) < 0.5 &&
 		Math.abs(current.offsetX - next.offsetX) < 0.5 &&
-		Math.abs(current.offsetY - next.offsetY) < 0.5
+		Math.abs(current.offsetY - next.offsetY) < 0.5 &&
+		current.needsScroll === next.needsScroll
 	);
 }
 
@@ -210,6 +257,13 @@ export default function PluginPage({
 			window.navigator.maxTouchPoints > 1);
 	const applyPreset = useSynthStore((s) => s.applyPreset);
 	const gatherPresetState = useSynthStore((s) => s.gatherPresetState);
+	const workspaceMode =
+		useSynthUiStore((s) => s.workspaceMode) ?? "performance";
+	const libraryModeOpen = useSynthUiStore((s) => s.libraryModeOpen) ?? false;
+	const keyboardVisible = useSynthUiStore((s) => s.keyboardVisible) ?? true;
+	const setKeyboardVisible = useSynthUiStore((s) => s.setKeyboardVisible);
+	const [hostedLayoutPolicy, setHostedLayoutPolicy] =
+		useState<Auv3HostedLayoutPolicy>(DEFAULT_HOSTED_LAYOUT_POLICY);
 
 	const frameRef = useRef<HTMLDivElement | null>(null);
 	const hostedScrollViewportRef = useRef<HTMLDivElement | null>(null);
@@ -317,7 +371,7 @@ export default function PluginPage({
 		presetManagerRef.current = presetManager;
 	}, [presetManager]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const element = frameRef.current;
 		if (!element) {
 			return;
@@ -326,6 +380,7 @@ export default function PluginPage({
 		const updateFrameSize = (event?: Event) => {
 			const bounds = element.getBoundingClientRect();
 			let nextLayout: PluginRendererLayout | null = null;
+			let nextPolicy: Auv3HostedLayoutPolicy | null = null;
 
 			if (isAuv3WebView) {
 				const nativeHostSize =
@@ -337,16 +392,43 @@ export default function PluginPage({
 					nativeHostSize,
 					preferNativeHostSize: !event || event.type === "cz-host-size-changed",
 				});
-				const fitLayout = computeAuv3HostFitLayout({
-					hostWidth: isIosHostedAuv3
-						? Math.max(hostBounds.width - AUV3_HOSTED_SCROLLBAR_GUTTER_PX, 1)
-						: hostBounds.width,
-					hostHeight: hostBounds.height,
-					deviceLandscapeAspectRatio:
-						hostBounds.deviceLandscapeAspectRatio ??
-						getScreenLandscapeAspectRatio(),
-					fitMode: hostBounds.fitMode ?? resolvedAuv3FitMode,
-				});
+				const aspectRatio =
+					hostBounds.deviceLandscapeAspectRatio ??
+					getScreenLandscapeAspectRatio();
+				const effectiveFitMode = hostBounds.fitMode ?? resolvedAuv3FitMode;
+				let fitLayout: Auv3HostFitLayout | null = null;
+				if (isIosHostedAuv3 && effectiveFitMode === "fit-width") {
+					const availableVirtualHeight = computeAuv3AvailableVirtualHeight({
+						hostWidth: hostBounds.width,
+						hostHeight: hostBounds.height,
+						deviceLandscapeAspectRatio: aspectRatio,
+					});
+					nextPolicy = resolveAuv3HostedLayoutPolicy({
+						workspaceMode,
+						hostHeight: hostBounds.height,
+						deviceLandscapeHeight:
+							hostBounds.deviceLandscapeHeight ?? getScreenLandscapeHeight(),
+						availableVirtualHeight:
+							availableVirtualHeight ?? SYNTH_RENDERER_DESIGN_HEIGHT,
+						libraryModeOpen,
+						keyboardVisible,
+					});
+					fitLayout = computeAuv3HostFitLayout({
+						hostWidth: hostBounds.width,
+						hostHeight: hostBounds.height,
+						deviceLandscapeAspectRatio: aspectRatio,
+						fitMode: "fit-bounds",
+						frameHeight: nextPolicy.targetNaturalHeight,
+						verticalAlign: nextPolicy.verticalAlign,
+					});
+				} else {
+					fitLayout = computeAuv3HostFitLayout({
+						hostWidth: hostBounds.width,
+						hostHeight: hostBounds.height,
+						deviceLandscapeAspectRatio: aspectRatio,
+						fitMode: effectiveFitMode,
+					});
+				}
 				nextLayout = fitLayout ? toAuv3PluginRendererLayout(fitLayout) : null;
 			} else {
 				const availableWidth = bounds.width;
@@ -367,15 +449,25 @@ export default function PluginPage({
 				});
 				nextLayout = sharedLayout ? toPluginRendererLayout(sharedLayout) : null;
 			}
+
+			if (nextPolicy) {
+				const resolvedPolicy = nextPolicy;
+				setHostedLayoutPolicy((current) =>
+					hostedPoliciesMatch(current, resolvedPolicy)
+						? current
+						: resolvedPolicy,
+				);
+			}
 			if (!nextLayout) {
 				return;
 			}
 
+			const resolvedLayout = nextLayout;
 			setRendererFrame((current) => {
-				if (layoutsMatch(current, nextLayout)) {
+				if (layoutsMatch(current, resolvedLayout)) {
 					return current;
 				}
-				return nextLayout;
+				return resolvedLayout;
 			});
 		};
 
@@ -400,8 +492,51 @@ export default function PluginPage({
 		isIosHost,
 		isIosHostedAuv3,
 		isLikelyIosDevice,
+		keyboardVisible,
+		libraryModeOpen,
 		resolvedAuv3FitMode,
+		workspaceMode,
 	]);
+
+	const handleHostedKeyboardToggle = useCallback(() => {
+		if (!hostedLayoutPolicy.showKeyboardToggle) {
+			return;
+		}
+		setKeyboardVisible?.(!keyboardVisible);
+	}, [
+		hostedLayoutPolicy.showKeyboardToggle,
+		keyboardVisible,
+		setKeyboardVisible,
+	]);
+
+	const hostedLayout = useMemo<SynthHostedLayoutConfig | undefined>(() => {
+		if (!isIosHostedAuv3) return undefined;
+		return {
+			forceSimpleMode: hostedLayoutPolicy.forceSimpleMode,
+			showVisualizer: hostedLayoutPolicy.showVisualizer,
+			showKeyboard: hostedLayoutPolicy.showKeyboard,
+			showKeyboardToggle: hostedLayoutPolicy.showKeyboardToggle,
+			hideSidebarScope: hostedLayoutPolicy.hideSidebarScope,
+			compactLibrary: hostedLayoutPolicy.compactLibrary,
+			onKeyboardToggle: handleHostedKeyboardToggle,
+		};
+	}, [
+		handleHostedKeyboardToggle,
+		hostedLayoutPolicy.compactLibrary,
+		hostedLayoutPolicy.forceSimpleMode,
+		hostedLayoutPolicy.hideSidebarScope,
+		hostedLayoutPolicy.showKeyboard,
+		hostedLayoutPolicy.showKeyboardToggle,
+		hostedLayoutPolicy.showVisualizer,
+		isIosHostedAuv3,
+	]);
+
+	const needsHostedScroll = rendererFrame?.needsScroll ?? false;
+	useEffect(() => {
+		if (!needsHostedScroll && hostedScrollViewportRef.current) {
+			hostedScrollViewportRef.current.scrollTop = 0;
+		}
+	}, [needsHostedScroll]);
 
 	useEffect(() => {
 		if (!bridgeReady) {
@@ -502,6 +637,22 @@ export default function PluginPage({
 	const scaledHeight =
 		rendererFrame?.scaledHeight ?? frameHeight * displayScale;
 
+	useLayoutEffect(() => {
+		const root = document.documentElement;
+		if (isIosHostedAuv3 && displayScale < 0.98) {
+			const popoverScale = Math.min(1, Math.max(0.62, displayScale * 1.12));
+			root.style.setProperty("--cz-popover-scale", popoverScale.toFixed(3));
+			root.setAttribute("data-auv3-popover-scaled", "true");
+		} else {
+			root.style.removeProperty("--cz-popover-scale");
+			root.removeAttribute("data-auv3-popover-scaled");
+		}
+		return () => {
+			root.style.removeProperty("--cz-popover-scale");
+			root.removeAttribute("data-auv3-popover-scaled");
+		};
+	}, [displayScale, isIosHostedAuv3]);
+
 	const zoomStyle: CSSProperties = {
 		width: frameWidth,
 		height: frameHeight,
@@ -562,6 +713,7 @@ export default function PluginPage({
 					) : undefined
 				}
 				disableAudioGate
+				hostedLayout={hostedLayout}
 				miniKeyboard={{
 					activeNotes: runtime.activeNotes,
 					noteVelocities: runtime.noteVelocities,
@@ -584,17 +736,25 @@ export default function PluginPage({
 				<div
 					ref={frameRef}
 					data-auv3-hosted
-					className="bg-cz-panel relative h-full w-full overflow-hidden"
+					data-auv3-mode={hostedLayoutPolicy.mode}
+					data-auv3-scroll={needsHostedScroll ? "true" : "false"}
+					className="relative h-full w-full overflow-hidden bg-black"
 				>
 					<div
 						ref={hostedScrollViewportRef}
 						id="auv3-hosted-scroll-viewport"
-						className="h-full w-[calc(100%_-_2rem)] overflow-x-hidden overflow-y-auto"
+						className={
+							needsHostedScroll
+								? "h-full w-[calc(100%_-_2rem)] overflow-x-hidden overflow-y-auto"
+								: "h-full w-full overflow-hidden"
+						}
 					>
-						<div className="relative w-full" style={{ height: scaledHeight }}>
+						<div className="relative h-full w-full">
 							<div
-								className="absolute top-0 left-0 overflow-hidden"
+								className="absolute overflow-hidden"
 								style={{
+									left: rendererFrame?.offsetX ?? 0,
+									top: rendererFrame?.offsetY ?? 0,
 									width: scaledWidth,
 									height: scaledHeight,
 								}}
@@ -608,7 +768,9 @@ export default function PluginPage({
 							</div>
 						</div>
 					</div>
-					<Auv3HostedScrollbar viewportRef={hostedScrollViewportRef} />
+					{needsHostedScroll ? (
+						<Auv3HostedScrollbar viewportRef={hostedScrollViewportRef} />
+					) : null}
 					{startupScreen}
 				</div>
 			);

@@ -1,8 +1,20 @@
 export { default as MidiLearnPanel } from "./components/panels/midi/MidiLearnPanel";
 export {
+	AUV3_ADVANCED_COMPACT_HEIGHT,
+	AUV3_COMPACT_LIBRARY_MAX_HEIGHT,
+	AUV3_COMPACT_LIBRARY_MIN_HEIGHT,
+	AUV3_FULL_HEIGHT_FALLBACK_PX,
+	AUV3_FULL_HEIGHT_SCREEN_RATIO,
+	AUV3_SIMPLE_COMPACT_HEIGHT,
 	type Auv3FitMode,
+	type Auv3HostedLayoutMode,
+	type Auv3HostedLayoutPolicy,
 	type Auv3HostFitLayout,
+	type Auv3VerticalAlign,
+	computeAuv3AvailableVirtualHeight,
 	computeAuv3HostFitLayout,
+	isAuv3FullHeightHost,
+	resolveAuv3HostedLayoutPolicy,
 } from "./components/renderer/auv3HostFitLayout";
 export {
 	computeRendererFrameLayout,
@@ -15,6 +27,7 @@ export {
 export {
 	default as SynthRenderer,
 	SharedSynthRenderer,
+	type SynthHostedLayoutConfig,
 	type SynthRendererProps,
 } from "./components/renderer/SynthRenderer";
 export {
