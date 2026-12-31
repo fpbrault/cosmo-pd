@@ -1,11 +1,15 @@
-import type { PointerEvent as ReactPointerEvent } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useEffect,
+	useRef,
+} from "react";
 import Button from "@/components/controls/Button";
 import type { KeyConfig } from "./miniKeyboardLayout";
 
 const WHITE_KEY_CLASS_NAME =
-	"relative flex h-full flex-1 flex-col justify-end rounded-b-xs border border-cz-border/75 bg-white shadow-sm transition-all";
+	"relative flex h-full flex-1 flex-col justify-end rounded-b-xs border border-cz-border/75 bg-white shadow-sm transition-all select-none";
 const BLACK_KEY_CLASS_NAME =
-	"absolute top-0 z-10 h-5/7 -translate-x-1/2 rounded-b-xs border border-cz-border/80 bg-cz-inset shadow-md transition-all";
+	"absolute top-0 z-10 h-5/7 -translate-x-1/2 rounded-b-xs border border-cz-border/80 bg-cz-inset shadow-md transition-all select-none";
 
 function PianoKey({
 	note,
@@ -40,9 +44,9 @@ function PianoKey({
 	const noteName = `${label}${octave}`;
 	const showOctaveLabel = !black && label === "C";
 	const whitePcLabelClassName =
-		"pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-center font-bold font-mono text-[0.68rem] text-cz-cream-dim leading-none";
+		"pointer-events-none select-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-center font-bold font-mono text-[0.68rem] text-cz-cream-dim leading-none";
 	const blackPcLabelClassName =
-		"pointer-events-none absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold font-mono text-[0.7rem] text-cz-cream-dim leading-none";
+		"pointer-events-none select-none absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold font-mono text-[0.7rem] text-cz-cream-dim leading-none";
 
 	return (
 		<Button
@@ -67,6 +71,8 @@ function PianoKey({
 			) : null}
 			{pcKeyLabel ? (
 				<span
+					aria-hidden="true"
+					draggable={false}
 					className={black ? blackPcLabelClassName : whitePcLabelClassName}
 					data-mini-pc-label={note}
 				>
@@ -75,7 +81,9 @@ function PianoKey({
 			) : null}
 			{showOctaveLabel ? (
 				<span
-					className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-center font-mono text-[0.72rem] leading-none font-semibold text-gray-500"
+					aria-hidden="true"
+					draggable={false}
+					className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-center font-mono text-[0.72rem] leading-none font-semibold text-gray-500 select-none"
 					data-mini-note-label={note}
 				>
 					{noteName}
@@ -107,8 +115,36 @@ export default function MiniKeyboardKeybed({
 	onKeyPointerDown,
 	pcKeyLabels,
 }: MiniKeyboardKeybedProps) {
+	const keybedRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		const element = keybedRef.current;
+		if (!element) return;
+
+		const preventNativeTouchSelection = (event: Event) => {
+			if (event.cancelable) {
+				event.preventDefault();
+			}
+		};
+
+		element.addEventListener("touchstart", preventNativeTouchSelection, {
+			passive: false,
+		});
+		element.addEventListener("selectstart", preventNativeTouchSelection);
+		element.addEventListener("contextmenu", preventNativeTouchSelection);
+
+		return () => {
+			element.removeEventListener("touchstart", preventNativeTouchSelection);
+			element.removeEventListener("selectstart", preventNativeTouchSelection);
+			element.removeEventListener("contextmenu", preventNativeTouchSelection);
+		};
+	}, []);
+
 	return (
-		<div className="border-cz-border/70 bg-cz-inset relative h-full min-w-0 flex-1 overflow-hidden rounded-none border border-x-0 border-b-0 px-2">
+		<div
+			ref={keybedRef}
+			className="border-cz-border/70 bg-cz-inset relative h-full min-w-0 flex-1 touch-none overflow-hidden rounded-none border border-x-0 border-b-0 px-2 select-none"
+		>
 			<div className="border-cz-border/65 bg-cz-surface relative flex h-full gap-0.5 overflow-hidden rounded-md border p-1">
 				{whiteKeys.map((key) => (
 					<PianoKey

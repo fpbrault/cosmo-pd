@@ -190,6 +190,39 @@ describe("MiniKeyboardOverlay", () => {
 		expect(container.querySelectorAll("[data-mini-pc-label]")).toHaveLength(0);
 	});
 
+	it("marks key labels as non-interactible and prevents touch selection events on the keybed", () => {
+		const { container } = renderOverlay();
+		const c2Key = getKey(container, 36);
+		const pcLabel = c2Key.querySelector('[data-mini-pc-label="36"]');
+		const noteLabel = c2Key.querySelector('[data-mini-note-label="36"]');
+
+		expect(pcLabel).toHaveAttribute("aria-hidden", "true");
+		expect(pcLabel).toHaveClass("pointer-events-none", "select-none");
+		expect(noteLabel).toHaveAttribute("aria-hidden", "true");
+		expect(noteLabel).toHaveClass("pointer-events-none", "select-none");
+
+		const touchStartEvent = new Event("touchstart", {
+			bubbles: true,
+			cancelable: true,
+		});
+		c2Key.dispatchEvent(touchStartEvent);
+		expect(touchStartEvent.defaultPrevented).toBe(true);
+
+		const selectStartEvent = new Event("selectstart", {
+			bubbles: true,
+			cancelable: true,
+		});
+		c2Key.dispatchEvent(selectStartEvent);
+		expect(selectStartEvent.defaultPrevented).toBe(true);
+
+		const contextMenuEvent = new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+		});
+		c2Key.dispatchEvent(contextMenuEvent);
+		expect(contextMenuEvent.defaultPrevented).toBe(true);
+	});
+
 	it("scales held key color opacity from velocity in velocity mode", () => {
 		const { container } = renderOverlay({
 			activeNotes: [36, 37, 38],
