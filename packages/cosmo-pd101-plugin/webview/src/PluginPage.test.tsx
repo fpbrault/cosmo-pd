@@ -391,8 +391,7 @@ describe("PluginPage", () => {
 			expect.objectContaining({
 				hostWidth: 684,
 				hostHeight: 456,
-				fitMode: "fit-width",
-				scrollbarGutter: 32,
+				fitMode: "fit-bounds",
 			}),
 		);
 		expect(hostedViewport).toHaveAttribute("data-auv3-hosted");
@@ -406,11 +405,11 @@ describe("PluginPage", () => {
 		expect(scaledFrame).toBeInstanceOf(HTMLElement);
 		expect((scaledFrame as HTMLElement).style.transform).toBe("scale(0.5)");
 		expect((scaledFrame as HTMLElement).style.transformOrigin).toBe("top left");
-		expect(contentWrapper.className).toContain("top-0");
+		expect(contentWrapper.style.top).toBe("0px");
 		expect(contentWrapper.style.left).toBe("0px");
 		expect(contentWrapper.style.width).toBe("684px");
 		expect(contentWrapper.style.height).toBe("456px");
-		expect(scrollSpacer.style.height).toBe("456px");
+		expect(scrollSpacer.className).toContain("h-full");
 	});
 
 	it("keeps the containing AUv3 app off the hosted layout path", () => {
@@ -481,8 +480,7 @@ describe("PluginPage", () => {
 					hostWidth: 768,
 					hostHeight: 1024,
 					deviceLandscapeAspectRatio: 4 / 3,
-					fitMode: "fit-width",
-					scrollbarGutter: 32,
+					fitMode: "fit-bounds",
 				}),
 			);
 		} finally {
@@ -543,8 +541,7 @@ describe("PluginPage", () => {
 					hostWidth: 684,
 					hostHeight: 456,
 					deviceLandscapeAspectRatio: 16 / 11,
-					fitMode: "fit-width",
-					scrollbarGutter: 32,
+					fitMode: "fit-bounds",
 				}),
 			);
 		} finally {
@@ -1070,8 +1067,7 @@ describe("PluginPage", () => {
 					hostWidth: 800,
 					hostHeight: 600,
 					deviceLandscapeAspectRatio: 16 / 11,
-					fitMode: "fit-width",
-					scrollbarGutter: 32,
+					fitMode: "fit-bounds",
 				}),
 			);
 		});
@@ -1131,8 +1127,7 @@ describe("PluginPage", () => {
 						hostWidth: 900,
 						hostHeight: 700,
 						deviceLandscapeAspectRatio: 4 / 3,
-						fitMode: "fit-width",
-						scrollbarGutter: 32,
+						fitMode: "fit-bounds",
 					}),
 				);
 			});
@@ -1141,22 +1136,23 @@ describe("PluginPage", () => {
 		}
 	});
 
-	it("omits the scrollbar gutter and hides viz/keyboard in Short Simple hosted iOS AUv3", async () => {
+	it("omits the scrollbar gutter and hides viz/keyboard in Compact hosted iOS AUv3", async () => {
 		window.__czHostPlatform = "ios";
 		window.__czRuntimeMode = "auv3-hosted";
 		window.__czHostSize = {
 			width: 782,
 			height: 272,
 			deviceLandscapeAspectRatio: 1024 / 715,
+			deviceLandscapeHeight: 715,
 			fitMode: "fit-width",
 		};
 		mockComputeAuv3HostFitLayout.mockReturnValue({
 			aspectRatio: 1024 / 715,
 			naturalWidth: 1306,
-			naturalHeight: 454,
+			naturalHeight: 312,
 			scale: 782 / 1306,
 			scaledWidth: 782,
-			scaledHeight: 272,
+			scaledHeight: 187,
 			offsetX: 0,
 			offsetY: 0,
 			needsScroll: false,
@@ -1168,7 +1164,7 @@ describe("PluginPage", () => {
 		const renderer = await findByTestId("synth-renderer");
 		const hostedViewport = container.firstElementChild as HTMLElement;
 
-		expect(hostedViewport).toHaveAttribute("data-auv3-tier", "compact");
+		expect(hostedViewport).toHaveAttribute("data-auv3-mode", "compact");
 		expect(hostedViewport).toHaveAttribute("data-auv3-scroll", "false");
 		expect(container.querySelector("#auv3-hosted-scroll-viewport")).toHaveClass(
 			"w-full",
@@ -1178,13 +1174,14 @@ describe("PluginPage", () => {
 		expect(renderer).toHaveAttribute("data-hosted-keys", "false");
 	});
 
-	it("swaps visualizer for keyboard when toggling keys in Medium Simple hosted iOS AUv3", async () => {
+	it("disables keyboard toggle in Short hosted height without mutating persisted state", async () => {
 		window.__czHostPlatform = "ios";
 		window.__czRuntimeMode = "auv3-hosted";
 		window.__czHostSize = {
 			width: 782,
-			height: 384,
-			deviceLandscapeAspectRatio: 1024 / 715,
+			height: 272,
+			deviceLandscapeAspectRatio: 1194 / 834,
+			deviceLandscapeHeight: 834,
 			fitMode: "fit-width",
 		};
 
@@ -1194,27 +1191,15 @@ describe("PluginPage", () => {
 		const renderer = await findByTestId("synth-renderer");
 		const hostedViewport = container.firstElementChild as HTMLElement;
 
-		expect(hostedViewport).toHaveAttribute("data-auv3-tier", "medium");
-		expect(renderer).toHaveAttribute("data-hosted-viz", "true");
+		expect(hostedViewport).toHaveAttribute("data-auv3-mode", "compact");
+		expect(renderer).toHaveAttribute("data-hosted-viz", "false");
 		expect(renderer).toHaveAttribute("data-hosted-keys", "false");
 
 		act(() => {
 			mockLastHostedLayout.current?.onKeyboardToggle();
 		});
 
-		await vi.waitFor(() => {
-			expect(renderer).toHaveAttribute("data-hosted-viz", "false");
-			expect(renderer).toHaveAttribute("data-hosted-keys", "true");
-		});
+		expect(renderer).toHaveAttribute("data-hosted-keys", "false");
 		expect(mockSynthUiStoreState.setKeyboardVisible).not.toHaveBeenCalled();
-
-		act(() => {
-			mockLastHostedLayout.current?.onKeyboardToggle();
-		});
-
-		await vi.waitFor(() => {
-			expect(renderer).toHaveAttribute("data-hosted-viz", "true");
-			expect(renderer).toHaveAttribute("data-hosted-keys", "false");
-		});
 	});
 });

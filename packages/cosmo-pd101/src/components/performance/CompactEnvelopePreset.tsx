@@ -43,6 +43,8 @@ type CompactEnvelopePresetProps = {
 	onEditorToggle: () => void;
 	onPresetOpen: () => void;
 	large?: boolean;
+	inlineEditor?: boolean;
+	fullWidth?: boolean;
 };
 
 export default memo(function CompactEnvelopePreset({
@@ -57,6 +59,8 @@ export default memo(function CompactEnvelopePreset({
 	onEditorToggle,
 	onPresetOpen,
 	large = false,
+	inlineEditor = false,
+	fullWidth = false,
 }: CompactEnvelopePresetProps) {
 	const { t } = useTranslation("synth");
 	const [presetOpen, setPresetOpen] = useState(false);
@@ -73,7 +77,7 @@ export default memo(function CompactEnvelopePreset({
 
 	return (
 		<div
-			className={`bg-cz-inset/80 flex max-w-[18rem] min-w-0 flex-1 flex-col gap-1 rounded-md border p-1 ${editorOpen ? border : "border-cz-body"}`}
+			className={`bg-cz-inset/80 flex min-w-0 flex-1 flex-col gap-1 rounded-md border p-1 ${fullWidth ? "" : "max-w-[18rem]"} ${editorOpen ? border : "border-cz-body"}`}
 			data-testid={`simple-envelope-${envKind}`}
 		>
 			<button
@@ -131,7 +135,7 @@ export default memo(function CompactEnvelopePreset({
 				placement="top"
 			>
 				<div
-					className={`grid max-h-[45vh] max-w-[calc(100vw-2rem)] grid-cols-3 gap-1 overflow-y-auto p-1.5 ${presetOptions.length > 9 ? "w-[40rem] sm:grid-cols-4" : "w-[30rem]"}`}
+					className={`grid max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] grid-cols-3 gap-1 overflow-y-auto p-1.5 ${presetOptions.length > 9 ? "w-[40rem] sm:grid-cols-4" : "w-[30rem]"}`}
 				>
 					{presetOptions.map((option) => (
 						<button
@@ -158,46 +162,48 @@ export default memo(function CompactEnvelopePreset({
 					))}
 				</div>
 			</Popover>
-			<Popover
-				open={editorOpen}
-				onClose={onEditorToggle}
-				triggerRef={editorTriggerRef}
-				role="dialog"
-				modal={false}
-				closeOnOutsidePress={false}
-				ariaLabel={editLabel}
-				placement="top"
-			>
-				<div className="h-[22rem] w-[min(54rem,calc(100vw-2rem))] bg-[#373739] p-2.5 [@media(705px<height<=800px)]:[zoom:0.78] [@media(800px<height<=895px)]:[zoom:0.88] [@media(max-height:705px)]:[zoom:0.68]">
-					<StepEnvelopeEditor
-						simple
-						title={t("simpleMode.envelope.title", labels)}
-						env={envelope}
-						onChange={onApply}
-						color={color}
-						levelKnobColor={lineColor}
-						lineIndex={lineIndex}
-						envKind={envKind}
-						headerRightActions={
-							<EnvelopeKeyFollowControl
-								envKind={envKind}
-								lineIndex={lineIndex}
-								envelopes={envelopes}
-							/>
-						}
-						headerEnd={
-							<button
-								type="button"
-								aria-label={t("simpleMode.envelope.close", labels)}
-								onClick={onEditorToggle}
-								className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-8 rounded-sm p-0 hover:brightness-125"
-							>
-								<MdClose size={17} />
-							</button>
-						}
-					/>
-				</div>
-			</Popover>
+			{!inlineEditor ? (
+				<Popover
+					open={editorOpen}
+					onClose={onEditorToggle}
+					triggerRef={editorTriggerRef}
+					role="dialog"
+					modal={false}
+					closeOnOutsidePress={false}
+					ariaLabel={editLabel}
+					placement="top"
+				>
+					<div className="cz-envelope-popover-body h-[22rem] w-[min(54rem,calc(100vw-2rem))] bg-[#373739] p-2.5 [@media(705px<height<=800px)]:[zoom:0.78] [@media(800px<height<=895px)]:[zoom:0.88] [@media(max-height:705px)]:[zoom:0.68]">
+						<StepEnvelopeEditor
+							simple
+							title={t("simpleMode.envelope.title", labels)}
+							env={envelope}
+							onChange={onApply}
+							color={color}
+							levelKnobColor={lineColor}
+							lineIndex={lineIndex}
+							envKind={envKind}
+							headerRightActions={
+								<EnvelopeKeyFollowControl
+									envKind={envKind}
+									lineIndex={lineIndex}
+									envelopes={envelopes}
+								/>
+							}
+							headerEnd={
+								<button
+									type="button"
+									aria-label={t("simpleMode.envelope.close", labels)}
+									onClick={onEditorToggle}
+									className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-8 rounded-sm p-0 hover:brightness-125"
+								>
+									<MdClose size={17} />
+								</button>
+							}
+						/>
+					</div>
+				</Popover>
+			) : null}
 		</div>
 	);
 });

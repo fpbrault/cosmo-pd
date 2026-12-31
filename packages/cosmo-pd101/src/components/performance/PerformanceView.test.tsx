@@ -33,6 +33,26 @@ vi.mock("./PerformanceAudioDisplay", () => ({
 	default: () => <div data-testid="performance-audio-display" />,
 }));
 
+vi.mock("./CompactPerformanceControls", () => ({
+	default: ({
+		selected,
+		onSelect,
+	}: {
+		selected: number | null;
+		onSelect: (slot: number | null) => void;
+	}) => (
+		<div data-testid="performance-controls" data-compact-tabbed="true">
+			<button
+				type="button"
+				data-testid="select-fx-slot-0"
+				onClick={() => onSelect(selected === 0 ? null : 0)}
+			>
+				select slot 0
+			</button>
+		</div>
+	),
+}));
+
 vi.mock("./PerformanceControlsPanel", () => ({
 	default: ({
 		selected,
@@ -142,24 +162,12 @@ describe("PerformanceView", () => {
 		);
 	});
 
-	it("mounts a dismissible compact FX editor overlay when visualizer is hidden", () => {
+	it("passes FX slot selection into CompactPerformanceControls when visualizer is hidden", () => {
 		mockUiState.simpleExpandedSection = "effects";
 		renderPerformanceView({ showVisualizer: false });
 
-		expect(
-			screen.queryByTestId("compact-fx-editor-overlay"),
-		).not.toBeInTheDocument();
-
+		expect(screen.queryByTestId("fx-editor")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTestId("select-fx-slot-0"));
-		expect(screen.getByTestId("compact-fx-editor-overlay")).toBeInTheDocument();
-		expect(screen.getByTestId("fx-editor")).toHaveAttribute(
-			"data-compact",
-			"true",
-		);
-
-		fireEvent.click(screen.getByRole("button", { name: "Close FX editor" }));
-		expect(
-			screen.queryByTestId("compact-fx-editor-overlay"),
-		).not.toBeInTheDocument();
+		expect(screen.getByTestId("performance-controls")).toBeInTheDocument();
 	});
 });

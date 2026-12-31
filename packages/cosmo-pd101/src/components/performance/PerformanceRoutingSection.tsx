@@ -18,8 +18,12 @@ function formatLineSelect(value: LineSelect) {
 
 export default memo(function PerformanceRoutingSection({
 	embedded = false,
+	spacious = false,
+	centered = false,
 }: {
 	embedded?: boolean;
+	spacious?: boolean;
+	centered?: boolean;
 }) {
 	const { t } = useTranslation("synth");
 	const { value: lineSelect, setValue: setLineSelect } =
@@ -35,7 +39,7 @@ export default memo(function PerformanceRoutingSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? "w-[9rem]" : "w-[9rem] grow"}`}
+			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? (spacious ? "w-[10.5rem]" : "w-[9rem]") : "w-[9rem] grow"}`}
 			data-testid="simple-line-select-section"
 		>
 			{!embedded ? (
@@ -43,7 +47,13 @@ export default memo(function PerformanceRoutingSection({
 					{t("simpleMode.lineSelect")}
 				</SimpleSectionHeader>
 			) : null}
-			<div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-1 p-1">
+			<div
+				className={
+					centered
+						? `flex min-h-0 flex-1 flex-col justify-center p-1 ${spacious ? "gap-5" : "gap-2.5"}`
+						: "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-1 p-1"
+				}
+			>
 				<div className="flex min-h-0 flex-col items-center justify-center gap-1">
 					<div className="z-10 grid w-full grid-cols-4 gap-0.5 px-1">
 						{DISPLAY_OPTIONS.map((option) => (

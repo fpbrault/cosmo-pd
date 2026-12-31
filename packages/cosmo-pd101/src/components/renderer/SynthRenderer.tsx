@@ -45,8 +45,12 @@ type MiniKeyboardProps = {
 };
 
 export type SynthHostedLayoutConfig = {
+	forceSimpleMode?: boolean;
 	showVisualizer: boolean;
 	showKeyboard: boolean;
+	showKeyboardToggle?: boolean;
+	hideSidebarScope?: boolean;
+	compactLibrary?: boolean;
 	onKeyboardToggle: () => void;
 };
 
@@ -116,12 +120,18 @@ const SynthRenderer = memo(function SynthRenderer({
 	useAudioLevelMonitor(runtime.analyserNodeRef, onAudioLevelChange);
 	useIpadTouchPress();
 
+	const effectiveWorkspaceMode = hostedLayout?.forceSimpleMode
+		? "performance"
+		: workspaceMode;
 	const effectiveShowVisualizer = hostedLayout
 		? hostedLayout.showVisualizer
 		: true;
-	const effectiveKeyboardVisible = hostedLayout
-		? hostedLayout.showKeyboard
-		: keyboardVisible;
+	const effectiveShowKeyboardToggle = hostedLayout?.showKeyboardToggle ?? true;
+	const effectiveKeyboardVisible = effectiveShowKeyboardToggle
+		? hostedLayout
+			? hostedLayout.showKeyboard
+			: keyboardVisible
+		: false;
 	const effectiveKeyboardVisibleRef = useRef(effectiveKeyboardVisible);
 	effectiveKeyboardVisibleRef.current = effectiveKeyboardVisible;
 	const hostedLayoutRef = useRef(hostedLayout);
@@ -129,7 +139,7 @@ const SynthRenderer = memo(function SynthRenderer({
 	const keyboardPanelRef = usePanelRef();
 
 	useEffect(() => {
-		if (workspaceMode !== "edit") return;
+		if (effectiveWorkspaceMode !== "edit") return;
 		const panel = keyboardPanelRef.current;
 		if (!panel) return;
 		if (!effectiveKeyboardVisible) {
@@ -138,7 +148,7 @@ const SynthRenderer = memo(function SynthRenderer({
 			panel.expand();
 			panel.resize("23%");
 		}
-	}, [effectiveKeyboardVisible, keyboardPanelRef, workspaceMode]);
+	}, [effectiveKeyboardVisible, effectiveWorkspaceMode, keyboardPanelRef]);
 
 	const handleKeyboardToggle = useCallback(() => {
 		if (hostedLayout) {
@@ -199,30 +209,32 @@ const SynthRenderer = memo(function SynthRenderer({
 									isLibraryModeOpen={libraryModeOpen}
 									onLibraryModeChange={setLibraryModeOpen}
 									trailingContent={
-										<div className="join border-cz-border ml-auto border">
-											{(
-												[
-													{ mode: "performance", label: "Simple" },
-													{ mode: "edit", label: "Advanced" },
-												] as const
-											).map(({ mode, label }) => (
-												<button
-													key={mode}
-													type="button"
-													className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-3.5 font-mono tracking-[0.12em] uppercase ${workspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
-													aria-pressed={workspaceMode === mode}
-													onClick={() => setWorkspaceMode(mode)}
-												>
-													{label}
-												</button>
-											))}
-										</div>
+										hostedLayout?.forceSimpleMode ? null : (
+											<div className="join border-cz-border ml-auto border">
+												{(
+													[
+														{ mode: "performance", label: "Simple" },
+														{ mode: "edit", label: "Advanced" },
+													] as const
+												).map(({ mode, label }) => (
+													<button
+														key={mode}
+														type="button"
+														className={`join-item btn btn-sm text-3xs h-9 min-h-0 px-3.5 font-mono tracking-[0.12em] uppercase ${effectiveWorkspaceMode === mode ? "bg-cz-tab-blue text-white" : "bg-cz-body text-cz-cream/65"}`}
+														aria-pressed={effectiveWorkspaceMode === mode}
+														onClick={() => setWorkspaceMode(mode)}
+													>
+														{label}
+													</button>
+												))}
+											</div>
+										)
 									}
 								/>
 								{headerExtra}
 							</div>
 
-							{workspaceMode === "performance" ? (
+							{effectiveWorkspaceMode === "performance" ? (
 								<div className="bg-cz-surface z-10 min-h-0 flex-1 overflow-hidden px-1">
 									{effectiveKeyboardVisible && !libraryModeOpen ? (
 										effectiveShowVisualizer ? (
@@ -308,7 +320,9 @@ const SynthRenderer = memo(function SynthRenderer({
 												className="h-full min-h-0 flex-1 gap-0"
 											>
 												<Panel minSize="40%">
-													<SynthSidebar />
+													<SynthSidebar
+														hideScope={hostedLayout?.hideSidebarScope}
+													/>
 												</Panel>
 												<Separator className={RESIZE_HANDLE_VERTICAL}>
 													<div className={`${RESIZE_GRIP} h-1 w-12`} />
@@ -323,68 +337,73 @@ const SynthRenderer = memo(function SynthRenderer({
 										<div className={`${RESIZE_GRIP} h-12 w-1`} />
 									</Separator>
 									<Panel minSize="50%">
-										<Group
-											orientation="vertical"
-											className="h-full min-h-0 gap-0"
-										>
-											<Panel minSize="30%">
-												<SynthRendererMainPanel />
-											</Panel>
-											<Separator className={RESIZE_HANDLE_VERTICAL}>
-												<div className={`${RESIZE_GRIP} h-1 w-12`} />
-											</Separator>
-											<Panel
-												collapsible
-												collapsedSize="0%"
-												defaultSize="30%"
-												minSize="22%"
-												maxSize="35%"
-												panelRef={keyboardPanelRef}
-												onResize={(_size, _id, prevSize) => {
-													if (prevSize === undefined) return;
-													const size = _size.asPercentage;
-													const prev = prevSize.asPercentage;
-													if (size === 0 && prev > 0) {
-														if (effectiveKeyboardVisibleRef.current) {
-															if (hostedLayoutRef.current) {
-																hostedLayoutRef.current.onKeyboardToggle();
-															} else {
-																setKeyboardVisible(false);
-															}
-														}
-													} else if (size > 0 && prev === 0) {
-														if (!effectiveKeyboardVisibleRef.current) {
-															if (hostedLayoutRef.current) {
-																hostedLayoutRef.current.onKeyboardToggle();
-															} else {
-																setKeyboardVisible(true);
-															}
-														}
-													}
-												}}
+										{effectiveShowKeyboardToggle ? (
+											<Group
+												orientation="vertical"
+												className="h-full min-h-0 gap-0"
 											>
-												{effectiveKeyboardVisible && !libraryModeOpen ? (
-													<MiniKeyboardOverlay
-														activeNotes={activeNotes}
-														noteVelocities={noteVelocities}
-														noteAftertouch={noteAftertouch}
-														pitchBend={pitchBend}
-														modWheel={modWheel}
-														onNoteOn={sendNoteOn}
-														onNoteOff={sendNoteOff}
-														onPitchBend={sendPitchBend}
-														onModWheel={sendModWheel}
-														onPolyAftertouch={sendPolyAftertouch}
-													/>
-												) : null}
-											</Panel>
-										</Group>
+												<Panel minSize="30%">
+													<SynthRendererMainPanel />
+												</Panel>
+												<Separator className={RESIZE_HANDLE_VERTICAL}>
+													<div className={`${RESIZE_GRIP} h-1 w-12`} />
+												</Separator>
+												<Panel
+													collapsible
+													collapsedSize="0%"
+													defaultSize="30%"
+													minSize="22%"
+													maxSize="35%"
+													panelRef={keyboardPanelRef}
+													onResize={(_size, _id, prevSize) => {
+														if (prevSize === undefined) return;
+														const size = _size.asPercentage;
+														const prev = prevSize.asPercentage;
+														if (size === 0 && prev > 0) {
+															if (effectiveKeyboardVisibleRef.current) {
+																if (hostedLayoutRef.current) {
+																	hostedLayoutRef.current.onKeyboardToggle();
+																} else {
+																	setKeyboardVisible(false);
+																}
+															}
+														} else if (size > 0 && prev === 0) {
+															if (!effectiveKeyboardVisibleRef.current) {
+																if (hostedLayoutRef.current) {
+																	hostedLayoutRef.current.onKeyboardToggle();
+																} else {
+																	setKeyboardVisible(true);
+																}
+															}
+														}
+													}}
+												>
+													{effectiveKeyboardVisible && !libraryModeOpen ? (
+														<MiniKeyboardOverlay
+															activeNotes={activeNotes}
+															noteVelocities={noteVelocities}
+															noteAftertouch={noteAftertouch}
+															pitchBend={pitchBend}
+															modWheel={modWheel}
+															onNoteOn={sendNoteOn}
+															onNoteOff={sendNoteOff}
+															onPitchBend={sendPitchBend}
+															onModWheel={sendModWheel}
+															onPolyAftertouch={sendPolyAftertouch}
+														/>
+													) : null}
+												</Panel>
+											</Group>
+										) : (
+											<SynthRendererMainPanel />
+										)}
 									</Panel>
 								</Group>
 							)}
 
 							<SynthRendererLibraryOverlay
 								isOpen={libraryModeOpen}
+								compact={hostedLayout?.compactLibrary}
 								onNavigationEntriesChange={setNavigationEntryIds}
 								onClose={handleCloseLibrary}
 							/>
@@ -394,6 +413,7 @@ const SynthRenderer = memo(function SynthRenderer({
 								audioGate={audioGate}
 								bottomBarExtra={bottomBarExtra}
 								keyboardSettingsExtra={keyboardSettingsExtra}
+								showKeyboardToggle={effectiveShowKeyboardToggle}
 								keyboardVisible={effectiveKeyboardVisible}
 								onKeyboardToggle={handleKeyboardToggle}
 							/>
@@ -415,6 +435,7 @@ type SynthBottomSectionProps = {
 	audioGate: { ready: boolean; onResume: () => void };
 	bottomBarExtra?: ReactNode;
 	keyboardSettingsExtra?: ReactNode;
+	showKeyboardToggle: boolean;
 	keyboardVisible: boolean;
 	onKeyboardToggle: () => void;
 };
@@ -424,6 +445,7 @@ function SynthBottomSection({
 	audioGate,
 	bottomBarExtra,
 	keyboardSettingsExtra,
+	showKeyboardToggle,
 	keyboardVisible,
 	onKeyboardToggle,
 }: SynthBottomSectionProps) {
@@ -435,7 +457,7 @@ function SynthBottomSection({
 				infoText={infoText}
 				bottomBarExtra={bottomBarExtra}
 				keyboardSettingsExtra={keyboardSettingsExtra}
-				showKeyboardToggle
+				showKeyboardToggle={showKeyboardToggle}
 				keyboardVisible={keyboardVisible}
 				onKeyboardToggle={onKeyboardToggle}
 			/>

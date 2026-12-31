@@ -47,8 +47,8 @@ export default function SynthInfoBar({
 					{bottomBarExtra}
 				</div>
 			) : null}
-			{showKeyboardToggle ? (
-				<div className="flex items-center gap-1">
+			<div className="flex items-center gap-1">
+				{showKeyboardToggle ? (
 					<Button
 						type="button"
 						onClick={onKeyboardToggle}
@@ -66,26 +66,26 @@ export default function SynthInfoBar({
 					>
 						<MdPiano className="h-3.5 w-3.5" />
 					</Button>
-					<Button
-						ref={settingsBtnRef}
-						type="button"
-						onClick={handleSettingsClick}
-						aria-label={settingsTooltip}
-						title={settingsTooltip}
-						data-hover-info={settingsTooltip}
-						{...settingsHoverHandlers}
-						className="btn btn-sm border-cz-border text-cz-cream/70 hover:text-cz-cream bg-transparent px-2 py-1"
-					>
-						<MdSettings className="h-4 w-4" />
-					</Button>
-					<KeyboardSettingsPopover
-						open={settingsOpen}
-						triggerRef={settingsBtnRef}
-						onClose={() => setSettingsOpen(false)}
-						extraSettings={keyboardSettingsExtra}
-					/>
-				</div>
-			) : null}
+				) : null}
+				<Button
+					ref={settingsBtnRef}
+					type="button"
+					onClick={handleSettingsClick}
+					aria-label={settingsTooltip}
+					title={settingsTooltip}
+					data-hover-info={settingsTooltip}
+					{...settingsHoverHandlers}
+					className="btn btn-sm border-cz-border text-cz-cream/70 hover:text-cz-cream bg-transparent px-2 py-1"
+				>
+					<MdSettings className="h-4 w-4" />
+				</Button>
+				<KeyboardSettingsPopover
+					open={settingsOpen}
+					triggerRef={settingsBtnRef}
+					onClose={() => setSettingsOpen(false)}
+					extraSettings={keyboardSettingsExtra}
+				/>
+			</div>
 		</div>
 	);
 }

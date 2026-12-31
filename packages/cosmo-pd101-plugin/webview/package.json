@@ -6,6 +6,7 @@
 	"scripts": {
 		"dev": "bunx --bun vite",
 		"dev:test": "VITE_TEST_HARNESS=1 VITE_DEBUG_PANEL=1 bunx --bun vite",
+		"dev:auv3": "VITE_TEST_HARNESS=1 bunx --bun vite --open /?auv3Hosted=logic-short",
 		"prebuild": "bun --filter @cosmo/cosmo-pd101 build:lib",
 		"typecheck": "bunx tsc --noEmit",
 		"build": "bun run typecheck && bunx --bun vite build",

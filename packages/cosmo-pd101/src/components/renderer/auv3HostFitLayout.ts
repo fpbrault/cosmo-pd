@@ -5,17 +5,19 @@ export const AUV3_RENDERER_MIN_HEIGHT = 480;
 export const AUV3_RENDERER_NATURAL_HEIGHT = 912;
 export const AUV3_FALLBACK_ASPECT_RATIO = 4 / 3;
 
-export const AUV3_SIMPLE_MIN_HEIGHT = 316;
-export const AUV3_SIMPLE_MEDIUM_HEIGHT = 480;
-export const AUV3_SIMPLE_TALL_HEIGHT = 720;
-export const AUV3_SIMPLE_COMPACT_KEYBOARD_MIN_HEIGHT = 468;
+export const AUV3_FULL_HEIGHT_SCREEN_RATIO = 0.45;
+export const AUV3_FULL_HEIGHT_FALLBACK_PX = 375;
 
-export const AUV3_ADVANCED_MIN_HEIGHT = 640;
-export const AUV3_ADVANCED_TALL_HEIGHT = 820;
-export const AUV3_LIBRARY_MIN_HEIGHT = 500;
+export const AUV3_SIMPLE_COMPACT_HEIGHT = 368;
+export const AUV3_SIMPLE_COMPACT_MAX_HEIGHT = 640;
+export const AUV3_COMPACT_LIBRARY_MIN_HEIGHT = AUV3_SIMPLE_COMPACT_HEIGHT;
+export const AUV3_COMPACT_LIBRARY_MAX_HEIGHT = 640;
+
+export const AUV3_ADVANCED_COMPACT_HEIGHT = 600;
 
 export type Auv3FitMode = "fit-bounds" | "fit-width";
-export type Auv3DynamicHeightTier = "compact" | "medium" | "tall";
+export type Auv3HostedLayoutMode = "compact" | "full";
+export type Auv3VerticalAlign = "top" | "center";
 
 export type Auv3HostFitLayout = {
 	aspectRatio: number;
@@ -30,11 +32,16 @@ export type Auv3HostFitLayout = {
 };
 
 export type Auv3HostedLayoutPolicy = {
-	tier: Auv3DynamicHeightTier;
+	mode: Auv3HostedLayoutMode;
+	forceSimpleMode: boolean;
 	showVisualizer: boolean;
 	showKeyboard: boolean;
-	isTallEnoughForKeyboard: boolean;
-	minContentHeight: number;
+	showKeyboardToggle: boolean;
+	hideSidebarScope: boolean;
+	isFullLayout: boolean;
+	compactLibrary: boolean;
+	targetNaturalHeight: number;
+	verticalAlign: Auv3VerticalAlign;
 };
 
 type ComputeAuv3AvailableVirtualHeightOptions = {
@@ -49,10 +56,11 @@ type ComputeAuv3AvailableVirtualHeightOptions = {
 
 type ResolveAuv3HostedLayoutPolicyOptions = {
 	workspaceMode: SynthWorkspaceMode;
+	hostHeight: number;
+	deviceLandscapeHeight?: number;
 	availableVirtualHeight: number;
 	libraryModeOpen: boolean;
 	keyboardVisible: boolean;
-	keyboardOverride: boolean | null;
 };
 
 type ComputeAuv3HostFitLayoutOptions = {
@@ -62,15 +70,18 @@ type ComputeAuv3HostFitLayoutOptions = {
 	minWidth?: number;
 	minHeight?: number;
 	naturalHeight?: number;
+	/** Optional explicit virtual frame height (keeps width anchored to referenceHeight * aspectRatio). */
+	frameHeight?: number;
+	/** Vertical alignment when fit-bounds leaves spare vertical room. Defaults to "center". */
+	verticalAlign?: Auv3VerticalAlign;
 	maxScale?: number;
 	fitMode?: Auv3FitMode;
-	dynamicMinHeight?: number;
-	dynamicMaxHeight?: number;
-	scrollbarGutter?: number;
 };
 
-function safePositive(value: number, fallback: number) {
-	return Number.isFinite(value) && value > 0 ? value : fallback;
+function safePositive(value: number | undefined, fallback: number) {
+	return typeof value === "number" && Number.isFinite(value) && value > 0
+		? value
+		: fallback;
 }
 
 export function computeAuv3AvailableVirtualHeight({
@@ -105,69 +116,70 @@ export function computeAuv3AvailableVirtualHeight({
 	return safeHostHeight / fullWidthScale;
 }
 
+export function isAuv3FullHeightHost(
+	hostHeight: number,
+	deviceLandscapeHeight?: number,
+): boolean {
+	const safeHeight = safePositive(hostHeight, 0);
+	if (safeHeight <= 0) {
+		return true;
+	}
+	const screenHeight = safePositive(deviceLandscapeHeight, 0);
+	if (screenHeight > 0) {
+		return safeHeight >= screenHeight * AUV3_FULL_HEIGHT_SCREEN_RATIO;
+	}
+	return safeHeight >= AUV3_FULL_HEIGHT_FALLBACK_PX;
+}
+
 export function resolveAuv3HostedLayoutPolicy({
-	workspaceMode,
+	hostHeight,
+	deviceLandscapeHeight,
 	availableVirtualHeight,
 	libraryModeOpen,
 	keyboardVisible,
-	keyboardOverride,
 }: ResolveAuv3HostedLayoutPolicyOptions): Auv3HostedLayoutPolicy {
-	const height = safePositive(
+	const isFullLayout = isAuv3FullHeightHost(hostHeight, deviceLandscapeHeight);
+	const virtualHeight = safePositive(
 		availableVirtualHeight,
 		AUV3_RENDERER_NATURAL_HEIGHT,
 	);
 
-	if (workspaceMode === "performance") {
-		const tier: Auv3DynamicHeightTier =
-			height >= AUV3_SIMPLE_TALL_HEIGHT
-				? "tall"
-				: height >= AUV3_SIMPLE_MEDIUM_HEIGHT
-					? "medium"
-					: "compact";
-		const isTallEnoughForKeyboard = tier === "tall";
-		const showKeyboard = isTallEnoughForKeyboard
-			? keyboardVisible
-			: keyboardOverride === true;
-		const showVisualizer =
-			tier === "tall" ? true : tier === "medium" ? !showKeyboard : false;
-		const baseMinHeight =
-			tier === "compact" && showKeyboard
-				? AUV3_SIMPLE_COMPACT_KEYBOARD_MIN_HEIGHT
-				: AUV3_SIMPLE_MIN_HEIGHT;
-
+	if (isFullLayout) {
 		return {
-			tier,
-			showVisualizer,
-			showKeyboard,
-			isTallEnoughForKeyboard,
-			minContentHeight: libraryModeOpen
-				? Math.max(baseMinHeight, AUV3_LIBRARY_MIN_HEIGHT)
-				: baseMinHeight,
+			mode: "full",
+			forceSimpleMode: false,
+			showVisualizer: true,
+			showKeyboard: keyboardVisible,
+			showKeyboardToggle: true,
+			hideSidebarScope: false,
+			isFullLayout: true,
+			compactLibrary: false,
+			targetNaturalHeight: AUV3_RENDERER_NATURAL_HEIGHT,
+			verticalAlign: "center",
 		};
 	}
 
-	const tier: Auv3DynamicHeightTier =
-		height >= AUV3_ADVANCED_TALL_HEIGHT
-			? "tall"
-			: height >= AUV3_ADVANCED_MIN_HEIGHT
-				? "medium"
-				: "compact";
-	const isTallEnoughForKeyboard = tier === "tall";
-	const showKeyboard = isTallEnoughForKeyboard
-		? keyboardVisible
-		: keyboardOverride === true;
-	const baseMinHeight = showKeyboard
-		? AUV3_ADVANCED_TALL_HEIGHT
-		: AUV3_ADVANCED_MIN_HEIGHT;
+	const targetNaturalHeight = libraryModeOpen
+		? Math.max(
+				AUV3_COMPACT_LIBRARY_MIN_HEIGHT,
+				Math.min(virtualHeight, AUV3_COMPACT_LIBRARY_MAX_HEIGHT),
+			)
+		: Math.max(
+				AUV3_SIMPLE_COMPACT_HEIGHT,
+				Math.min(virtualHeight, AUV3_SIMPLE_COMPACT_MAX_HEIGHT),
+			);
 
 	return {
-		tier,
-		showVisualizer: true,
-		showKeyboard,
-		isTallEnoughForKeyboard,
-		minContentHeight: libraryModeOpen
-			? Math.max(baseMinHeight, AUV3_LIBRARY_MIN_HEIGHT)
-			: baseMinHeight,
+		mode: "compact",
+		forceSimpleMode: true,
+		showVisualizer: false,
+		showKeyboard: false,
+		showKeyboardToggle: false,
+		hideSidebarScope: true,
+		isFullLayout: false,
+		compactLibrary: true,
+		targetNaturalHeight,
+		verticalAlign: "top",
 	};
 }
 
@@ -178,11 +190,10 @@ export function computeAuv3HostFitLayout({
 	minWidth = AUV3_RENDERER_MIN_WIDTH,
 	minHeight = AUV3_RENDERER_MIN_HEIGHT,
 	naturalHeight = AUV3_RENDERER_NATURAL_HEIGHT,
+	frameHeight: explicitFrameHeight,
+	verticalAlign = "center",
 	maxScale = Number.POSITIVE_INFINITY,
 	fitMode = "fit-bounds",
-	dynamicMinHeight,
-	dynamicMaxHeight,
-	scrollbarGutter = 0,
 }: ComputeAuv3HostFitLayoutOptions): Auv3HostFitLayout | null {
 	const safeHostWidth = safePositive(hostWidth, 0);
 	const safeHostHeight = safePositive(hostHeight, 0);
@@ -199,83 +210,11 @@ export function computeAuv3HostFitLayout({
 		safePositive(naturalHeight, minHeight),
 	);
 	const frameWidth = Math.max(minWidth, referenceHeight * aspectRatio);
+	const frameHeight =
+		explicitFrameHeight !== undefined
+			? safePositive(explicitFrameHeight, referenceHeight)
+			: referenceHeight;
 	const resolvedMaxScale = maxScale > 0 ? maxScale : 1;
-
-	if (fitMode === "fit-width" && dynamicMinHeight !== undefined) {
-		const floorHeight = safePositive(dynamicMinHeight, referenceHeight);
-		const ceilingHeight = Math.max(
-			floorHeight,
-			safePositive(dynamicMaxHeight ?? referenceHeight, referenceHeight),
-		);
-		const fullWidthScale = Math.min(
-			safeHostWidth / frameWidth,
-			resolvedMaxScale,
-		);
-		const availableVirtualHeight = safeHostHeight / fullWidthScale;
-		const gutter = Math.max(
-			0,
-			Number.isFinite(scrollbarGutter) ? scrollbarGutter : 0,
-		);
-
-		if (availableVirtualHeight >= floorHeight - 0.5) {
-			const frameHeight = Math.min(availableVirtualHeight, ceilingHeight);
-			const scaledWidth = frameWidth * fullWidthScale;
-			const scaledHeight = frameHeight * fullWidthScale;
-			return {
-				aspectRatio,
-				naturalWidth: frameWidth,
-				naturalHeight: frameHeight,
-				scale: fullWidthScale,
-				scaledWidth,
-				scaledHeight,
-				offsetX: Math.max((safeHostWidth - scaledWidth) / 2, 0),
-				offsetY: 0,
-				needsScroll: false,
-			};
-		}
-
-		const contentHostWidth = Math.max(safeHostWidth - gutter, 1);
-		const gutterScale = Math.min(
-			contentHostWidth / frameWidth,
-			resolvedMaxScale,
-		);
-		if (gutter > 0 && floorHeight * gutterScale <= safeHostHeight + 1) {
-			const fitScale = Math.min(
-				safeHostHeight / floorHeight,
-				fullWidthScale,
-				resolvedMaxScale,
-			);
-			const scaledWidth = frameWidth * fitScale;
-			const scaledHeight = floorHeight * fitScale;
-			return {
-				aspectRatio,
-				naturalWidth: frameWidth,
-				naturalHeight: floorHeight,
-				scale: fitScale,
-				scaledWidth,
-				scaledHeight,
-				offsetX: Math.max((safeHostWidth - scaledWidth) / 2, 0),
-				offsetY: 0,
-				needsScroll: false,
-			};
-		}
-
-		const scaledWidth = frameWidth * gutterScale;
-		const scaledHeight = floorHeight * gutterScale;
-		return {
-			aspectRatio,
-			naturalWidth: frameWidth,
-			naturalHeight: floorHeight,
-			scale: gutterScale,
-			scaledWidth,
-			scaledHeight,
-			offsetX: 0,
-			offsetY: 0,
-			needsScroll: scaledHeight > safeHostHeight + 1,
-		};
-	}
-
-	const frameHeight = referenceHeight;
 	const scale =
 		fitMode === "fit-width"
 			? Math.min(safeHostWidth / frameWidth, resolvedMaxScale)
@@ -286,6 +225,10 @@ export function computeAuv3HostFitLayout({
 				);
 	const scaledWidth = frameWidth * scale;
 	const scaledHeight = frameHeight * scale;
+	const offsetY =
+		fitMode === "fit-width" || verticalAlign === "top"
+			? 0
+			: Math.max((safeHostHeight - scaledHeight) / 2, 0);
 
 	return {
 		aspectRatio,
@@ -295,10 +238,7 @@ export function computeAuv3HostFitLayout({
 		scaledWidth,
 		scaledHeight,
 		offsetX: Math.max((safeHostWidth - scaledWidth) / 2, 0),
-		offsetY:
-			fitMode === "fit-width"
-				? 0
-				: Math.max((safeHostHeight - scaledHeight) / 2, 0),
+		offsetY,
 		needsScroll: fitMode === "fit-width" && scaledHeight > safeHostHeight + 1,
 	};
 }

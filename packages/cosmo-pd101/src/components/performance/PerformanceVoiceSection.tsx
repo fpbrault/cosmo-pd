@@ -13,8 +13,12 @@ import SimpleSectionHeader from "./SimpleSectionHeader";
 
 export default memo(function PerformanceVoiceSection({
 	embedded = false,
+	spacious = false,
+	centered = false,
 }: {
 	embedded?: boolean;
+	spacious?: boolean;
+	centered?: boolean;
 }) {
 	const { t } = useTranslation("synth");
 	const { polyMode, portamentoEnabled, toggleMono, togglePortamento } =
@@ -32,7 +36,7 @@ export default memo(function PerformanceVoiceSection({
 
 	return (
 		<section
-			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? "w-[8.5rem]" : "w-[7rem] grow"}`}
+			className={`${embedded ? "flex min-w-0 shrink-0 flex-col overflow-hidden" : "border-cz-border bg-cz-surface/80 flex min-w-0 flex-col overflow-hidden border"} ${embedded ? (spacious ? "w-[10rem]" : "w-[8.5rem]") : "w-[7rem] grow"}`}
 			data-testid="simple-voice-section"
 		>
 			{!embedded ? (
@@ -40,7 +44,13 @@ export default memo(function PerformanceVoiceSection({
 					{t("simpleMode.voice")}
 				</SimpleSectionHeader>
 			) : null}
-			<div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-0.5 p-1">
+			<div
+				className={
+					centered
+						? `flex min-h-0 flex-1 flex-col justify-center p-1 ${spacious ? "gap-5" : "gap-2.5"}`
+						: "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-0.5 p-1"
+				}
+			>
 				<div className="grid grid-cols-2 items-center gap-1">
 					<PerformanceDetuneSection embedded />
 					<CzButton

@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { MdSettings } from "react-icons/md";
 import AlgoControlsGroup from "@/components/controls/algo/AlgoControlsGroup";
 import AlgoIconGrid from "@/components/controls/algo/AlgoIconGrid";
 import type { LineIndex } from "@/components/controls/algo/algoControlTypes";
 import type { AlgoSlotViewModel } from "@/components/editor/phaseLineTypes";
-import Popover from "@/components/primitives/Popover";
 
 export default function PerformanceAlgorithmCard({
 	lineIndex,
@@ -19,12 +16,7 @@ export default function PerformanceAlgorithmCard({
 	onActivate: () => void;
 	disabled: boolean;
 }) {
-	const [controlsOpen, setControlsOpen] = useState(false);
-	const controlsTriggerRef = useRef<HTMLButtonElement>(null);
-
-	useEffect(() => {
-		if (disabled || slot.controlsDisabled) setControlsOpen(false);
-	}, [disabled, slot.controlsDisabled]);
+	const slotLabel = slot.slotId.toUpperCase();
 
 	return (
 		<div
@@ -41,61 +33,40 @@ export default function PerformanceAlgorithmCard({
 				allowNone={slot.allowNone}
 				variant="compact"
 				color={color}
+				closeOnSelect={false}
 				onChange={(value) => {
 					onActivate();
 					slot.onChange(value);
 				}}
-				ariaLabel={`Edit line ${lineIndex} algorithm ${slot.slotId.toUpperCase()}`}
-				popoverAriaLabel={`Edit line ${lineIndex} algorithm ${slot.slotId.toUpperCase()}`}
+				ariaLabel={`Edit line ${lineIndex} algorithm ${slotLabel}`}
+				popoverAriaLabel={`Edit line ${lineIndex} algorithm ${slotLabel}`}
+				popoverTitle={`Line ${lineIndex} · Algo ${slotLabel}`}
+				popoverFooter={
+					!slot.controlsDisabled ? (
+						<div className="flex min-w-[20rem] flex-col gap-1.5 px-1 pb-1">
+							<AlgoControlsGroup
+								slot={{
+									algo: slot.value,
+									controls: slot.controls,
+									controlBindings: slot.controlBindings,
+									lineIndex,
+									algoControlSlotIndex: slot.algoControlSlotIndex,
+									getAlgoControlValue: slot.getControlValue,
+									setAlgoControlValue: slot.setControlValue,
+									getActiveSelectOption: slot.getActiveSelectOption,
+									applyOptionAssignments: slot.applyOptionAssignments,
+								}}
+								disabled={slot.controlsDisabled}
+								variant="compact"
+								controlSize={64}
+								color={color}
+							/>
+						</div>
+					) : null
+				}
 				onOpen={onActivate}
 				className="size-full"
 			/>
-			<button
-				ref={controlsTriggerRef}
-				type="button"
-				disabled={disabled || slot.controlsDisabled}
-				aria-label={`Edit line ${lineIndex} algorithm ${slot.slotId.toUpperCase()} controls`}
-				aria-haspopup="dialog"
-				aria-expanded={controlsOpen}
-				onClick={(event) => {
-					event.stopPropagation();
-					onActivate();
-					setControlsOpen((open) => !open);
-				}}
-				className="bg-cz-inset/80 text-cz-cream/70 hover:text-cz-cream focus:ring-cz-light-blue absolute top-0.5 right-0.5 z-10 flex size-4 items-center justify-center rounded-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-35"
-			>
-				<MdSettings className="size-3" aria-hidden="true" />
-			</button>
-			<Popover
-				open={controlsOpen}
-				onClose={() => setControlsOpen(false)}
-				triggerRef={controlsTriggerRef}
-				placement="top"
-				ariaLabel={`Edit line ${lineIndex} algorithm ${slot.slotId.toUpperCase()} controls`}
-			>
-				<div className="flex min-w-[22rem] flex-col gap-2 p-2">
-					<div className="text-cz-cream font-mono text-[0.58rem] tracking-[0.16em] uppercase">
-						Line {lineIndex} · Algo {slot.slotId.toUpperCase()} controls
-					</div>
-					<AlgoControlsGroup
-						slot={{
-							algo: slot.value,
-							controls: slot.controls,
-							controlBindings: slot.controlBindings,
-							lineIndex,
-							algoControlSlotIndex: slot.algoControlSlotIndex,
-							getAlgoControlValue: slot.getControlValue,
-							setAlgoControlValue: slot.setControlValue,
-							getActiveSelectOption: slot.getActiveSelectOption,
-							applyOptionAssignments: slot.applyOptionAssignments,
-						}}
-						disabled={slot.controlsDisabled}
-						variant="compact"
-						controlSize={64}
-						color={color}
-					/>
-				</div>
-			</Popover>
 		</div>
 	);
 }

@@ -6,6 +6,7 @@ import {
 	offset,
 	type Placement,
 	shift,
+	size,
 	useDismiss,
 	useFloating,
 	useInteractions,
@@ -66,7 +67,30 @@ export default function Popover({
 			if (!isOpen) onClose();
 		},
 		placement,
-		middleware: [offset(8), flip(), shift({ padding: 12 })],
+		middleware: [
+			offset(6),
+			flip({ padding: 8 }),
+			shift({ padding: 8, crossAxis: true }),
+			size({
+				padding: 8,
+				apply({ availableWidth, availableHeight, elements }) {
+					const viewportW =
+						typeof window !== "undefined"
+							? window.innerWidth - 16
+							: availableWidth;
+					const viewportH =
+						typeof window !== "undefined"
+							? window.innerHeight - 16
+							: availableHeight;
+					Object.assign(elements.floating.style, {
+						maxWidth: `${Math.max(180, Math.floor(Math.max(availableWidth, viewportW)))}px`,
+						maxHeight: `${Math.max(120, Math.floor(Math.max(availableHeight, viewportH)))}px`,
+						overflowX: "auto",
+						overflowY: "auto",
+					});
+				},
+			}),
+		],
 		whileElementsMounted: autoUpdate,
 	});
 
@@ -117,10 +141,10 @@ export default function Popover({
 						aria-describedby={ariaDescribedby}
 						aria-labelledby={ariaLabelledby}
 						aria-modal={modal ? true : undefined}
-						className="border-cz-panel bg-base-200 pointer-events-auto overflow-hidden rounded-lg border shadow-xl"
+						className="border-cz-panel bg-base-200 pointer-events-auto overflow-auto rounded-lg border shadow-xl"
 						{...getFloatingProps()}
 					>
-						{children}
+						<div className="cz-popover-scale-inner">{children}</div>
 					</div>
 				</FloatingFocusManager>
 			) : null}
