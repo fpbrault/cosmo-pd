@@ -125,7 +125,7 @@ export default memo(function PerformanceEnvelopePanel({
 												setActiveEditor({ lineIndex: index, envKind })
 											}
 											onPresetOpen={() => setActiveEditor(null)}
-											large={false}
+											large
 											inlineEditor={inlineEditor}
 											fullWidth
 										/>
