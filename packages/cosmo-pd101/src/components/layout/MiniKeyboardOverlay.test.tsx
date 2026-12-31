@@ -2,11 +2,17 @@ import { fireEvent, render } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import MiniKeyboardOverlay from "./MiniKeyboardOverlay";
 
-const uiState = {
+const uiState: {
+	keyboardOctaves: number;
+	keyboardRange: number;
+	keyboardHeight: number;
+	keyboardInputMode: "velocity" | "aftertouch";
+	pcKeyboardOverlayVisible: boolean;
+} = {
 	keyboardOctaves: 3,
 	keyboardRange: 0,
 	keyboardHeight: 128,
-	keyboardInputMode: "velocity" as const,
+	keyboardInputMode: "velocity",
 	pcKeyboardOverlayVisible: true,
 };
 
@@ -37,18 +43,25 @@ describe("MiniKeyboardOverlay", () => {
 
 	beforeEach(() => {
 		polyModeValue = "poly8";
+		uiState.keyboardInputMode = "velocity";
 		uiState.pcKeyboardOverlayVisible = true;
 		vi.restoreAllMocks();
 	});
 
-	function renderOverlay() {
+	function renderOverlay(overrides?: {
+		activeNotes?: number[];
+		noteVelocities?: Record<number, number>;
+		noteAftertouch?: Record<number, number>;
+	}) {
 		const onNoteOn = vi.fn();
 		const onNoteOff = vi.fn();
 		const onPolyAftertouch = vi.fn();
 
 		const result = render(
 			<MiniKeyboardOverlay
-				activeNotes={[]}
+				activeNotes={overrides?.activeNotes ?? []}
+				noteVelocities={overrides?.noteVelocities}
+				noteAftertouch={overrides?.noteAftertouch}
 				pitchBend={0}
 				modWheel={0}
 				onNoteOn={onNoteOn}
@@ -208,5 +221,49 @@ describe("MiniKeyboardOverlay", () => {
 		});
 		c2Key.dispatchEvent(contextMenuEvent);
 		expect(contextMenuEvent.defaultPrevented).toBe(true);
+	});
+
+	it("scales held key color opacity from velocity in velocity mode", () => {
+		const { container } = renderOverlay({
+			activeNotes: [36, 37, 38],
+			noteVelocities: { 36: 0, 37: 0.5, 38: 1 },
+		});
+
+		const softFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="36"]',
+		);
+		const midFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="37"]',
+		);
+		const hardFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="38"]',
+		);
+		const inactiveFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="40"]',
+		);
+
+		expect(softFill).toHaveStyle({ opacity: "0.35" });
+		expect(midFill).toHaveStyle({ opacity: "0.675" });
+		expect(hardFill).toHaveStyle({ opacity: "1" });
+		expect(inactiveFill).toBeNull();
+	});
+
+	it("scales held key color opacity from aftertouch in aftertouch mode", () => {
+		uiState.keyboardInputMode = "aftertouch";
+		const { container } = renderOverlay({
+			activeNotes: [36, 38],
+			noteVelocities: { 36: 1, 38: 1 },
+			noteAftertouch: { 36: 0, 38: 0.8 },
+		});
+
+		const idleFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="36"]',
+		);
+		const pressedFill = container.querySelector<HTMLElement>(
+			'[data-mini-key-fill="38"]',
+		);
+
+		expect(idleFill).toHaveStyle({ opacity: "0.35" });
+		expect(pressedFill).toHaveStyle({ opacity: "0.87" });
 	});
 });

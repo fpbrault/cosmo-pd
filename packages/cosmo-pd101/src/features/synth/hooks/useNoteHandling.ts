@@ -26,6 +26,8 @@ type UseNoteHandlingParams = {
 
 export type NoteHandlingApi = {
 	activeNotes: number[];
+	noteVelocities: Record<number, number>;
+	noteAftertouch: Record<number, number>;
 	pitchBend: number;
 	modWheel: number;
 	sendNoteOn: (note: number, velocity?: number) => void;
@@ -74,6 +76,12 @@ export function useNoteHandling({
 	const sustainedButReleasedRef = useRef<Set<number>>(new Set());
 	const sustainRef = useRef(false);
 	const [activeNotes, setActiveNotes] = useState<number[]>([]);
+	const [noteVelocities, setNoteVelocities] = useState<Record<number, number>>(
+		{},
+	);
+	const [noteAftertouch, setNoteAftertouch] = useState<Record<number, number>>(
+		{},
+	);
 	const [pitchBend, setPitchBend] = useState(0);
 	const [modWheel, setModWheel] = useState(0);
 
@@ -82,7 +90,8 @@ export function useNoteHandling({
 			if (activeNotesRef.current.has(note)) return;
 			activeNotesRef.current.add(note);
 			setActiveNotes((prev) => (prev.includes(note) ? prev : [...prev, note]));
-			const normalizedVelocity = velocity / 127;
+			const normalizedVelocity = Math.max(0, Math.min(1, velocity / 127));
+			setNoteVelocities((prev) => ({ ...prev, [note]: normalizedVelocity }));
 			dispatchEngineEvent("noteOn", {
 				note,
 				frequency: noteToFreq(note),
@@ -97,6 +106,16 @@ export function useNoteHandling({
 		(note: number) => {
 			activeNotesRef.current.delete(note);
 			setActiveNotes((prev) => prev.filter((n) => n !== note));
+			setNoteVelocities((prev) => {
+				if (!(note in prev)) return prev;
+				const { [note]: _, ...rest } = prev;
+				return rest;
+			});
+			setNoteAftertouch((prev) => {
+				if (!(note in prev)) return prev;
+				const { [note]: _, ...rest } = prev;
+				return rest;
+			});
 			if (sustainRef.current) {
 				sustainedButReleasedRef.current.add(note);
 			} else {
@@ -143,16 +162,37 @@ export function useNoteHandling({
 
 	const sendAftertouch = useCallback(
 		(value: number) => {
-			dispatchEngineEvent("aftertouch", { value });
-			emitModSourceValue("aftertouch", value);
+			const clamped = Math.max(0, Math.min(1, value));
+			dispatchEngineEvent("aftertouch", { value: clamped });
+			emitModSourceValue("aftertouch", clamped);
+			if (activeNotesRef.current.size > 0) {
+				setNoteAftertouch((prev) => {
+					let changed = false;
+					const next = { ...prev };
+					for (const note of activeNotesRef.current) {
+						if (Math.abs((prev[note] ?? 0) - clamped) >= 0.001) {
+							next[note] = clamped;
+							changed = true;
+						}
+					}
+					return changed ? next : prev;
+				});
+			}
 		},
 		[dispatchEngineEvent, emitModSourceValue],
 	);
 
 	const sendPolyAftertouch = useCallback(
 		(note: number, value: number) => {
-			dispatchEngineEvent("polyAftertouch", { note, value });
-			emitModSourceValue("aftertouch", value);
+			const clamped = Math.max(0, Math.min(1, value));
+			dispatchEngineEvent("polyAftertouch", { note, value: clamped });
+			emitModSourceValue("aftertouch", clamped);
+			if (activeNotesRef.current.has(note)) {
+				setNoteAftertouch((prev) => {
+					if (Math.abs((prev[note] ?? 0) - clamped) < 0.001) return prev;
+					return { ...prev, [note]: clamped };
+				});
+			}
 		},
 		[dispatchEngineEvent, emitModSourceValue],
 	);
@@ -171,6 +211,8 @@ export function useNoteHandling({
 		sustainedButReleasedRef.current.clear();
 		sustainRef.current = false;
 		setActiveNotes([]);
+		setNoteVelocities({});
+		setNoteAftertouch({});
 		setPitchBend(0);
 		dispatchEngineEvent("panic", {});
 	}, [dispatchEngineEvent]);
@@ -414,6 +456,8 @@ export function useNoteHandling({
 
 	return {
 		activeNotes,
+		noteVelocities,
+		noteAftertouch,
 		pitchBend,
 		modWheel,
 		sendNoteOn,

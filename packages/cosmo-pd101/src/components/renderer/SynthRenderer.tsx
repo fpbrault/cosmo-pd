@@ -33,6 +33,8 @@ import SynthRendererOverlays from "./SynthRendererOverlays";
 
 type MiniKeyboardProps = {
 	activeNotes: number[];
+	noteVelocities?: Record<number, number>;
+	noteAftertouch?: Record<number, number>;
 	pitchBend: number;
 	modWheel: number;
 	onNoteOn: (note: number, velocity?: number) => void;
@@ -83,6 +85,8 @@ const SynthRenderer = memo(function SynthRenderer({
 	const setBrandInfoOpen = useSynthUiStore((s) => s.setBrandInfoOpen);
 
 	const activeNotes = miniKeyboard?.activeNotes ?? runtime.activeNotes;
+	const noteVelocities = miniKeyboard?.noteVelocities ?? runtime.noteVelocities;
+	const noteAftertouch = miniKeyboard?.noteAftertouch ?? runtime.noteAftertouch;
 	const pitchBend = miniKeyboard?.pitchBend ?? runtime.pitchBend;
 	const modWheel = miniKeyboard?.modWheel ?? runtime.modWheel;
 	const sendNoteOn = miniKeyboard?.onNoteOn ?? runtime.sendNoteOn;
@@ -211,6 +215,8 @@ const SynthRenderer = memo(function SynthRenderer({
 											>
 												<MiniKeyboardOverlay
 													activeNotes={activeNotes}
+													noteVelocities={noteVelocities}
+													noteAftertouch={noteAftertouch}
 													pitchBend={pitchBend}
 													modWheel={modWheel}
 													onNoteOn={sendNoteOn}
@@ -290,6 +296,8 @@ const SynthRenderer = memo(function SynthRenderer({
 												{keyboardVisible && !libraryModeOpen ? (
 													<MiniKeyboardOverlay
 														activeNotes={activeNotes}
+														noteVelocities={noteVelocities}
+														noteAftertouch={noteAftertouch}
 														pitchBend={pitchBend}
 														modWheel={modWheel}
 														onNoteOn={sendNoteOn}
