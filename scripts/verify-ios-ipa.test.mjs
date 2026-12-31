@@ -97,6 +97,26 @@ test("verifySignedAppBundle accepts a valid signed iOS app and extension", (t) =
 	assert.equal(report.teamId, "7KAQ48GU7S");
 });
 
+test("verifySignedAppBundle accepts an expectedBuild override", (t) => {
+	const dir = makeTempDir(t);
+	const { appDir } = createFakeAppBundle(dir);
+	const nextBuild = String(Number(build) + 3);
+	const base = stubOptions();
+	const report = verifySignedAppBundle(appDir, {
+		...base,
+		expectedBuild: nextBuild,
+		readPlist: (file, key) =>
+			key === "CFBundleVersion" ? nextBuild : base.readPlist(file, key),
+	});
+	assert.equal(report.buildNumber, nextBuild);
+
+	assert.throws(
+		() =>
+			verifySignedAppBundle(appDir, stubOptions({ expectedBuild: nextBuild })),
+		new RegExp(`expected CFBundleVersion ${nextBuild}`),
+	);
+});
+
 test("verifySignedAppBundle accepts flattened Xcode editor assets", (t) => {
 	const dir = makeTempDir(t);
 	const { appDir } = createFakeAppBundle(dir, { flattenedAssets: true });
