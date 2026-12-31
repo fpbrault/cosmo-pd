@@ -33,8 +33,8 @@ function PianoKey({
 }) {
 	const keyClassName = black ? BLACK_KEY_CLASS_NAME : WHITE_KEY_CLASS_NAME;
 	const activeClassName = black
-		? "!border-cz-light-blue"
-		: "translate-y-px !border-cz-light-blue";
+		? "!border-cz-tab-blue-dim"
+		: "translate-y-px !border-cz-tab-blue-dim";
 
 	const octave = Math.floor(note / 12) - 1;
 	const noteName = `${label}${octave}`;
@@ -60,7 +60,7 @@ function PianoKey({
 			{active ? (
 				<span
 					aria-hidden="true"
-					className="bg-cz-light-blue pointer-events-none absolute inset-0 rounded-b-xs"
+					className="bg-cz-tab-blue-dim pointer-events-none absolute inset-0 rounded-b-xs"
 					data-mini-key-fill={note}
 					style={{ opacity: activeOpacity }}
 				/>

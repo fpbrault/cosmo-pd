@@ -209,8 +209,8 @@ describe("MiniKeyboardOverlay", () => {
 			'[data-mini-key-fill="40"]',
 		);
 
-		expect(softFill).toHaveStyle({ opacity: "0.25" });
-		expect(midFill).toHaveStyle({ opacity: "0.625" });
+		expect(softFill).toHaveStyle({ opacity: "0.35" });
+		expect(midFill).toHaveStyle({ opacity: "0.675" });
 		expect(hardFill).toHaveStyle({ opacity: "1" });
 		expect(inactiveFill).toBeNull();
 	});
@@ -230,7 +230,7 @@ describe("MiniKeyboardOverlay", () => {
 			'[data-mini-key-fill="38"]',
 		);
 
-		expect(idleFill).toHaveStyle({ opacity: "0.25" });
-		expect(pressedFill).toHaveStyle({ opacity: "0.85" });
+		expect(idleFill).toHaveStyle({ opacity: "0.35" });
+		expect(pressedFill).toHaveStyle({ opacity: "0.87" });
 	});
 });

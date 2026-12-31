@@ -60,7 +60,7 @@ export function getBlackKeyWidthPercent(keyboardOctaves: number) {
 	return 50 / (keyboardOctaves * 7);
 }
 
-export const MIN_ACTIVE_KEY_OPACITY = 0.25;
+export const MIN_ACTIVE_KEY_OPACITY = 0.35;
 
 export function getHeldKeyOpacity(intensity: number): number {
 	const clamped = Math.max(
