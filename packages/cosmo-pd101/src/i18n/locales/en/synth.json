@@ -1313,6 +1313,11 @@
 		"label": "Line Select"
 	},
 	"simpleMode": {
+		"algorithm": {
+			"closeEditor": "Close algorithm editor",
+			"popoverTitle": "Line {{line}} · Algo {{slot}}",
+			"editAria": "Edit line {{line}} algorithm {{slot}}"
+		},
 		"envelope": {
 			"edit": "Edit Line {{line}} {{title}} envelope",
 			"close": "Close Line {{line}} {{title}} envelope editor",
