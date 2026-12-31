@@ -138,7 +138,11 @@ extension AVAudioUnit {
 	fileprivate func loadAudioUnitViewController(initialState: [String: Any]? = nil) async -> ViewController? {
 		NSLog("[SPE] loadAudioUnitViewController: requesting VC...")
 		var standaloneState = initialState ?? auAudioUnit.fullStateForDocument ?? [:]
-		standaloneState["CosmoStandaloneHostPresentation"] = true
+		if DebugHostedHostMode.isEnabled {
+			standaloneState["CosmoStandaloneHostPresentation"] = false
+		} else {
+			standaloneState["CosmoStandaloneHostPresentation"] = true
+		}
 		auAudioUnit.fullStateForDocument = standaloneState
         let viewController = await withTaskGroup(of: ViewController?.self) { group in
             group.addTask {
