@@ -270,6 +270,7 @@ export default function PluginPage({
 	const auv3WrapperRef = useRef<HTMLDivElement | null>(null);
 	const auv3ScaleRef = useRef<HTMLDivElement | null>(null);
 	const appliedLayoutRef = useRef<PluginRendererLayout | null>(null);
+	const popoverScaleTimerRef = useRef<number | null>(null);
 	const [rendererFrame, setRendererFrame] =
 		useState<PluginRendererLayout | null>(() => {
 			const initialLayout = computeRendererFrameLayout({
@@ -381,7 +382,6 @@ export default function PluginPage({
 		}
 
 		const updateFrameSize = (event?: Event) => {
-			const bounds = element.getBoundingClientRect();
 			let nextLayout: PluginRendererLayout | null = null;
 			let nextPolicy: Auv3HostedLayoutPolicy | null = null;
 
@@ -390,11 +390,18 @@ export default function PluginPage({
 					event instanceof CustomEvent && isValidHostSize(event.detail)
 						? event.detail
 						: window.__czHostSize;
-				const hostBounds = getAuv3HostBounds({
-					bounds,
-					nativeHostSize,
-					preferNativeHostSize: !event || event.type === "cz-host-size-changed",
-				});
+				const preferNativeHostSize =
+					!event || event.type === "cz-host-size-changed";
+				// Avoid forcing a synchronous layout reflow (getBoundingClientRect)
+				// when native host bounds are already supplied directly by the event.
+				const hostBounds =
+					preferNativeHostSize && isValidHostSize(nativeHostSize)
+						? nativeHostSize
+						: getAuv3HostBounds({
+								bounds: element.getBoundingClientRect(),
+								nativeHostSize,
+								preferNativeHostSize,
+							});
 				const aspectRatio =
 					hostBounds.deviceLandscapeAspectRatio ??
 					getScreenLandscapeAspectRatio();
@@ -434,6 +441,7 @@ export default function PluginPage({
 				}
 				nextLayout = fitLayout ? toAuv3PluginRendererLayout(fitLayout) : null;
 			} else {
+				const bounds = element.getBoundingClientRect();
 				const availableWidth = bounds.width;
 				const availableHeight = bounds.height;
 
@@ -492,24 +500,31 @@ export default function PluginPage({
 				wrapperStyle.width = `${resolvedLayout.scaledWidth}px`;
 				wrapperStyle.height = `${resolvedLayout.scaledHeight}px`;
 				auv3ScaleRef.current.style.transform = `scale(${resolvedLayout.frameScale})`;
-				const root = document.documentElement;
-				if (isIosHostedAuv3 && resolvedLayout.frameScale < 0.98) {
-					const nextScale = (
-						Math.round(
-							Math.min(1, Math.max(0.62, resolvedLayout.frameScale * 1.12)) *
-								50,
-						) / 50
-					).toFixed(2);
-					if (popoverScaleRef.current !== nextScale) {
-						popoverScaleRef.current = nextScale;
-						root.style.setProperty("--cz-popover-scale", nextScale);
-						root.setAttribute("data-auv3-popover-scaled", "true");
-					}
-				} else if (popoverScaleRef.current !== null) {
-					popoverScaleRef.current = null;
-					root.style.removeProperty("--cz-popover-scale");
-					root.removeAttribute("data-auv3-popover-scaled");
+				// Debounce document-root CSS variable updates so dragging never
+				// triggers full-document style recalculations across Advanced mode.
+				if (popoverScaleTimerRef.current !== null) {
+					window.clearTimeout(popoverScaleTimerRef.current);
 				}
+				const targetScale = resolvedLayout.frameScale;
+				popoverScaleTimerRef.current = window.setTimeout(() => {
+					popoverScaleTimerRef.current = null;
+					const root = document.documentElement;
+					if (isIosHostedAuv3 && targetScale < 0.98) {
+						const nextScale = (
+							Math.round(Math.min(1, Math.max(0.62, targetScale * 1.12)) * 50) /
+							50
+						).toFixed(2);
+						if (popoverScaleRef.current !== nextScale) {
+							popoverScaleRef.current = nextScale;
+							root.style.setProperty("--cz-popover-scale", nextScale);
+							root.setAttribute("data-auv3-popover-scaled", "true");
+						}
+					} else if (popoverScaleRef.current !== null) {
+						popoverScaleRef.current = null;
+						root.style.removeProperty("--cz-popover-scale");
+						root.removeAttribute("data-auv3-popover-scaled");
+					}
+				}, 150);
 				return;
 			}
 
@@ -532,6 +547,10 @@ export default function PluginPage({
 		resizeObserver.observe(element);
 
 		return () => {
+			if (popoverScaleTimerRef.current !== null) {
+				window.clearTimeout(popoverScaleTimerRef.current);
+				popoverScaleTimerRef.current = null;
+			}
 			resizeObserver.disconnect();
 			window.removeEventListener("resize", updateFrameSize);
 			window.removeEventListener("cz-host-size-changed", updateFrameSize);
@@ -721,6 +740,7 @@ export default function PluginPage({
 		...zoomStyle,
 		transformOrigin: "top left",
 		willChange: "transform",
+		contain: "layout style size",
 	};
 	const status = presetManager.libraryStatus;
 	const connectionFailed =
