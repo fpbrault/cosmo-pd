@@ -155,6 +155,15 @@ export function verifySignedAppBundle(appPath, options = {}) {
 		);
 	}
 
+	const appSdk = readPlist(appPlist, "DTSDKName");
+	const extSdk = readPlist(extPlist, "DTSDKName");
+	const sdkMajor = /^iphoneos(\d+)(?:\.\d+)*$/.exec(appSdk)?.[1];
+	if (!sdkMajor || Number(sdkMajor) < 27 || appSdk !== extSdk) {
+		throw new Error(
+			`Expected matching iOS device SDK 27 or later, found app=${appSdk}, extension=${extSdk}`,
+		);
+	}
+
 	const appMinOs = readPlist(appPlist, "MinimumOSVersion");
 	const extMinOs = readPlist(extPlist, "MinimumOSVersion");
 	if (appMinOs !== deploymentTarget || extMinOs !== deploymentTarget) {
@@ -236,6 +245,7 @@ export function verifySignedAppBundle(appPath, options = {}) {
 		extensionBundleId: extBundleId,
 		marketingVersion: marketing,
 		buildNumber: expectedBuild,
+		sdkName: appSdk,
 		deploymentTarget,
 		appGroup: EXPECTED_APP_GROUP,
 		teamId: signatures.app.teamId,
