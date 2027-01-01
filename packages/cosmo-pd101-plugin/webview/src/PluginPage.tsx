@@ -637,17 +637,25 @@ export default function PluginPage({
 	const scaledHeight =
 		rendererFrame?.scaledHeight ?? frameHeight * displayScale;
 
+	const popoverScaleRef = useRef<string | null>(null);
 	useLayoutEffect(() => {
 		const root = document.documentElement;
 		if (isIosHostedAuv3 && displayScale < 0.98) {
-			const popoverScale = Math.min(1, Math.max(0.62, displayScale * 1.12));
-			root.style.setProperty("--cz-popover-scale", popoverScale.toFixed(3));
-			root.setAttribute("data-auv3-popover-scaled", "true");
-		} else {
+			const nextScale = (
+				Math.round(Math.min(1, Math.max(0.62, displayScale * 1.12)) * 50) / 50
+			).toFixed(2);
+			if (popoverScaleRef.current !== nextScale) {
+				popoverScaleRef.current = nextScale;
+				root.style.setProperty("--cz-popover-scale", nextScale);
+				root.setAttribute("data-auv3-popover-scaled", "true");
+			}
+		} else if (popoverScaleRef.current !== null) {
+			popoverScaleRef.current = null;
 			root.style.removeProperty("--cz-popover-scale");
 			root.removeAttribute("data-auv3-popover-scaled");
 		}
 		return () => {
+			popoverScaleRef.current = null;
 			root.style.removeProperty("--cz-popover-scale");
 			root.removeAttribute("data-auv3-popover-scaled");
 		};
@@ -662,6 +670,7 @@ export default function PluginPage({
 	const auv3ZoomStyle: CSSProperties = {
 		...zoomStyle,
 		transformOrigin: "top left",
+		willChange: "transform",
 	};
 	const status = presetManager.libraryStatus;
 	const connectionFailed =
@@ -701,33 +710,62 @@ export default function PluginPage({
 			)}
 		</div>
 	);
-	const rendererContent = !loading && (
-		<PresetManagerProvider value={presetManager}>
-			<SynthRenderer
-				runtime={runtime}
-				appVersion={appVersion}
-				bottomBarExtra={utilityExtra}
-				keyboardSettingsExtra={
-					showStandaloneIosSettings ? (
-						<Auv3StandaloneSettingsSection />
-					) : undefined
-				}
-				disableAudioGate
-				hostedLayout={hostedLayout}
-				miniKeyboard={{
-					activeNotes: runtime.activeNotes,
-					noteVelocities: runtime.noteVelocities,
-					noteAftertouch: runtime.noteAftertouch,
-					pitchBend: runtime.pitchBend,
-					modWheel: runtime.modWheel,
-					onNoteOn: runtime.sendNoteOn,
-					onNoteOff: runtime.sendNoteOff,
-					onPitchBend: runtime.sendPitchBend,
-					onModWheel: runtime.sendModWheel,
-					onPolyAftertouch: runtime.sendPolyAftertouch,
-				}}
-			/>
-		</PresetManagerProvider>
+	const keyboardSettingsExtra = useMemo(
+		() =>
+			showStandaloneIosSettings ? <Auv3StandaloneSettingsSection /> : undefined,
+		[showStandaloneIosSettings],
+	);
+	const miniKeyboardProps = useMemo(
+		() => ({
+			activeNotes: runtime.activeNotes,
+			noteVelocities: runtime.noteVelocities,
+			noteAftertouch: runtime.noteAftertouch,
+			pitchBend: runtime.pitchBend,
+			modWheel: runtime.modWheel,
+			onNoteOn: runtime.sendNoteOn,
+			onNoteOff: runtime.sendNoteOff,
+			onPitchBend: runtime.sendPitchBend,
+			onModWheel: runtime.sendModWheel,
+			onPolyAftertouch: runtime.sendPolyAftertouch,
+		}),
+		[
+			runtime.activeNotes,
+			runtime.modWheel,
+			runtime.noteAftertouch,
+			runtime.noteVelocities,
+			runtime.pitchBend,
+			runtime.sendModWheel,
+			runtime.sendNoteOff,
+			runtime.sendNoteOn,
+			runtime.sendPitchBend,
+			runtime.sendPolyAftertouch,
+		],
+	);
+	const rendererContent = useMemo(
+		() =>
+			!loading && (
+				<PresetManagerProvider value={presetManager}>
+					<SynthRenderer
+						runtime={runtime}
+						appVersion={appVersion}
+						bottomBarExtra={utilityExtra}
+						keyboardSettingsExtra={keyboardSettingsExtra}
+						disableAudioGate
+						hostedLayout={hostedLayout}
+						miniKeyboard={miniKeyboardProps}
+					/>
+				</PresetManagerProvider>
+			),
+		[
+			appVersion,
+			hostedLayout,
+			keyboardSettingsExtra,
+			loading,
+			miniKeyboardProps,
+			presetManager,
+			runtime,
+			utilityExtra,
+		],
 	);
 
 	if (isAuv3WebView) {
