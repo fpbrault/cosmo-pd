@@ -48,9 +48,9 @@ export default function FxEditor({
 								type="button"
 								onClick={onClose}
 								aria-label={t("fxSlot.closeEditorAria")}
-								className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-7 rounded-sm p-0 hover:brightness-125"
+								className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-10 rounded-sm p-0 hover:brightness-125"
 							>
-								<MdClose size={16} />
+								<MdClose size={20} />
 							</button>
 						) : null}
 					</div>

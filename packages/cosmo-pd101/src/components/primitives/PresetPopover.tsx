@@ -20,6 +20,7 @@ export type PresetPopoverProps = {
 	builtinPresetIds?: Set<string>;
 	onSavePreset?: (name: string) => void;
 	onDeletePreset?: (presetId: string) => void;
+	size?: "sm" | "md";
 };
 
 function hexToRgb(hex: string) {
@@ -130,6 +131,7 @@ export default function PresetPopover({
 	builtinPresetIds,
 	onSavePreset,
 	onDeletePreset,
+	size = "sm",
 }: PresetPopoverProps) {
 	const { t } = useTranslation("synth");
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -200,12 +202,17 @@ export default function PresetPopover({
 		[options, focusedIndex, selectOption],
 	);
 
+	const triggerSizeClass =
+		size === "md"
+			? "h-10 min-w-28 gap-2 px-3 text-xs"
+			: "h-5 min-w-20 gap-1.5 px-2 text-[0.54rem]";
+
 	if (disabled) {
 		return (
 			<Button
 				type="button"
 				disabled
-				className="btn btn-xs bg-cz-inset border-cz-border text-cz-cream/40 flex h-5 min-h-0 min-w-20 cursor-not-allowed appearance-none flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase opacity-70"
+				className={`btn btn-xs bg-cz-inset border-cz-border text-cz-cream/40 flex min-h-0 cursor-not-allowed appearance-none flex-nowrap items-center rounded-sm border font-mono font-bold tracking-[0.14em] uppercase opacity-70 ${triggerSizeClass}`}
 				aria-label={t("modulePreset.unavailableAria", { title })}
 				title={presetTooltip}
 				data-hover-info={presetTooltip}
@@ -230,7 +237,7 @@ export default function PresetPopover({
 				{...presetHoverHandlers}
 				aria-haspopup="listbox"
 				aria-expanded={popoverOpen}
-				className="btn btn-xs bg-cz-inset border-cz-border text-cz-cream-light flex h-5 min-h-0 min-w-20 appearance-none flex-nowrap items-center gap-1.5 rounded-sm border px-2 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125"
+				className={`btn btn-xs bg-cz-inset border-cz-border text-cz-cream-light flex min-h-0 appearance-none flex-nowrap items-center rounded-sm border font-mono font-bold tracking-[0.14em] uppercase shadow-[0_1px_0_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] hover:brightness-125 ${triggerSizeClass}`}
 			>
 				<span
 					className="inline-block h-1 w-1 shrink-0 rounded-full"
