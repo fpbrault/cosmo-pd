@@ -270,6 +270,9 @@ export default function PluginPage({
 	const auv3WrapperRef = useRef<HTMLDivElement | null>(null);
 	const auv3ScaleRef = useRef<HTMLDivElement | null>(null);
 	const appliedLayoutRef = useRef<PluginRendererLayout | null>(null);
+	const lastNativeResizeAtRef = useRef<number>(0);
+	const lastFastPathAtRef = useRef<number>(0);
+	const isDraggingScaleRef = useRef<boolean>(false);
 	const popoverScaleTimerRef = useRef<number | null>(null);
 	const [rendererFrame, setRendererFrame] =
 		useState<PluginRendererLayout | null>(() => {
@@ -381,7 +384,7 @@ export default function PluginPage({
 			return;
 		}
 
-		const updateFrameSize = (event?: Event) => {
+		const updateFrameSize = (event?: Event, observedRect?: DOMRectReadOnly) => {
 			let nextLayout: PluginRendererLayout | null = null;
 			let nextPolicy: Auv3HostedLayoutPolicy | null = null;
 
@@ -390,15 +393,33 @@ export default function PluginPage({
 					event instanceof CustomEvent && isValidHostSize(event.detail)
 						? event.detail
 						: window.__czHostSize;
-				const preferNativeHostSize =
-					!event || event.type === "cz-host-size-changed";
+				const isNativeHostSizeEvent = event?.type === "cz-host-size-changed";
+				const now = performance.now();
+				if (isNativeHostSizeEvent) {
+					lastNativeResizeAtRef.current = now;
+				} else if (
+					(event?.type === "resize" || event?.type === "resizeobserver") &&
+					isValidHostSize(nativeHostSize) &&
+					now - lastNativeResizeAtRef.current < 50
+				) {
+					// Native AUv3 Swift dispatches `window.resize` immediately after
+					// `cz-host-size-changed`, and WKWebView fires ResizeObserver right
+					// behind it. Skip redundant synchronous layout reads.
+					return;
+				}
+				const preferNativeHostSize = !event || isNativeHostSizeEvent;
 				// Avoid forcing a synchronous layout reflow (getBoundingClientRect)
-				// when native host bounds are already supplied directly by the event.
+				// when native host bounds or ResizeObserver contentRect are available.
 				const hostBounds =
 					preferNativeHostSize && isValidHostSize(nativeHostSize)
 						? nativeHostSize
 						: getAuv3HostBounds({
-								bounds: element.getBoundingClientRect(),
+								bounds:
+									observedRect &&
+									observedRect.width > 0 &&
+									observedRect.height > 0
+										? (observedRect as DOMRect)
+										: element.getBoundingClientRect(),
 								nativeHostSize,
 								preferNativeHostSize,
 							});
@@ -482,7 +503,9 @@ export default function PluginPage({
 
 			// Fast path for AUv3 scale/offset-only resizes (e.g. dragging the Full
 			// layout drawer on iPad): mutate DOM styles directly without triggering
-			// a React re-render on every frame.
+			// a React re-render on every frame. During continuous drags, avoid
+			// mutating layout properties (left/top/width/height) altogether and
+			// composite purely via GPU transform until the drag settles.
 			if (
 				isAuv3WebView &&
 				previousApplied &&
@@ -494,25 +517,62 @@ export default function PluginPage({
 					0.5 &&
 				previousApplied.needsScroll === resolvedLayout.needsScroll
 			) {
+				const now = performance.now();
 				const wrapperStyle = auv3WrapperRef.current.style;
-				wrapperStyle.left = `${resolvedLayout.offsetX}px`;
-				wrapperStyle.top = `${resolvedLayout.offsetY}px`;
-				wrapperStyle.width = `${resolvedLayout.scaledWidth}px`;
-				wrapperStyle.height = `${resolvedLayout.scaledHeight}px`;
-				auv3ScaleRef.current.style.transform = `scale(${resolvedLayout.frameScale})`;
-				// Debounce document-root CSS variable updates so dragging never
-				// triggers full-document style recalculations across Advanced mode.
+				const scaleStyle = auv3ScaleRef.current.style;
+				const isContinuousDrag =
+					!resolvedLayout.needsScroll && now - lastFastPathAtRef.current < 180;
+				lastFastPathAtRef.current = now;
+
+				if (isContinuousDrag) {
+					if (!isDraggingScaleRef.current) {
+						isDraggingScaleRef.current = true;
+						wrapperStyle.left = "0px";
+						wrapperStyle.top = "0px";
+						wrapperStyle.width = "100%";
+						wrapperStyle.height = "100%";
+						wrapperStyle.overflow = "visible";
+					}
+					scaleStyle.transform = `translate3d(${resolvedLayout.offsetX}px, ${resolvedLayout.offsetY}px, 0) scale(${resolvedLayout.frameScale})`;
+				} else {
+					isDraggingScaleRef.current = false;
+					wrapperStyle.left = `${resolvedLayout.offsetX}px`;
+					wrapperStyle.top = `${resolvedLayout.offsetY}px`;
+					wrapperStyle.width = `${resolvedLayout.scaledWidth}px`;
+					wrapperStyle.height = `${resolvedLayout.scaledHeight}px`;
+					wrapperStyle.overflow = "";
+					scaleStyle.transform = `scale(${resolvedLayout.frameScale})`;
+				}
+
+				// Debounce document-root CSS variable updates and post-drag layout
+				// settle so dragging never triggers full-document style/layout work.
 				if (popoverScaleTimerRef.current !== null) {
 					window.clearTimeout(popoverScaleTimerRef.current);
 				}
-				const targetScale = resolvedLayout.frameScale;
+				const settledLayout = resolvedLayout;
 				popoverScaleTimerRef.current = window.setTimeout(() => {
 					popoverScaleTimerRef.current = null;
+					if (
+						isDraggingScaleRef.current &&
+						auv3WrapperRef.current &&
+						auv3ScaleRef.current
+					) {
+						isDraggingScaleRef.current = false;
+						const wStyle = auv3WrapperRef.current.style;
+						wStyle.left = `${settledLayout.offsetX}px`;
+						wStyle.top = `${settledLayout.offsetY}px`;
+						wStyle.width = `${settledLayout.scaledWidth}px`;
+						wStyle.height = `${settledLayout.scaledHeight}px`;
+						wStyle.overflow = "";
+						auv3ScaleRef.current.style.transform = `scale(${settledLayout.frameScale})`;
+					}
 					const root = document.documentElement;
-					if (isIosHostedAuv3 && targetScale < 0.98) {
+					if (isIosHostedAuv3 && settledLayout.frameScale < 0.98) {
 						const nextScale = (
-							Math.round(Math.min(1, Math.max(0.62, targetScale * 1.12)) * 50) /
-							50
+							Math.round(
+								Math.min(1, Math.max(0.62, settledLayout.frameScale * 1.12)) *
+									50,
+							) / 50
 						).toFixed(2);
 						if (popoverScaleRef.current !== nextScale) {
 							popoverScaleRef.current = nextScale;
@@ -528,6 +588,11 @@ export default function PluginPage({
 				return;
 			}
 
+			if (isDraggingScaleRef.current && auv3WrapperRef.current) {
+				isDraggingScaleRef.current = false;
+				auv3WrapperRef.current.style.overflow = "";
+			}
+
 			setRendererFrame((current) => {
 				if (layoutsMatch(current, resolvedLayout)) {
 					return current;
@@ -541,8 +606,8 @@ export default function PluginPage({
 		window.addEventListener("cz-host-size-changed", updateFrameSize);
 		window.visualViewport?.addEventListener("resize", updateFrameSize);
 
-		const resizeObserver = new ResizeObserver(() => {
-			updateFrameSize(new Event("resizeobserver"));
+		const resizeObserver = new ResizeObserver((entries) => {
+			updateFrameSize(new Event("resizeobserver"), entries[0]?.contentRect);
 		});
 		resizeObserver.observe(element);
 
@@ -740,7 +805,7 @@ export default function PluginPage({
 		...zoomStyle,
 		transformOrigin: "top left",
 		willChange: "transform",
-		contain: "layout style size",
+		contain: "strict",
 	};
 	const status = presetManager.libraryStatus;
 	const connectionFailed =
