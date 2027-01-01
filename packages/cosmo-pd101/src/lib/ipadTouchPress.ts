@@ -24,10 +24,19 @@ const IGNORED_ANCESTOR_SELECTOR = [
 ].join(", ");
 
 const RECENT_RELEASE_SUPPRESSION_MS = 700;
+const DETACHED_CLICK_PROXIMITY_PX = 48;
+
+type ActivePressEntry = {
+	target: HTMLElement;
+	clientX: number;
+	clientY: number;
+};
 
 type ReleasedTargetEntry = {
 	target: HTMLElement;
 	releasedAt: number;
+	clientX: number;
+	clientY: number;
 };
 
 /**
@@ -88,6 +97,19 @@ function matchesTarget(
 	return tracked === clicked || tracked.contains(clicked);
 }
 
+function matchesDetachedClick(
+	entry: { target: HTMLElement; clientX: number; clientY: number },
+	event: MouseEvent,
+): boolean {
+	if (entry.target.isConnected) {
+		return false;
+	}
+	return (
+		Math.hypot(event.clientX - entry.clientX, event.clientY - entry.clientY) <=
+		DETACHED_CLICK_PROXIMITY_PX
+	);
+}
+
 /**
  * Installs document-level iPad touch-press activation.
  *
@@ -99,10 +121,11 @@ function matchesTarget(
  *
  * Activating press-eligible controls on `pointerdown` (for touch/pen on iPad
  * only) solves both issues while suppressing any follow-up browser `click` so
- * controls never double-trigger. Desktop platforms are completely unaffected.
+ * controls never double-trigger or leak through to controls underneath an
+ * unmounted popover. Desktop platforms are completely unaffected.
  */
 export function installIpadTouchPress(doc: Document = document): () => void {
-	const activePressTargets = new Map<number, HTMLElement>();
+	const activePressTargets = new Map<number, ActivePressEntry>();
 	let recentReleasedTargets: ReleasedTargetEntry[] = [];
 	let isSynthesizingClick = false;
 
@@ -132,7 +155,11 @@ export function installIpadTouchPress(doc: Document = document): () => void {
 		}
 
 		event.preventDefault();
-		activePressTargets.set(event.pointerId, target);
+		activePressTargets.set(event.pointerId, {
+			target,
+			clientX: event.clientX,
+			clientY: event.clientY,
+		});
 
 		isSynthesizingClick = true;
 		try {
@@ -143,14 +170,19 @@ export function installIpadTouchPress(doc: Document = document): () => void {
 	};
 
 	const handlePointerEnd = (event: PointerEvent) => {
-		const target = activePressTargets.get(event.pointerId);
-		if (!target) {
+		const entry = activePressTargets.get(event.pointerId);
+		if (!entry) {
 			return;
 		}
 		activePressTargets.delete(event.pointerId);
 		const now = performance.now();
 		pruneExpiredReleases(now);
-		recentReleasedTargets.push({ target, releasedAt: now });
+		recentReleasedTargets.push({
+			target: entry.target,
+			releasedAt: now,
+			clientX: event.clientX || entry.clientX,
+			clientY: event.clientY || entry.clientY,
+		});
 	};
 
 	const handleClickCapture = (event: MouseEvent) => {
@@ -165,15 +197,20 @@ export function installIpadTouchPress(doc: Document = document): () => void {
 		pruneExpiredReleases(now);
 
 		for (const tracked of activePressTargets.values()) {
-			if (matchesTarget(tracked, event.target)) {
+			if (
+				matchesTarget(tracked.target, event.target) ||
+				matchesDetachedClick(tracked, event)
+			) {
 				event.preventDefault();
 				event.stopImmediatePropagation();
 				return;
 			}
 		}
 
-		const matchIndex = recentReleasedTargets.findIndex((entry) =>
-			matchesTarget(entry.target, event.target),
+		const matchIndex = recentReleasedTargets.findIndex(
+			(entry) =>
+				matchesTarget(entry.target, event.target) ||
+				matchesDetachedClick(entry, event),
 		);
 		if (matchIndex !== -1) {
 			recentReleasedTargets.splice(matchIndex, 1);

@@ -109,6 +109,7 @@ export function VisualizationDisplay({
 	const lastDrawAtRef = useRef(Number.NEGATIVE_INFINITY);
 	const invalidationVersionRef = useRef(0);
 	const consumedInvalidationRef = useRef(-1);
+	const windowResizeCooldownUntilRef = useRef(0);
 
 	const storedMode = useSynthUiStore((state) => state.scopeVisualizationMode);
 	const mode = modeOverride ?? storedMode;
@@ -148,20 +149,35 @@ export function VisualizationDisplay({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
+		let debounceTimer: number | null = null;
 		const invalidateSize = () => {
 			invalidationVersionRef.current++;
+		};
+		const handleWindowResize = () => {
+			windowResizeCooldownUntilRef.current = performance.now() + 180;
+			if (debounceTimer !== null) {
+				window.clearTimeout(debounceTimer);
+			}
+			debounceTimer = window.setTimeout(() => {
+				debounceTimer = null;
+				windowResizeCooldownUntilRef.current = 0;
+				invalidateSize();
+			}, 180);
 		};
 		const resizeObserver =
 			typeof ResizeObserver === "undefined"
 				? null
 				: new ResizeObserver(invalidateSize);
 		resizeObserver?.observe(canvas);
-		window.addEventListener("resize", invalidateSize);
-		window.visualViewport?.addEventListener("resize", invalidateSize);
+		window.addEventListener("resize", handleWindowResize);
+		window.visualViewport?.addEventListener("resize", handleWindowResize);
 		return () => {
+			if (debounceTimer !== null) {
+				window.clearTimeout(debounceTimer);
+			}
 			resizeObserver?.disconnect();
-			window.removeEventListener("resize", invalidateSize);
-			window.visualViewport?.removeEventListener("resize", invalidateSize);
+			window.removeEventListener("resize", handleWindowResize);
+			window.visualViewport?.removeEventListener("resize", handleWindowResize);
 		};
 	}, []);
 
@@ -257,6 +273,13 @@ export function VisualizationDisplay({
 			)
 				return;
 			if (framePolicy === "invalidation" && !hasInvalidation) return;
+			if (
+				canvas.width > 0 &&
+				canvas.height > 0 &&
+				now < windowResizeCooldownUntilRef.current
+			) {
+				return;
+			}
 			if (
 				lastDrawAtRef.current !== Number.NEGATIVE_INFINITY &&
 				now - lastDrawAtRef.current < getModeFrameInterval(currentMode, profile)

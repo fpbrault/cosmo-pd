@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MiniKeyboardKeybed from "@/components/layout/MiniKeyboardKeybed";
 import { useMiniKeyboardInteraction } from "@/components/layout/useMiniKeyboardInteraction";
@@ -91,6 +92,35 @@ function MultiTouchKeyboardHarness({
 				activeNotes={new Set()}
 				onKeyPointerDown={handleKeyPointerDown}
 			/>
+		</div>
+	);
+}
+
+function PopoverOverlapHarness({
+	onSelectPreset,
+	onUnderlyingClick,
+}: {
+	onSelectPreset: () => void;
+	onUnderlyingClick: () => void;
+}) {
+	const [open, setOpen] = useState(true);
+	return (
+		<div>
+			<button type="button" onClick={onUnderlyingClick}>
+				Envelope Preview
+			</button>
+			{open ? (
+				<button
+					type="button"
+					role="option"
+					onClick={() => {
+						onSelectPreset();
+						setOpen(false);
+					}}
+				>
+					Pluck Preset
+				</button>
+			) : null}
 		</div>
 	);
 }
@@ -336,5 +366,42 @@ describe("installIpadTouchPress", () => {
 		fireEvent.pointerUp(window, { pointerId: 10, pointerType: "touch" });
 		expect(onNoteOff).toHaveBeenCalledTimes(1);
 		expect(onNoteOff).toHaveBeenCalledWith(60);
+	});
+
+	it("suppresses ghost clicks on controls underneath a popover option that unmounts on pointerdown", () => {
+		window.__czHostPlatform = "ios";
+		const onSelectPreset = vi.fn();
+		const onUnderlyingClick = vi.fn();
+
+		render(
+			<PopoverOverlapHarness
+				onSelectPreset={onSelectPreset}
+				onUnderlyingClick={onUnderlyingClick}
+			/>,
+		);
+
+		const presetOption = screen.getByRole("option", { name: "Pluck Preset" });
+		const previewButton = screen.getByRole("button", {
+			name: "Envelope Preview",
+		});
+
+		fireEvent.pointerDown(presetOption, {
+			pointerId: 21,
+			pointerType: "touch",
+			clientX: 120,
+			clientY: 80,
+		});
+		expect(onSelectPreset).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole("option")).not.toBeInTheDocument();
+
+		// Release + follow-up browser click lands on the preview button underneath
+		fireEvent.pointerUp(previewButton, {
+			pointerId: 21,
+			pointerType: "touch",
+			clientX: 120,
+			clientY: 80,
+		});
+		fireEvent.click(previewButton, { clientX: 120, clientY: 80 });
+		expect(onUnderlyingClick).not.toHaveBeenCalled();
 	});
 });

@@ -27,8 +27,10 @@ export default memo(function SynthRendererDrawer() {
 			animate={{ y: drawerOpen ? 0 : "-100%" }}
 			transition={DRAWER_SLIDE_TRANSITION}
 			style={{ transformOrigin: "top center" }}
-			className={`absolute inset-0 isolate z-40 origin-top overflow-hidden will-change-transform ${
-				drawerOpen ? "pointer-events-auto" : "pointer-events-none"
+			className={`absolute inset-0 isolate z-40 origin-top overflow-hidden ${
+				drawerOpen
+					? "pointer-events-auto will-change-transform"
+					: "pointer-events-none"
 			}`}
 		>
 			<div className="border-cz-border bg-cz-body relative flex h-full min-h-0 flex-col rounded-lg border">
@@ -50,8 +52,10 @@ export default memo(function SynthRendererDrawer() {
 									),
 								}}
 								transition={DRAWER_SLIDE_TRANSITION}
-								className={`absolute inset-0 will-change-transform ${
-									isActivePanel ? "pointer-events-auto" : "pointer-events-none"
+								className={`absolute inset-0 ${
+									isActivePanel
+										? "pointer-events-auto will-change-transform"
+										: "pointer-events-none"
 								}`}
 							>
 								{drawerOpen && isActivePanel ? DRAWER_CONTENT[panel] : null}

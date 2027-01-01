@@ -223,10 +223,10 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 				)}
 				<div className="flex flex-wrap items-center gap-2">
 					{simple && (
-						<div className="flex items-center gap-1">
+						<div className="flex items-center gap-1.5">
 							<button
 								type="button"
-								className="btn btn-xs size-8 rounded-sm text-base"
+								className={`btn btn-xs rounded-sm ${compactInline ? "size-10 text-lg" : "size-8 text-base"}`}
 								aria-label={t("simpleMode.envelope.remove")}
 								disabled={activeStepCount <= 1}
 								onClick={() => setEndStepForIndex(activeStepCount - 2)}
@@ -234,14 +234,14 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 								−
 							</button>
 							<span
-								className="w-16 text-center font-mono text-[0.63rem] font-bold uppercase"
+								className={`text-center font-mono font-bold uppercase ${compactInline ? "w-20 text-xs" : "w-16 text-[0.63rem]"}`}
 								aria-live="polite"
 							>
 								{t("tooltips.phaseLine.steps", { count: activeStepCount })}
 							</span>
 							<button
 								type="button"
-								className="btn btn-xs size-8 rounded-sm text-base"
+								className={`btn btn-xs rounded-sm ${compactInline ? "size-10 text-lg" : "size-8 text-base"}`}
 								aria-label={t("simpleMode.envelope.add")}
 								disabled={activeStepCount >= steps.length}
 								onClick={() => setEndStepForIndex(activeStepCount)}
@@ -251,7 +251,9 @@ const StepEnvelopeEditor = memo(function StepEnvelopeEditor({
 						</div>
 					)}
 					{headerRightActions}
-					<label className="bg-cz-inset text-cz-cream border-cz-border has-checked:text-cz-gold flex h-7 cursor-pointer items-center gap-1 rounded border px-2 text-[0.6rem] font-bold uppercase focus-within:ring-1">
+					<label
+						className={`bg-cz-inset text-cz-cream border-cz-border has-checked:text-cz-gold flex cursor-pointer items-center rounded border font-bold uppercase focus-within:ring-1 ${compactInline ? "h-10 gap-1.5 px-3 text-xs" : "h-7 gap-1 px-2 text-[0.6rem]"}`}
+					>
 						<input
 							type="checkbox"
 							checked={normalizedEnv.loop}

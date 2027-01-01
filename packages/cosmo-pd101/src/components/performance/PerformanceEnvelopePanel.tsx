@@ -65,6 +65,7 @@ export default memo(function PerformanceEnvelopePanel({
 							envKind={activeEditor.envKind}
 							lineIndex={activeEditor.lineIndex}
 							envelopes={editedLine.envelopes}
+							large
 						/>
 					}
 					headerEnd={
@@ -72,9 +73,9 @@ export default memo(function PerformanceEnvelopePanel({
 							type="button"
 							aria-label={t("simpleMode.envelope.close", labels)}
 							onClick={() => setActiveEditor(null)}
-							className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-8 rounded-sm p-0 hover:brightness-125"
+							className="btn btn-xs border-cz-body bg-cz-panel text-cz-cream size-10 rounded-sm p-0 hover:brightness-125"
 						>
-							<MdClose size={17} />
+							<MdClose size={20} />
 						</button>
 					}
 				/>

@@ -161,6 +161,7 @@ export default function ModuleFrame({
 			builtinPresetIds={builtinPresetIds}
 			onSavePreset={onSavePreset}
 			onDeletePreset={onDeletePreset}
+			size={layout === "inline-split" ? "md" : "sm"}
 		/>
 	) : null;
 	if (modulation) {
