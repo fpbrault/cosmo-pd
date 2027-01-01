@@ -267,6 +267,9 @@ export default function PluginPage({
 
 	const frameRef = useRef<HTMLDivElement | null>(null);
 	const hostedScrollViewportRef = useRef<HTMLDivElement | null>(null);
+	const auv3WrapperRef = useRef<HTMLDivElement | null>(null);
+	const auv3ScaleRef = useRef<HTMLDivElement | null>(null);
+	const appliedLayoutRef = useRef<PluginRendererLayout | null>(null);
 	const [rendererFrame, setRendererFrame] =
 		useState<PluginRendererLayout | null>(() => {
 			const initialLayout = computeRendererFrameLayout({
@@ -463,6 +466,53 @@ export default function PluginPage({
 			}
 
 			const resolvedLayout = nextLayout;
+			const previousApplied = appliedLayoutRef.current;
+			if (layoutsMatch(previousApplied, resolvedLayout)) {
+				return;
+			}
+			appliedLayoutRef.current = resolvedLayout;
+
+			// Fast path for AUv3 scale/offset-only resizes (e.g. dragging the Full
+			// layout drawer on iPad): mutate DOM styles directly without triggering
+			// a React re-render on every frame.
+			if (
+				isAuv3WebView &&
+				previousApplied &&
+				auv3WrapperRef.current &&
+				auv3ScaleRef.current &&
+				Math.abs(previousApplied.frameWidth - resolvedLayout.frameWidth) <
+					0.5 &&
+				Math.abs(previousApplied.frameHeight - resolvedLayout.frameHeight) <
+					0.5 &&
+				previousApplied.needsScroll === resolvedLayout.needsScroll
+			) {
+				const wrapperStyle = auv3WrapperRef.current.style;
+				wrapperStyle.left = `${resolvedLayout.offsetX}px`;
+				wrapperStyle.top = `${resolvedLayout.offsetY}px`;
+				wrapperStyle.width = `${resolvedLayout.scaledWidth}px`;
+				wrapperStyle.height = `${resolvedLayout.scaledHeight}px`;
+				auv3ScaleRef.current.style.transform = `scale(${resolvedLayout.frameScale})`;
+				const root = document.documentElement;
+				if (isIosHostedAuv3 && resolvedLayout.frameScale < 0.98) {
+					const nextScale = (
+						Math.round(
+							Math.min(1, Math.max(0.62, resolvedLayout.frameScale * 1.12)) *
+								50,
+						) / 50
+					).toFixed(2);
+					if (popoverScaleRef.current !== nextScale) {
+						popoverScaleRef.current = nextScale;
+						root.style.setProperty("--cz-popover-scale", nextScale);
+						root.setAttribute("data-auv3-popover-scaled", "true");
+					}
+				} else if (popoverScaleRef.current !== null) {
+					popoverScaleRef.current = null;
+					root.style.removeProperty("--cz-popover-scale");
+					root.removeAttribute("data-auv3-popover-scaled");
+				}
+				return;
+			}
+
 			setRendererFrame((current) => {
 				if (layoutsMatch(current, resolvedLayout)) {
 					return current;
@@ -789,6 +839,7 @@ export default function PluginPage({
 					>
 						<div className="relative h-full w-full">
 							<div
+								ref={auv3WrapperRef}
 								className="absolute overflow-hidden"
 								style={{
 									left: rendererFrame?.offsetX ?? 0,
@@ -798,6 +849,7 @@ export default function PluginPage({
 								}}
 							>
 								<div
+									ref={auv3ScaleRef}
 									className="absolute top-0 left-0 origin-top-left"
 									style={auv3ZoomStyle}
 								>
@@ -817,6 +869,7 @@ export default function PluginPage({
 		return (
 			<div ref={frameRef} className="relative h-full w-full overflow-hidden">
 				<div
+					ref={auv3WrapperRef}
 					className="absolute overflow-hidden"
 					style={{
 						left: rendererFrame?.offsetX ?? 0,
@@ -826,6 +879,7 @@ export default function PluginPage({
 					}}
 				>
 					<div
+						ref={auv3ScaleRef}
 						className="absolute top-0 left-0 origin-top-left"
 						style={auv3ZoomStyle}
 					>
