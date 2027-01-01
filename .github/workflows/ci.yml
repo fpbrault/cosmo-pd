@@ -131,7 +131,7 @@ jobs:
     name: iOS AUv3
     permissions:
       contents: read
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
