@@ -1,88 +1,80 @@
 # Cosmo PD: Feature Roadmap
 
-Status for the 0.8.0 codebase, reviewed on 2026-09-23. Complete means implemented in this checkout; proposed changes and open PRs are listed separately.
+Status snapshot for the `0.15.2` codebase, reviewed on 2026-12-28.
+
+> **Important distinction:** This file tracks **source implementation status** only. A checkmark (`✅`) means the feature exists in source — it does **not** mean every platform or host combination has passed native acceptance. Release support, minimum OS/host versions, and verification gates are tracked separately in [docs/release-matrix.md](docs/release-matrix.md) and [docs/release-checklist.md](docs/release-checklist.md).
 
 ## Status Key
 
 | Symbol | Meaning |
-|--------|---------|
-| ✅ | Complete |
-| 🚧 | In Progress |
+| --- | --- |
+| ✅ | Implemented in source |
+| 🚧 | In progress |
 | 🔵 | Planned |
 
 ---
 
-## Synth Engine (Rust/DSP)
+## Synth Engine (`packages/cosmo-synth-engine`)
 
-| Feature | Status |
-|---------|--------|
+| Feature | Implementation |
+| --- | --- |
 | Core Phase Distortion engine | ✅ |
 | CZ envelope (ADSR + 8-stage MSEG) | ✅ |
-| Polyphonic voice management | ✅ |
-| Adjustable polyphony (1–16 voices; default 8) | ✅ |
+| Polyphonic voice management (1–16 voices; default 8) | ✅ |
+| Window functions for all algorithms & selectable carrier wave | ✅ |
+| Per-FX module presets | ✅ |
 | Additional synthesis algorithms (incl. subtractive) | 🔵 |
 | Alternative ADSR envelope shapes | 🔵 |
 | Additional mod sources (functions, etc.) | 🔵 |
-| Ring mod matching CZ-101 behaviour | 🔵 |
-| Saveable per-FX module presets | ✅ |
-| Window functions for all algos | ✅ |
-| Ability to change the carrier wave | ✅ |
+| Ring mod matching CZ-101 hardware behaviour | 🔵 |
 
 ---
 
-## Synth UI Library (`cosmo-pd101`)
+## Synth UI Library (`packages/cosmo-pd101`)
 
-| Feature | Status |
-|---------|--------|
-| Core synth UI components | ✅ |
-| Simple workspace (default for new sessions) and Advanced editor | ✅ |
-| Compact Sound, Envelope, and Effects sections | ✅ |
-| Reusable envelope presets and copying | ✅ |
-| Multi-file JSON and CZ SysEx preset import | ✅ |
-| Interactive envelope editors | ✅ |
-| SysEx decoder (CZ-101 format) | ✅ |
-| Preset conversion utilities | ✅ |
-| Shared hooks (`useAudioEngine`, `useSynthState`) | ✅ |
-| Visual waveform scope | ✅ |
-| CZ Direct Control Mode | 🔵 |
-| CZ101 mode (only features on real hardware) | 🔵 |
-| UI layout: support > 1280×800 | ✅ |
-| UI layout: support < 1280×800 | ✅ |
-| Live display for LFOs / Random / Mod envelope | ✅ |
-| Improved mod matrix UI | ✅ |
-| Standalone app | ✅ |
+| Feature | Implementation |
+| --- | --- |
+| Simple workspace (default) and Advanced editor | ✅ |
+| Compact Sound, Envelope, Effects, and Mod Matrix sections | ✅ |
+| Interactive envelope editors, reusable envelope presets, and copying | ✅ |
+| Multi-file JSON and CZ-101 SysEx import/decoding | ✅ |
+| Visual waveform scope and live LFO / Random / Mod envelope displays | ✅ |
+| Responsive layouts (desktop and iPad viewport sizes) | ✅ |
+| Offline License & Third-Party Notices in About modal | ✅ |
+| CZ Direct Control Mode / hardware-limited CZ-101 mode | 🔵 |
 
 ---
 
-## Plugin (`cosmo-pd101-plugin`)
+## Desktop Plugin (`packages/cosmo-pd101-plugin`, Truce)
 
-| Feature | Status |
-|---------|--------|
-| VST3 plugin build | ✅ |
-| CLAP plugin build | ✅ |
-| AUv2 plugin build | ✅ |
-| WebView IPC bridge | ✅ |
-| Installer packaging | ✅ |
-| MIDI CC mapping | ✅ |
-| Better integration between in-app and VST presets | 🔵 |
+| Feature | Implementation | Release Verification |
+| --- | --- | --- |
+| macOS AUv2, AUv3 (`AU3 + Standalone`), VST3, CLAP, Standalone | ✅ | Automated CI + signed installer validation; native DAW acceptance tracked per release in [docs/release-checklist.md](docs/release-checklist.md) |
+| Windows VST3, CLAP | ✅ | Automated CI + installer validation; native DAW acceptance tracked per release |
+| Linux VST3, CLAP + editor helper | ✅ | Automated CI + archive validation; native DAW acceptance tracked per release |
+| Sample-accurate MIDI, host automation, transport sync, MIDI Learn | ✅ | Covered by Rust & cross-adapter parity tests |
+| DAW preset list integration ([Issue #51](https://github.com/fpbrault/cosmo-pd/issues/51)) | 🔵 | Not yet implemented |
+
+---
+
+## Dedicated iPad App & AUv3 (`packages/cosmo-pd101-plugin-auv3`, Swift/Xcode + Rust FFI)
+
+| Feature | Implementation | Release Verification |
+| --- | --- | --- |
+| iPadOS 18.6+ standalone app & embedded AUv3 (`dev.purraudio.cosmo-pd101.ios` / `.auv3`) | ✅ | Signed `.ipa` archive, `verify-ios-ipa.mjs`, Privacy Manifests, and TestFlight upload in `.github/workflows/ios-release.yml` |
+| Shared App Group SQLite preset library (`group.dev.purraudio.cosmo-pd101`) | ✅ | Covered by Rust & Swift tests; device acceptance tracked per release |
+| MIDI 1.0 & MIDI 2.0 UMP input, host automation, transport sync, MIDI Learn | ✅ | Covered by `NativeRender` (`-Onone` and `-O`) and Swift tests; verified on physical iPad in Standalone + Logic Pro |
 
 ---
 
 ## Follow-up Work
 
-These items are not included in the completed features above. PR status is a snapshot from 2026-09-23.
-
-| Work | Status / next step |
-|------|--------------------|
-| Tempo and voice allocation accessible in Simple mode | [PR #391](https://github.com/fpbrault/cosmo-pd/pull/391); resolve failing lint and unit checks |
-| Shared quick-picker/library filters | [PR #370](https://github.com/fpbrault/cosmo-pd/pull/370); resolve merge conflicts |
-| Web display performance regression checks | Benchmark tooling exists, but the CI job is disabled; stabilize and re-enable it |
-| Debug diagnostics | Reconcile [draft PR #376](https://github.com/fpbrault/cosmo-pd/pull/376) with current code |
-| Consistent DCW amount terminology | [PR #352](https://github.com/fpbrault/cosmo-pd/pull/352); resolve merge conflicts and preserve compatibility |
+| Work | Reference |
+| --- | --- |
+| Consistent DCW amount terminology | [PR #352](https://github.com/fpbrault/cosmo-pd/pull/352) |
 | DAW preset integration | [Issue #51](https://github.com/fpbrault/cosmo-pd/issues/51) |
 | Complete CZ SysEx compatibility | [Issue #52](https://github.com/fpbrault/cosmo-pd/issues/52) |
-| Hardware-limited CZ101 mode | [Issue #53](https://github.com/fpbrault/cosmo-pd/issues/53) |
+| Hardware-limited CZ-101 mode | [Issue #53](https://github.com/fpbrault/cosmo-pd/issues/53) |
 | Live CZ hardware editing | [Issue #55](https://github.com/fpbrault/cosmo-pd/issues/55) |
 | Alternate envelopes | [Issue #56](https://github.com/fpbrault/cosmo-pd/issues/56) |
-| AUv3 compatibility | Maintain both Truce on macOS and Swift/Xcode on iPad. Qualify each against the [release matrix](docs/release-matrix.md) and protect existing sessions. |
-| VZ / iPD synthesis | Design proposal exists under `plans/`; its prerequisite engine abstractions are absent from this checkout |
+| VZ / iPD synthesis | Design notes under `plans/`; prerequisite engine abstractions not yet implemented |
