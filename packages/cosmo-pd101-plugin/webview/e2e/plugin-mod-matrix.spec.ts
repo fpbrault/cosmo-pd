@@ -184,6 +184,8 @@ test("a route follows the second delay after dragging it past the first", async 
 	await expect(page.getByTestId("fx-drag-preview")).toHaveCount(0);
 	await button("MOD").hover({ trial: true });
 	await button("MOD").click();
+	await expect(picker).toHaveCount(0);
+	await drawer.getByRole("button", { name: /LFO 1.*01 Delay · Mix/i }).click();
 	await expect(picker).toHaveValue(id);
 	await expect(picker.locator("option:checked")).toHaveText("01 Delay · Mix");
 });

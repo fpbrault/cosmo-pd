@@ -50,7 +50,119 @@ describe("ModMatrixPanel", () => {
 		useModMatrixMock.mockReset();
 	});
 
-	it("edits signed depth in Routes by default", () => {
+	it("does not pre-select the first route when opening Routes", () => {
+		const setModMatrix = vi.fn();
+		const routes = [
+			{
+				source: "lfo1" as const,
+				destination: "volume" as const,
+				amount: 0.25,
+				enabled: true,
+			},
+			{
+				source: "lfo2" as const,
+				destination: "pitch" as const,
+				amount: -0.5,
+				enabled: true,
+			},
+		];
+		useModMatrixMock.mockReturnValue({
+			modMatrix: { routes },
+			setModMatrix,
+		});
+		render(<ModMatrixPanel />);
+
+		expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+		expect(
+			screen.queryByRole("button", { name: "Remove route" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /LFO 1.*Volume.*\+25%/ }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /LFO 2.*Pitch.*-50%/ }),
+		).toBeInTheDocument();
+	});
+
+	it("clears selection without selecting another route when removing a route", () => {
+		let currentModMatrix: ModMatrix = {
+			routes: [
+				{
+					source: "lfo1",
+					destination: "volume",
+					amount: 0.25,
+					enabled: true,
+				},
+				{
+					source: "lfo1",
+					destination: "volume",
+					amount: 0.5,
+					enabled: true,
+				},
+			],
+		};
+		const setModMatrix = vi.fn((next: ModMatrix) => {
+			currentModMatrix = next;
+		});
+		useModMatrixMock.mockImplementation(() => ({
+			modMatrix: currentModMatrix,
+			setModMatrix,
+		}));
+		const { rerender } = render(<ModMatrixPanel />);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: /LFO 1.*Volume.*\+25%/ }),
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Remove route" }));
+		rerender(<ModMatrixPanel />);
+
+		expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /LFO 1.*Volume.*\+50%/ }),
+		).toBeInTheDocument();
+	});
+
+	it("clears selection when the selected route disappears externally", () => {
+		let currentModMatrix: ModMatrix = {
+			routes: [
+				{
+					source: "lfo1",
+					destination: "volume",
+					amount: 0.25,
+					enabled: true,
+				},
+				{
+					source: "lfo2",
+					destination: "pitch",
+					amount: 0.5,
+					enabled: true,
+				},
+			],
+		};
+		useModMatrixMock.mockImplementation(() => ({
+			modMatrix: currentModMatrix,
+			setModMatrix: vi.fn(),
+		}));
+		const { rerender } = render(<ModMatrixPanel />);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: /LFO 2.*Pitch.*\+50%/ }),
+		);
+		expect(screen.getByRole("slider")).toBeInTheDocument();
+
+		currentModMatrix = {
+			routes: currentModMatrix.routes?.slice(0, 1) ?? [],
+		};
+		rerender(<ModMatrixPanel />);
+
+		expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /LFO 1.*Volume.*\+25%/ }),
+		).toBeInTheDocument();
+	});
+
+	it("edits signed depth in Routes after explicitly selecting a route", () => {
 		const setModMatrix = vi.fn();
 		const route = {
 			source: "lfo2",
@@ -63,6 +175,10 @@ describe("ModMatrixPanel", () => {
 			setModMatrix,
 		});
 		render(<ModMatrixPanel />);
+		expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("button", { name: /LFO 2.*Volume.*\+25%/ }),
+		);
 		fireEvent.change(screen.getByRole("slider"), { target: { value: "-32" } });
 		expect(setModMatrix).toHaveBeenCalledWith({
 			routes: [{ ...route, amount: -0.32 }],
@@ -410,6 +526,9 @@ it("offers each delay separately, including bypassed slots, and hides missing ef
 	});
 	const panel = render(<ModMatrixPanel />);
 	try {
+		fireEvent.click(
+			screen.getByRole("button", { name: /Macro 1.*Volume.*\+20%/ }),
+		);
 		const options = screen.getAllByRole("option") as HTMLOptionElement[];
 		expect(
 			options.filter((o) => o.value.endsWith(".delayMix")).map((o) => o.value),
