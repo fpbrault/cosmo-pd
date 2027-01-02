@@ -47,7 +47,8 @@ export function PhaseLineAlgoPanel({
 				<Card
 					variant="subtle"
 					padding="none"
-					className="flex min-h-0 flex-1 flex-col overflow-hidden [@container_phase_(max-height:395px)]:hidden"
+					data-testid="single-cycle-card"
+					className="flex max-h-60 min-h-0 flex-1 flex-col overflow-hidden [@container_phase_(max-height:395px)]:hidden"
 				>
 					<div className="phase-legend">
 						{t("editor.singleCycle")} ·{" "}

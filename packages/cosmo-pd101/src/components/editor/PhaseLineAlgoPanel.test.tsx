@@ -114,6 +114,24 @@ describe("PhaseLineAlgoPanel", () => {
 		expect(algo.setBlend).toHaveBeenCalledWith(0.3);
 	});
 
+	it("caps the single cycle scope height so it does not stretch vertically", () => {
+		render(
+			<PhaseLineAlgoPanel
+				algo={createAlgo()}
+				parameters={parameters}
+				lineIndex={1}
+				color="#fff"
+			/>,
+		);
+
+		expect(screen.getByTestId("single-cycle-card")).toHaveClass(
+			"max-h-60",
+			"min-h-0",
+			"flex-1",
+			"overflow-hidden",
+		);
+	});
+
 	it("wires line 2 blend slider to line2 modulation destination", () => {
 		render(
 			<PhaseLineAlgoPanel
