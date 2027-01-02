@@ -35,15 +35,16 @@ export default function ModRouteList() {
 	const { groups, destinationLabel } = useFxTargets();
 	const { modMatrix, setModMatrix } = useModMatrix();
 	const routes = modMatrix.routes ?? [];
-	const [selected, select] = useState("");
+	const [selected, select] = useState<string | null>(null);
 	const [draft, setDraft] = useState<ModRoute | null>(null);
 	const keys = routeKeys(routes);
-	const index = Math.max(0, keys.indexOf(selected));
-	const current = draft ?? routes[index];
+	const index = selected ? keys.indexOf(selected) : -1;
+	const current = draft ?? (index >= 0 ? routes[index] : undefined);
 	function commit(next: ModRoute[]) {
 		setModMatrix({ ...modMatrix, routes: next });
 	}
 	function change(patch: Partial<ModRoute>) {
+		if (!current) return;
 		const next = { ...current, ...patch };
 		if (draft) setDraft(next);
 		else {
@@ -53,7 +54,7 @@ export default function ModRouteList() {
 		}
 	}
 	const editorRef = useRef<HTMLDivElement>(null);
-	const activeKey = draft ? "draft" : keys[index];
+	const activeKey = draft ? "draft" : index >= 0 ? keys[index] : undefined;
 	useLayoutEffect(() => {
 		if (activeKey) editorRef.current?.scrollIntoView?.({ block: "nearest" });
 	}, [activeKey]);
@@ -181,11 +182,14 @@ export default function ModRouteList() {
 								aria-label={t(
 									draft ? "modMatrix.closeInspector" : "modMatrix.removeRoute",
 								)}
-								onClick={() =>
-									draft
-										? setDraft(null)
-										: commit(routes.filter((_, j) => j !== index))
-								}
+								onClick={() => {
+									if (draft) {
+										setDraft(null);
+										return;
+									}
+									select(null);
+									commit(routes.filter((_, j) => j !== index));
+								}}
 							>
 								{t(draft ? "modMatrix.cancel" : "modMatrix.remove")}
 							</button>

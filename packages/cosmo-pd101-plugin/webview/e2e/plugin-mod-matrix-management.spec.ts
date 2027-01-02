@@ -125,6 +125,8 @@ test("Routes and Matrix share the same modulation depth", async ({ page }) => {
 		panel.getByRole("button", { name: "LFO 1 to Volume modulation cell" }),
 	).toContainText("24%");
 	await panel.getByRole("button", { name: /^routes$/i }).click();
+	await expect(depth).toHaveCount(0);
+	await panel.getByRole("button", { name: /LFO 1.*Volume/i }).click();
 	await panel.getByRole("button", { name: "Remove route" }).click();
 	await expect(depth).toHaveCount(0);
 });
