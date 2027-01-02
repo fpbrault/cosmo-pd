@@ -514,7 +514,8 @@ export default function ControlKnob({
 		};
 	}, [updateValueBubbleLayout, valueBubbleVisible]);
 
-	const valueBubbleShellClass = "pointer-events-none fixed z-[9999]";
+	const valueBubbleShellClass =
+		"pointer-events-none fixed z-[9999] select-none";
 	const valueBubbleBodyClass = getControlValueTooltipClassName({
 		placement: valueBubbleLayout.placement,
 		visible: valueBubbleVisible,

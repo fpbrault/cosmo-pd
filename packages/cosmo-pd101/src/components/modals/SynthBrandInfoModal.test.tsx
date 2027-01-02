@@ -39,6 +39,11 @@ describe("SynthBrandInfoModal", () => {
 		expect(
 			screen.getByText(/LicenseRef-TruceLicense-1.0/i),
 		).toBeInTheDocument();
+		const noticePre = screen.getByText(
+			/Third-Party Licenses for Cosmo PD-101/i,
+		);
+		expect(noticePre).toHaveClass("select-text");
+		expect(noticePre).toHaveAttribute("data-allow-selection", "true");
 	});
 
 	it("shows Apple Standard EULA notice on iOS host", () => {

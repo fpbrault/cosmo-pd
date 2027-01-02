@@ -179,7 +179,7 @@ export function ControlValueTooltipPortal({
 	}
 
 	return createPortal(
-		<div className="pointer-events-none fixed inset-0 z-[9999]">
+		<div className="pointer-events-none fixed inset-0 z-[9999] select-none">
 			<ControlValueTooltip
 				value={value}
 				visible={visible}

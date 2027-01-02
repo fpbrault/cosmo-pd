@@ -152,7 +152,10 @@ export function SynthBrandInfoModal({
 								{t("brandInfo.thirdPartyTab")}
 							</Button>
 						</div>
-						<pre className="text-2xs text-cz-cream-dim max-h-56 overflow-y-auto font-mono leading-relaxed whitespace-pre-wrap select-text">
+						<pre
+							data-allow-selection="true"
+							className="text-2xs text-cz-cream-dim max-h-56 overflow-y-auto font-mono leading-relaxed whitespace-pre-wrap select-text"
+						>
 							{activeTab === "license" ? licenseText : THIRD_PARTY_NOTICES_TEXT}
 						</pre>
 					</div>

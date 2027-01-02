@@ -141,7 +141,7 @@ export default function Popover({
 						aria-describedby={ariaDescribedby}
 						aria-labelledby={ariaLabelledby}
 						aria-modal={modal ? true : undefined}
-						className="border-cz-panel bg-base-200 pointer-events-auto overflow-auto rounded-lg border shadow-xl"
+						className="border-cz-panel bg-base-200 pointer-events-auto overflow-auto rounded-lg border shadow-xl select-none"
 						{...getFloatingProps()}
 					>
 						<div className="cz-popover-scale-inner">{children}</div>
