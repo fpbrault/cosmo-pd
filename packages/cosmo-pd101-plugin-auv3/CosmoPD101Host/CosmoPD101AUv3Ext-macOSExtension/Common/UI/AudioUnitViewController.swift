@@ -622,11 +622,10 @@ public class AudioUnitViewController: AUViewController, AUAudioUnitFactory, WebE
 		replaceEditorSession(session, reason: reason)
 	}
 
-	func webEditorSessionNeedsScopeFrame(_ session: WebEditorSession) -> ScopeBinaryFrame? {
+	func webEditorSessionNeedsScopeData(_ session: WebEditorSession, request: ScopeBinaryRequest) -> Data? {
 		guard session === currentSession else { return nil }
 		guard let audioUnit = audioUnit as? CosmoPD101AUv3Ext_macOSExtensionAudioUnit else { return nil }
-		let scope = audioUnit.scopeData()
-		return ScopeBinaryFrame(samples: scope.samples, sampleRate: scope.sampleRate, hz: scope.hz)
+		return audioUnit.scopeBinaryDataV2(request: request)
 	}
 
 	func webEditorSessionNeedsTelemetryScript(

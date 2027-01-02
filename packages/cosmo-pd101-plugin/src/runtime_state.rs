@@ -12,6 +12,7 @@ use truce_core::events::TransportInfo;
 use crate::midi_learn::MidiLearnService;
 use crate::preset_library::PresetLibrary;
 use crate::preset_service::PresetService;
+use crate::scope_analyzer::{ScopeAnalyzer, ScopeAudioTap, ScopeRequest};
 use cosmo_pd101_bridge_types::{
     EditorState, MidiLearnState, PresetSession, TransportInfoResponse, UiAlgoControlSection,
     UiParamChange,
@@ -369,6 +370,8 @@ pub struct RuntimeTelemetry {
     pub runtime_voice_states: SharedRuntimeVoiceStates,
     pub transport_snapshot: SharedTransportSnapshot,
     pub scope_buffer: ScopeBuffer,
+    pub scope_tap: Arc<ScopeAudioTap>,
+    pub scope_analyzer: Arc<Mutex<ScopeAnalyzer>>,
     pub exchange: Arc<RuntimeTelemetryExchange>,
 }
 
@@ -389,6 +392,14 @@ impl RuntimeTelemetry {
         }
         self.exchange.release_frame(frame);
         true
+    }
+
+    pub fn encode_scope_v2(&self, query: Option<&str>) -> Vec<u8> {
+        let req = ScopeRequest::from_query(query);
+        let Ok(mut analyzer) = self.scope_analyzer.lock() else {
+            return vec![0u8; 8];
+        };
+        analyzer.encode_v2(&self.scope_tap, req).to_vec()
     }
 }
 
@@ -443,6 +454,8 @@ impl PluginSharedState {
                 runtime_voice_states: Arc::new(ArcSwap::from_pointee(Vec::new())),
                 transport_snapshot: Arc::new(TransportSnapshot::default()),
                 scope_buffer: Arc::new(Mutex::new(ScopeFrame::default())),
+                scope_tap: Arc::new(ScopeAudioTap::new(44_100.0)),
+                scope_analyzer: Arc::new(Mutex::new(ScopeAnalyzer::new())),
                 exchange: Arc::new(RuntimeTelemetryExchange::default()),
             },
             ui: UiEventQueues {

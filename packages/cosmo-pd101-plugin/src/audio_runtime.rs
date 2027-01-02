@@ -510,6 +510,10 @@ impl CzPluginDspState {
         } else {
             self.audio.last_scope_hz
         };
+        self.shared_state
+            .telemetry
+            .scope_tap
+            .push_block(mono_output, proc.sample_rate, hz);
         self.audio
             .scope_frame
             .push_block(mono_output, proc.sample_rate, hz);

@@ -18,8 +18,8 @@ use cosmo_synth_engine::processor::{CosmoProcessor, midi_note_to_freq};
 use crossbeam_queue::ArrayQueue;
 
 use crate::preset_library::PresetLibraryEntry;
+use crate::scope_analyzer::{SCOPE_ANALYSIS_WINDOW, ScopeAnalyzer, ScopeAudioTap, ScopeRequest};
 
-const SCOPE_CAPACITY: usize = 4096;
 const PARAM_KEY_CAPACITY: usize = 64;
 const PARAM_LABEL_CAPACITY: usize = 64;
 const PARAM_FLAG_AUTOMATABLE: u32 = 1 << 0;
@@ -127,107 +127,6 @@ pub enum CosmoPd101FfiStatus {
     ConcurrentRender = 6,
 }
 
-struct ScopeRing {
-    samples: Vec<f32>,
-    len: usize,
-    cursor: usize,
-    sample_rate: f32,
-    hz: f32,
-}
-
-impl ScopeRing {
-    fn new(sample_rate: f32) -> Self {
-        Self {
-            samples: vec![0.0; SCOPE_CAPACITY],
-            len: 0,
-            cursor: 0,
-            sample_rate,
-            hz: 220.0,
-        }
-    }
-
-    fn push_block(&mut self, mono: &[f32], sample_rate: f32, hz: f32) {
-        self.sample_rate = sample_rate;
-        self.hz = hz;
-        for &sample in mono {
-            if self.len < SCOPE_CAPACITY {
-                self.samples[self.len] = sample;
-                self.len += 1;
-            } else {
-                self.samples[self.cursor] = sample;
-                self.cursor = (self.cursor + 1) % SCOPE_CAPACITY;
-            }
-        }
-    }
-
-    fn copy_linear_i8(&self, output: &mut [i8]) -> Result<usize, CosmoPd101FfiStatus> {
-        let sample_count = self.len;
-        if output.len() < sample_count {
-            return Err(CosmoPd101FfiStatus::BufferTooSmall);
-        }
-
-        if sample_count < SCOPE_CAPACITY {
-            for (dest, sample) in output.iter_mut().zip(self.samples[..self.len].iter()) {
-                *dest = sample_to_i8(*sample);
-            }
-            return Ok(sample_count);
-        }
-
-        let (head, tail) = output.split_at_mut(SCOPE_CAPACITY - self.cursor);
-        for (dest, sample) in head.iter_mut().zip(self.samples[self.cursor..].iter()) {
-            *dest = sample_to_i8(*sample);
-        }
-        for (dest, sample) in tail.iter_mut().zip(self.samples[..self.cursor].iter()) {
-            *dest = sample_to_i8(*sample);
-        }
-        Ok(sample_count)
-    }
-
-    fn copy_linear_f32(&self, output: &mut [f32]) -> Result<usize, CosmoPd101FfiStatus> {
-        let sample_count = self.len;
-        if output.len() < sample_count {
-            return Err(CosmoPd101FfiStatus::BufferTooSmall);
-        }
-
-        if sample_count < SCOPE_CAPACITY {
-            output[..sample_count].copy_from_slice(&self.samples[..self.len]);
-            return Ok(sample_count);
-        }
-
-        let (head, tail) = output.split_at_mut(SCOPE_CAPACITY - self.cursor);
-        head.copy_from_slice(&self.samples[self.cursor..]);
-        tail.copy_from_slice(&self.samples[..self.cursor]);
-        Ok(sample_count)
-    }
-
-    fn copy_tail_f32(&self, output: &mut [f32]) -> usize {
-        let count = output.len().min(self.len);
-        if count == 0 {
-            return 0;
-        }
-        if self.len < SCOPE_CAPACITY {
-            let start = self.len - count;
-            output[..count].copy_from_slice(&self.samples[start..self.len]);
-            return count;
-        }
-        let start = (self.cursor + SCOPE_CAPACITY - count) % SCOPE_CAPACITY;
-        let first = count.min(SCOPE_CAPACITY - start);
-        output[..first].copy_from_slice(&self.samples[start..start + first]);
-        if first < count {
-            output[first..count].copy_from_slice(&self.samples[..count - first]);
-        }
-        count
-    }
-
-    fn copy_from(&mut self, source: &Self) {
-        self.samples.copy_from_slice(&source.samples);
-        self.len = source.len;
-        self.cursor = source.cursor;
-        self.sample_rate = source.sample_rate;
-        self.hz = source.hz;
-    }
-}
-
 enum EngineCommand {
     ResetAudioState,
     SetParams(Arc<SynthParams>, u32),
@@ -255,7 +154,6 @@ struct FfiAudioState {
     automation: Automation,
     scratch: Vec<f32>,
     max_frames: usize,
-    scope: ScopeRing,
     last_scope_hz: f32,
     voice_snapshot: Vec<RuntimeVoiceDebugState>,
 }
@@ -267,7 +165,6 @@ impl FfiAudioState {
             automation: Automation::default(),
             scratch: vec![0.0; max_frames],
             max_frames,
-            scope: ScopeRing::new(sample_rate),
             last_scope_hz: 220.0,
             voice_snapshot: Vec::with_capacity(cosmo_synth_engine::params::MAX_VOICES),
         }
@@ -358,11 +255,9 @@ impl FfiAudioState {
         } else {
             self.last_scope_hz
         };
-        self.scope
+        engine
+            .scope_tap
             .push_block(&self.scratch[..frames], self.processor.sample_rate, hz);
-        if let Ok(mut published_scope) = engine.scope_snapshot.try_lock() {
-            published_scope.copy_from(&self.scope);
-        }
         if let Ok(mut published_voices) = engine.voice_snapshot.try_lock() {
             self.processor
                 .write_runtime_voice_debug_state(&mut self.voice_snapshot);
@@ -385,7 +280,8 @@ pub struct CosmoPd101FfiEngine {
     revision: AtomicU64,
     global_velocity_curve_bits: AtomicU32,
     params: Mutex<Arc<SynthParams>>,
-    scope_snapshot: Mutex<ScopeRing>,
+    scope_tap: ScopeAudioTap,
+    scope_analyzer: Mutex<ScopeAnalyzer>,
     voice_snapshot: Mutex<Vec<RuntimeVoiceDebugState>>,
     mod_snapshot: Mutex<RuntimeModSources>,
 }
@@ -415,7 +311,8 @@ impl CosmoPd101FfiEngine {
             revision: AtomicU64::new(0),
             global_velocity_curve_bits: AtomicU32::new(0.0_f32.to_bits()),
             params: snapshot_mutex(params),
-            scope_snapshot: snapshot_mutex(ScopeRing::new(sample_rate)),
+            scope_tap: ScopeAudioTap::new(sample_rate),
+            scope_analyzer: snapshot_mutex(ScopeAnalyzer::new()),
             voice_snapshot: snapshot_mutex(Vec::with_capacity(
                 cosmo_synth_engine::params::MAX_VOICES,
             )),
@@ -1244,23 +1141,34 @@ pub unsafe extern "C" fn cosmo_pd101_ffi_copy_scope_i8(
             return 0;
         };
         engine.drain_retired_params();
-        let scope = engine
-            .scope_snapshot
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        if !out_sample_rate.is_null() {
-            *out_sample_rate = scope.sample_rate;
-        }
-        if !out_hz.is_null() {
-            *out_hz = scope.hz;
-        }
+        let available = engine.scope_tap.available_len();
         if output.is_null() || output_len == 0 {
-            return scope.len;
+            if !out_sample_rate.is_null() {
+                *out_sample_rate = engine.scope_tap.sample_rate();
+            }
+            if !out_hz.is_null() {
+                *out_hz = engine.scope_tap.hz();
+            }
+            return available;
         }
         let Ok(output) = output_slice_mut(output, output_len) else {
             return 0;
         };
-        scope.copy_linear_i8(output).unwrap_or(0)
+        if output.len() < available {
+            return 0;
+        }
+        let mut scratch = vec![0.0f32; available.min(SCOPE_ANALYSIS_WINDOW)];
+        let (copied, sr, hz, _) = engine.scope_tap.snapshot_tail(&mut scratch);
+        if !out_sample_rate.is_null() {
+            *out_sample_rate = sr;
+        }
+        if !out_hz.is_null() {
+            *out_hz = hz;
+        }
+        for (dest, &sample) in output[..copied].iter_mut().zip(scratch[..copied].iter()) {
+            *dest = sample_to_i8(sample);
+        }
+        copied
     }
 }
 
@@ -1283,31 +1191,34 @@ pub unsafe extern "C" fn cosmo_pd101_ffi_copy_scope_f32(
             return 0;
         };
         engine.drain_retired_params();
-        let scope = engine
-            .scope_snapshot
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        if !out_sample_rate.is_null() {
-            *out_sample_rate = scope.sample_rate;
-        }
-        if !out_hz.is_null() {
-            *out_hz = scope.hz;
-        }
+        let available = engine.scope_tap.available_len();
         if output.is_null() || output_len == 0 {
-            return scope.len;
+            if !out_sample_rate.is_null() {
+                *out_sample_rate = engine.scope_tap.sample_rate();
+            }
+            if !out_hz.is_null() {
+                *out_hz = engine.scope_tap.hz();
+            }
+            return available;
         }
         let Ok(output) = output_slice_mut(output, output_len) else {
             return 0;
         };
-        scope.copy_linear_f32(output).unwrap_or(0)
+        if output.len() < available {
+            return 0;
+        }
+        let (copied, sr, hz, _) = engine.scope_tap.snapshot_tail(&mut output[..available]);
+        if !out_sample_rate.is_null() {
+            *out_sample_rate = sr;
+        }
+        if !out_hz.is_null() {
+            *out_hz = hz;
+        }
+        copied
     }
 }
 
 /// Copy the newest `output_len` scope samples in chronological order.
-///
-/// This windowed variant accepts an output buffer smaller than the native
-/// ring, allowing AUv3 to retain enough cycles for phase locking without
-/// transferring all 4096 samples on every poll.
 ///
 /// # Safety
 ///
@@ -1328,23 +1239,71 @@ pub unsafe extern "C" fn cosmo_pd101_ffi_copy_scope_f32_tail(
             return 0;
         };
         engine.drain_retired_params();
-        let scope = engine
-            .scope_snapshot
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        if !out_sample_rate.is_null() {
-            *out_sample_rate = scope.sample_rate;
-        }
-        if !out_hz.is_null() {
-            *out_hz = scope.hz;
-        }
+        let available = engine.scope_tap.available_len();
         if output.is_null() || output_len == 0 {
-            return scope.len;
+            if !out_sample_rate.is_null() {
+                *out_sample_rate = engine.scope_tap.sample_rate();
+            }
+            if !out_hz.is_null() {
+                *out_hz = engine.scope_tap.hz();
+            }
+            return available;
         }
         let Ok(output) = output_slice_mut(output, output_len) else {
             return 0;
         };
-        scope.copy_tail_f32(output)
+        let (copied, sr, hz, _) = engine.scope_tap.snapshot_tail(output);
+        if !out_sample_rate.is_null() {
+            *out_sample_rate = sr;
+        }
+        if !out_hz.is_null() {
+            *out_hz = hz;
+        }
+        copied
+    }
+}
+
+/// Encode a compact Binary Scope Frame v2 (`CS02`) containing pre-analyzed
+/// phase-locked waveform samples and/or log-spaced FFT spectrum bins directly
+/// into `output`.
+///
+/// # Safety
+///
+/// `engine` must be a valid, non-null pointer returned by
+/// [`cosmo_pd101_ffi_engine_create`]. `output` must be non-null and point to a
+/// buffer of at least `output_len` bytes when `output_len > 0`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cosmo_pd101_ffi_copy_scope_v2(
+    engine: *const CosmoPd101FfiEngine,
+    cycles: f32,
+    flags: u32,
+    waveform_points: u16,
+    spectrum_bins: u16,
+    output: *mut u8,
+    output_len: usize,
+) -> usize {
+    unsafe {
+        let Ok(engine) = engine_ref(engine) else {
+            return 0;
+        };
+        engine.drain_retired_params();
+        let req = ScopeRequest::from_ffi(cycles, flags, waveform_points, spectrum_bins);
+        let mut analyzer = engine
+            .scope_analyzer
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let bytes = analyzer.encode_v2(&engine.scope_tap, req);
+        if output.is_null() || output_len == 0 {
+            return bytes.len();
+        }
+        if output_len < bytes.len() {
+            return 0;
+        }
+        let Ok(dest) = output_slice_mut(output, output_len) else {
+            return 0;
+        };
+        dest[..bytes.len()].copy_from_slice(bytes);
+        bytes.len()
     }
 }
 
@@ -1481,18 +1440,22 @@ mod tests {
     }
 
     #[test]
-    fn scope_ring_tail_copy_returns_latest_samples_in_order() {
-        let mut ring = ScopeRing::new(48_000.0);
-        let samples: Vec<f32> = (0..(SCOPE_CAPACITY + 17)).map(|i| i as f32).collect();
-        ring.push_block(&samples, 48_000.0, 110.0);
+    fn scope_tap_tail_copy_returns_latest_samples_in_order() {
+        let tap = ScopeAudioTap::new(48_000.0);
+        let total = SCOPE_ANALYSIS_WINDOW + 17;
+        let samples: Vec<f32> = (0..total).map(|i| i as f32 / total as f32).collect();
+        tap.push_block(&samples, 48_000.0, 110.0);
 
         let tail_len = 40;
         let mut tail = vec![0.0; tail_len];
-        assert_eq!(ring.copy_tail_f32(&mut tail), tail.len());
+        let (copied, sr, hz, _) = tap.snapshot_tail(&mut tail);
+        assert_eq!(copied, tail.len());
+        assert_eq!(sr, 48_000.0);
+        assert_eq!(hz, 110.0);
         assert_eq!(
             tail,
-            (SCOPE_CAPACITY + 17 - tail_len..SCOPE_CAPACITY + 17)
-                .map(|i| i as f32)
+            (total - tail_len..total)
+                .map(|i| i as f32 / total as f32)
                 .collect::<Vec<_>>()
         );
     }
@@ -1964,6 +1927,49 @@ mod tests {
             soft_vel > 0.5 && hard_vel < 0.5,
             "expected soft ({soft_vel}) > 0.5 > hard ({hard_vel})"
         );
+        unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn ffi_copy_scope_v2_encodes_waveform_and_spectrum() {
+        let engine = cosmo_pd101_ffi_engine_create(48_000.0, 256);
+        assert!(!engine.is_null());
+        assert_eq!(
+            cosmo_pd101_ffi_note_on(engine, 69, 440.0, 1.0),
+            CosmoPd101FfiStatus::Ok
+        );
+        let mut mono = vec![0.0f32; 256];
+        for _ in 0..8 {
+            assert_eq!(
+                unsafe { cosmo_pd101_ffi_render_mono(engine, mono.as_mut_ptr(), mono.len()) },
+                CosmoPd101FfiStatus::Ok
+            );
+        }
+
+        let mut buf = vec![0u8; 4096];
+        let written = unsafe {
+            cosmo_pd101_ffi_copy_scope_v2(
+                engine,
+                2.0,
+                crate::scope_analyzer::SCOPE_REQ_WAVEFORM
+                    | crate::scope_analyzer::SCOPE_REQ_SPECTRUM,
+                256,
+                48,
+                buf.as_mut_ptr(),
+                buf.len(),
+            )
+        };
+        assert!(written >= crate::scope_analyzer::SCOPE_V2_HEADER_BYTES + 48);
+        assert_eq!(&buf[0..4], b"CS02");
+        let wave_len = u16::from_le_bytes([buf[24], buf[25]]) as usize;
+        let spec_len = u16::from_le_bytes([buf[26], buf[27]]) as usize;
+        assert!(wave_len > 0 && wave_len <= 256);
+        assert_eq!(spec_len, 48);
+        assert_eq!(
+            written,
+            crate::scope_analyzer::SCOPE_V2_HEADER_BYTES + wave_len * 4 + spec_len
+        );
+
         unsafe { cosmo_pd101_ffi_engine_destroy(engine) };
     }
 }

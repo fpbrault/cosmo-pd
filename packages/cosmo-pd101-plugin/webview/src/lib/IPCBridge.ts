@@ -24,6 +24,11 @@ import { postHostLog } from "./hostLogger";
 import { installPluginIpcWindowBridge } from "./installPluginIpcWindowBridge";
 import type { IpcRpcResponse } from "./ipcTypes";
 import { createTypedInvoke } from "./ipcTypes";
+import {
+	buildScopeRequestUrl,
+	decodeBinaryScopeFrame,
+} from "./scopeBinaryDecoder";
+import { getScopePollPacingMs } from "./scopePerformance";
 
 // ─── State ───────────────────────────────────────────────────────────────────
 
@@ -35,9 +40,7 @@ const pendingRpc = new Map<
 >();
 
 let currentParamHandler: ((json: string) => void) | undefined;
-let currentScopeHandler:
-	| ((samples: Float32Array | number[], sampleRate: number, hz: number) => void)
-	| undefined;
+let currentScopeHandler: Window["__czOnScope"];
 let nativeIpcObject: Window["ipc"] | undefined;
 const listenerCounts = new Map<string, number>();
 const listenerCountWatchers = new Map<string, Set<() => void>>();
@@ -366,7 +369,7 @@ function installScopeProperty(onActiveChange: (active: boolean) => void) {
 }
 
 function installScopePolling() {
-	const INTERVAL_MS = 16; // ~60 fps
+	const INTERVAL_MS = getScopePollPacingMs(16); // ~60 fps with VSync tolerance
 	let rafId = 0;
 	let lastScheduled = 0;
 	let pollInFlight = false;
@@ -402,7 +405,8 @@ function installScopePolling() {
 
 		try {
 			if (binaryScopeSupported) {
-				const response = await fetch(`${window.location.origin}/__scope__`);
+				const url = buildScopeRequestUrl(`${window.location.origin}/__scope__`);
+				const response = await fetch(url);
 				if (!response.ok) {
 					throw new Error(`scope fetch: ${response.status}`);
 				}
@@ -410,18 +414,24 @@ function installScopePolling() {
 				if (response.headers.get("content-type")?.includes("text/html"))
 					throw new Error("Scope endpoint unavailable");
 				const buffer = await response.arrayBuffer();
-				if (buffer.byteLength % 4 !== 0)
-					throw new Error("Misaligned scope frame");
-				if (buffer.byteLength < 8 || !currentScopeHandler) {
+				const decoded = decodeBinaryScopeFrame(buffer);
+				if (!decoded) {
+					throw new Error("Invalid scope frame");
+				}
+				if (!currentScopeHandler) {
 					return;
 				}
-				const view = new DataView(buffer);
-				const sampleRate = view.getFloat32(0, true);
-				const hz = view.getFloat32(4, true);
-				const sampleCount = (buffer.byteLength - 8) / 4;
-				if (sampleCount > 0 && hz > 0) {
-					const samples = new Float32Array(buffer, 8, sampleCount);
-					currentScopeHandler(samples, sampleRate, hz);
+				const hasPayload =
+					decoded.samples.length > 0 ||
+					(decoded.meta?.logSpectrumBins?.length ?? 0) > 0 ||
+					decoded.meta !== undefined;
+				if (hasPayload && (decoded.hz > 0 || decoded.meta !== undefined)) {
+					currentScopeHandler(
+						decoded.samples,
+						decoded.sampleRate,
+						decoded.hz,
+						decoded.meta,
+					);
 				}
 			} else {
 				throw new Error("binary scope disabled");
