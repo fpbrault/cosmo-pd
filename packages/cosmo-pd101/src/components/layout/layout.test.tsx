@@ -66,14 +66,15 @@ describe("Layout Components Smoke Tests", () => {
 			expect(tab).toHaveAttribute("aria-expanded", "false");
 			expect(screen.queryByLabelText("Range")).not.toBeInTheDocument();
 			fireEvent.click(tab);
-			expect(screen.getByLabelText("Range")).toHaveTextContent("0");
-			expect(screen.getByLabelText("Octaves")).toHaveTextContent("2");
-			expect(screen.getByText("C2 – B3")).toBeInTheDocument();
+			expect(screen.getByLabelText("Range")).toHaveTextContent("+1");
+			expect(screen.getByLabelText("Octaves")).toHaveTextContent("2.5");
+			expect(screen.getByText("C3 – F5")).toBeInTheDocument();
 			fireEvent.click(screen.getByRole("button", { name: "Increase Range" }));
 			fireEvent.click(screen.getByRole("button", { name: "Decrease Octaves" }));
-			expect(screen.getByText("C3 – B3")).toBeInTheDocument();
+			expect(screen.getByText("C4 – B5")).toBeInTheDocument();
 			fireEvent.click(screen.getByRole("button", { name: "Decrease Range" }));
 			fireEvent.click(screen.getByRole("button", { name: "Increase Octaves" }));
+			expect(screen.getByText("C3 – F5")).toBeInTheDocument();
 		});
 	});
 

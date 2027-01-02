@@ -18,6 +18,8 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
+			keyboardOctaves: 2.5,
+			keyboardRange: 1,
 			pcKeyboardOverlayVisible: false,
 		});
 	});
@@ -31,6 +33,8 @@ describe("synthUiStore", () => {
 		useSynthUiStore.getState().setSimpleExpandedSection("effects");
 		useSynthUiStore.getState().setSimpleEditedAlgoForLine(2, "b");
 		useSynthUiStore.getState().setKeyboardVisible(false);
+		useSynthUiStore.getState().setKeyboardOctaves(3.5);
+		useSynthUiStore.getState().setKeyboardRange(0);
 		useSynthUiStore.getState().setPcKeyboardOverlayVisible(true);
 		const savedState = localStorage.getItem(SYNTH_UI_STATE_STORAGE_KEY);
 
@@ -44,6 +48,8 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
+			keyboardOctaves: 2.5,
+			keyboardRange: 1,
 			pcKeyboardOverlayVisible: false,
 		});
 		expect(savedState).not.toBeNull();
@@ -61,6 +67,8 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 2,
 			simpleEditedAlgoByLine: { 1: "a", 2: "b" },
 			keyboardVisible: false,
+			keyboardOctaves: 3.5,
+			keyboardRange: 0,
 			pcKeyboardOverlayVisible: true,
 		});
 	});
@@ -77,6 +85,8 @@ describe("synthUiStore", () => {
 					simpleEditedLine: 3,
 					simpleEditedAlgoByLine: { 1: "c", 2: "a" },
 					keyboardVisible: "nope",
+					keyboardOctaves: 99,
+					keyboardRange: -5,
 				},
 				version: 0,
 			}),
@@ -94,6 +104,8 @@ describe("synthUiStore", () => {
 			simpleEditedLine: 1,
 			simpleEditedAlgoByLine: { 1: "a", 2: "a" },
 			keyboardVisible: true,
+			keyboardOctaves: 2.5,
+			keyboardRange: 1,
 			pcKeyboardOverlayVisible: false,
 		});
 	});

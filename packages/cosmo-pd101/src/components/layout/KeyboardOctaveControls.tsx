@@ -2,16 +2,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
+import { formatNoteName, getKeyboardEndNote } from "./miniKeyboardLayout";
 
 interface StepperProps {
 	label: "range" | "octaves";
 	value: number;
 	min: number;
 	max: number;
+	step?: number;
 	onChange: (value: number) => void;
 }
 
-function Stepper({ label, value, min, max, onChange }: StepperProps) {
+function Stepper({ label, value, min, max, step = 1, onChange }: StepperProps) {
 	const { t } = useTranslation("synth");
 	const range = label === "range";
 	const name = t(range ? "editor.range" : "editor.octaves");
@@ -25,13 +27,13 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
 					className="octave-step"
 					aria-label={t("editor.decrease", { label: name })}
 					disabled={value <= min}
-					onClick={() => onChange(value - 1)}
+					onClick={() => onChange(Math.max(min, value - step))}
 				>
 					{range ? "◀" : "−"}
 				</Button>
 				<output
 					aria-label={name}
-					className="text-cz-gold text-center font-mono text-lg font-semibold"
+					className="text-cz-gold text-center font-mono text-lg font-semibold tabular-nums"
 				>
 					{range && value > 0 ? `+${value}` : value}
 				</output>
@@ -39,7 +41,7 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
 					className="octave-step"
 					aria-label={t("editor.increase", { label: name })}
 					disabled={value >= max}
-					onClick={() => onChange(value + 1)}
+					onClick={() => onChange(Math.min(max, value + step))}
 				>
 					{range ? "▶" : "+"}
 				</Button>
@@ -54,6 +56,8 @@ export default function KeyboardOctaveControls() {
 	const range = useSynthUiStore((s) => s.keyboardRange);
 	const setOctaves = useSynthUiStore((s) => s.setKeyboardOctaves);
 	const setRange = useSynthUiStore((s) => s.setKeyboardRange);
+	const startNote = 36 + range * 12;
+	const endNote = getKeyboardEndNote(startNote, octaves);
 	return (
 		<div className="border-cz-border/70 flex shrink-0 border-r bg-white/[0.025]">
 			<Button
@@ -91,10 +95,11 @@ export default function KeyboardOctaveControls() {
 						value={octaves}
 						min={1}
 						max={5}
+						step={0.5}
 						onChange={setOctaves}
 					/>
 					<span className="text-cz-cream text-center font-mono text-xs tracking-wider">
-						C{2 + range} – B{1 + range + octaves}
+						{formatNoteName(startNote)} – {formatNoteName(endNote)}
 					</span>
 				</div>
 			)}
