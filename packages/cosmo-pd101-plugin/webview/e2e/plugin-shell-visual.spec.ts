@@ -39,6 +39,32 @@ test.describe("Plugin shell visual smoke", () => {
 		});
 	});
 
+	test("caps the advanced single cycle scope height when hiding the keyboard", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1152, height: 864 });
+		await expect(page.getByTestId("test-harness")).toBeVisible();
+		const singleCycleCard = page.getByTestId("single-cycle-card");
+		await expect(singleCycleCard).toBeVisible();
+		await expect(page.getByTestId("mini-keyboard-overlay")).toBeVisible();
+
+		await page.getByRole("button", { name: /Hide Keys/i }).click();
+		await expect(page.getByTestId("mini-keyboard-overlay")).not.toBeVisible();
+
+		const metrics = await singleCycleCard.evaluate((el) => {
+			const rect = el.getBoundingClientRect();
+			const maxHeight = Number.parseFloat(getComputedStyle(el).maxHeight);
+			return {
+				width: rect.width,
+				height: rect.height,
+				maxHeight,
+			};
+		});
+
+		expect(metrics.maxHeight).toBe(240);
+		expect(metrics.height).toBeLessThan(metrics.width);
+	});
+
 	test("keeps the scope free of scaling and trigger controls", async ({
 		page,
 	}) => {
