@@ -10,6 +10,10 @@ body,
 	margin: 0;
 	overflow: hidden;
 	background: transparent;
+	-webkit-touch-callout: none;
+	-webkit-user-drag: none;
+	-webkit-user-select: none;
+	user-select: none;
 }
 
 [data-auv3-hosted][data-auv3-scroll="true"] {

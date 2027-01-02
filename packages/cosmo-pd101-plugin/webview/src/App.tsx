@@ -32,39 +32,45 @@ export default function App() {
 	}, []);
 
 	useEffect(() => {
-		const isEditableTarget = (target: EventTarget | null): boolean => {
-			if (!(target instanceof Element)) {
-				return false;
+		const textInputSelector =
+			'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="file"]), textarea, [contenteditable]:not([contenteditable="false"])';
+		const selectableTargetSelector = `${textInputSelector}, [data-allow-selection='true']`;
+
+		const resolveElement = (target: EventTarget | null): Element | null => {
+			if (target instanceof Element) {
+				return target;
 			}
-			return Boolean(
-				target.closest(
-					"input, textarea, [contenteditable='true'], [data-allow-selection='true']",
-				),
+			if (target instanceof Node) {
+				return target.parentElement;
+			}
+			return null;
+		};
+
+		const isEditableTarget = (target: EventTarget | null): boolean => {
+			const element = resolveElement(target);
+			return Boolean(element?.closest(textInputSelector));
+		};
+
+		const isSelectableTarget = (target: EventTarget | null): boolean => {
+			const element = resolveElement(target);
+			return Boolean(element?.closest(selectableTargetSelector));
+		};
+
+		const isInsideSelectableSelection = (selection: Selection): boolean => {
+			return (
+				isSelectableTarget(selection.anchorNode) ||
+				isSelectableTarget(selection.focusNode)
 			);
 		};
 
-		const isInsideEditableSelection = (selection: Selection): boolean => {
-			const anchorNode = selection.anchorNode;
-			const focusNode = selection.focusNode;
-			const anchorElement =
-				anchorNode instanceof Element
-					? anchorNode
-					: (anchorNode?.parentElement ?? null);
-			const focusElement =
-				focusNode instanceof Element
-					? focusNode
-					: (focusNode?.parentElement ?? null);
-			return isEditableTarget(anchorElement) || isEditableTarget(focusElement);
-		};
-
 		const handleSelectStart = (event: Event) => {
-			if (!isEditableTarget(event.target)) {
+			if (!isSelectableTarget(event.target)) {
 				event.preventDefault();
 			}
 		};
 
 		const handleDragStart = (event: Event) => {
-			if (!isEditableTarget(event.target)) {
+			if (!isSelectableTarget(event.target)) {
 				event.preventDefault();
 			}
 		};
@@ -74,7 +80,7 @@ export default function App() {
 			if (!selection || selection.isCollapsed) {
 				return;
 			}
-			if (!isInsideEditableSelection(selection)) {
+			if (!isInsideSelectableSelection(selection)) {
 				selection.removeAllRanges();
 			}
 		};
