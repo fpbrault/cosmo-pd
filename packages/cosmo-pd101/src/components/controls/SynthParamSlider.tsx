@@ -585,9 +585,19 @@ function SynthParamSliderInner({
 				<div
 					aria-hidden="true"
 					className={`pointer-events-none relative ${
-						orientation === "vertical" ? "ml-1 h-full w-2" : "mt-1 h-2 w-full"
+						orientation === "vertical"
+							? "ml-1 h-full w-2"
+							: fader
+								? "mx-auto mt-1 h-2"
+								: "mt-1 h-2 w-full"
 					}`}
-					style={orientation === "vertical" ? { height: length } : undefined}
+					style={
+						orientation === "vertical"
+							? { height: length }
+							: fader
+								? { width: `calc(100% - ${capSize.w}px)` }
+								: undefined
+					}
 				>
 					<div
 						className="bg-cz-light-blue/20 absolute rounded-full"
@@ -626,7 +636,9 @@ function SynthParamSliderInner({
 								: {
 										top: "50%",
 										height: 2,
-										left: `${modulatedFillStart * 100}%`,
+										left: fader
+											? `clamp(0px, ${modulatedFillStart * 100}%, calc(100% - 1px))`
+											: `${modulatedFillStart * 100}%`,
 										width: `max(${modulatedFillSpan * 100}%, 1px)`,
 										transform: "translateY(-50%)",
 										background: "rgba(125, 211, 252, 0.95)",
@@ -650,7 +662,9 @@ function SynthParamSliderInner({
 										width: 7,
 										height: 7,
 										top: "50%",
-										left: `calc(${modulatedNormalized * 100}% - 3.5px)`,
+										left: fader
+											? `clamp(0px, calc(${modulatedNormalized * 100}% - 3.5px), calc(100% - 7px))`
+											: `calc(${modulatedNormalized * 100}% - 3.5px)`,
 										transform: "translateY(-50%)",
 									}
 						}
