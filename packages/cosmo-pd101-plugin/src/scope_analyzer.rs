@@ -995,24 +995,30 @@ impl ScopeAnalyzer {
         self.spectrum_out.clear();
 
         if req.need_waveform && count >= 2 {
-            let outcome = self
-                .phase_lock
-                .resolve(samples, safe_hz, safe_sr, req.cycles);
-            waveform_cycles = outcome.actual_cycles;
-            if outcome.locked {
-                flags |= SCOPE_V2_FLAG_LOCKED;
-            }
-            if outcome.held {
-                flags |= SCOPE_V2_FLAG_HOLD;
-            }
-            flags |= SCOPE_V2_FLAG_PREWINDOWED;
-            let source: &[f32] = if outcome.held {
-                &self.phase_lock.held_samples
+            if is_silent {
+                self.phase_lock.reset();
+                self.waveform_out.resize(req.waveform_points as usize, 0.0);
+                flags |= SCOPE_V2_FLAG_PREWINDOWED;
             } else {
-                let end = (outcome.start + outcome.count).min(count);
-                &samples[outcome.start..end]
-            };
-            resample_window(source, req.waveform_points as usize, &mut self.waveform_out);
+                let outcome = self
+                    .phase_lock
+                    .resolve(samples, safe_hz, safe_sr, req.cycles);
+                waveform_cycles = outcome.actual_cycles;
+                if outcome.locked {
+                    flags |= SCOPE_V2_FLAG_LOCKED;
+                }
+                if outcome.held {
+                    flags |= SCOPE_V2_FLAG_HOLD;
+                }
+                flags |= SCOPE_V2_FLAG_PREWINDOWED;
+                let source: &[f32] = if outcome.held {
+                    &self.phase_lock.held_samples
+                } else {
+                    let end = (outcome.start + outcome.count).min(count);
+                    &samples[outcome.start..end]
+                };
+                resample_window(source, req.waveform_points as usize, &mut self.waveform_out);
+            }
         }
 
         if req.need_spectrum {
@@ -1132,6 +1138,40 @@ mod tests {
 
         let second = analyzer.encode_v2(&tap, req);
         assert_eq!(first.as_slice(), second);
+    }
+
+    #[test]
+    fn analyzer_emits_zero_waveform_when_recent_tail_is_silent() {
+        let tap = ScopeAudioTap::new(48_000.0);
+        let tone: Vec<f32> = (0..3072)
+            .map(|i| (2.0 * PI * 400.0 * i as f32 / 48_000.0).sin())
+            .collect();
+        tap.push_block(&tone, 48_000.0, 400.0);
+
+        let mut analyzer = ScopeAnalyzer::new();
+        let req = ScopeRequest::from_query(Some("v=2&cycles=2&need=both&points=256&bins=32"));
+        let active = analyzer.encode_v2(&tap, req);
+        assert_eq!(
+            u32::from_le_bytes(active[20..24].try_into().unwrap()) & SCOPE_V2_FLAG_SILENT,
+            0
+        );
+
+        // Push 1,024 silent samples while the 4,096-sample ring still holds earlier tone.
+        tap.push_block(&[0.0f32; 1024], 48_000.0, 400.0);
+        let silent_frame = analyzer.encode_v2(&tap, req);
+        let peak = f32::from_le_bytes(silent_frame[16..20].try_into().unwrap());
+        let flags = u32::from_le_bytes(silent_frame[20..24].try_into().unwrap());
+        let wave_len = u16::from_le_bytes(silent_frame[24..26].try_into().unwrap()) as usize;
+        assert_eq!(peak, 0.0);
+        assert_ne!(flags & SCOPE_V2_FLAG_SILENT, 0);
+        assert_ne!(flags & SCOPE_V2_FLAG_PREWINDOWED, 0);
+        assert_eq!(wave_len, 256);
+        let wave_bytes = &silent_frame[SCOPE_V2_HEADER_BYTES..SCOPE_V2_HEADER_BYTES + wave_len * 4];
+        let max_wave = wave_bytes
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()).abs())
+            .fold(0.0f32, f32::max);
+        assert_eq!(max_wave, 0.0, "silent frame must not carry loud waveform");
     }
 
     #[cfg(debug_assertions)]

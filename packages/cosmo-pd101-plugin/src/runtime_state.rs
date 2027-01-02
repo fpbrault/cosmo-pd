@@ -59,9 +59,6 @@ pub struct RuntimeTelemetryFrame {
     pub mod_sources: RuntimeModSources,
     pub voice_states: [RuntimeVoiceDebugState; MAX_VOICES],
     pub voice_count: usize,
-    pub scope_samples: [f32; SCOPE_CAPACITY],
-    pub scope_sample_rate: f32,
-    pub scope_hz: f32,
 }
 
 impl Default for RuntimeTelemetryFrame {
@@ -70,9 +67,6 @@ impl Default for RuntimeTelemetryFrame {
             mod_sources: RuntimeModSources::default(),
             voice_states: [RuntimeVoiceDebugState::default(); MAX_VOICES],
             voice_count: 0,
-            scope_samples: [0.0; SCOPE_CAPACITY],
-            scope_sample_rate: 44_100.0,
-            scope_hz: 220.0,
         }
     }
 }
@@ -242,13 +236,6 @@ impl ScopeFrame {
         output[..split].copy_from_slice(&self.samples[self.cursor..]);
         output[split..].copy_from_slice(&self.samples[..self.cursor]);
     }
-
-    fn replace_linear(&mut self, samples: &[f32; SCOPE_CAPACITY], sample_rate: f32, hz: f32) {
-        self.samples.copy_from_slice(samples);
-        self.cursor = 0;
-        self.sample_rate = sample_rate;
-        self.hz = hz;
-    }
 }
 
 pub struct TransportSnapshot {
@@ -383,13 +370,6 @@ impl RuntimeTelemetry {
         self.runtime_mod_sources.store(Arc::new(frame.mod_sources));
         self.runtime_voice_states
             .store(Arc::new(frame.voice_states[..frame.voice_count].to_vec()));
-        if let Ok(mut scope) = self.scope_buffer.lock() {
-            scope.replace_linear(
-                &frame.scope_samples,
-                frame.scope_sample_rate,
-                frame.scope_hz,
-            );
-        }
         self.exchange.release_frame(frame);
         true
     }
@@ -532,19 +512,22 @@ mod tests {
         frame.voice_count = 1;
         frame.voice_states[0].active = true;
         frame.voice_states[0].note = Some(64);
-        frame.scope_samples[0] = 0.5;
-        frame.scope_sample_rate = 48_000.0;
-        frame.scope_hz = 330.0;
         state.telemetry.exchange.publish_frame(frame);
+        state
+            .telemetry
+            .scope_tap
+            .push_block(&[0.5], 48_000.0, 330.0);
 
         assert!(state.telemetry.drain_latest());
         assert_eq!(state.telemetry.runtime_mod_sources.load().lfo1, 0.75);
         let voices = state.telemetry.runtime_voice_states.load();
         assert_eq!(voices.len(), 1);
         assert_eq!(voices[0].note, Some(64));
-        let scope = state.telemetry.scope_buffer.lock().unwrap();
-        assert_eq!(scope.samples()[0], 0.5);
-        assert_eq!(scope.sample_rate(), 48_000.0);
-        assert_eq!(scope.hz(), 330.0);
+        let mut samples = [0.0f32; 1];
+        let (copied, sr, hz, _) = state.telemetry.scope_tap.snapshot_tail(&mut samples);
+        assert_eq!(copied, 1);
+        assert_eq!(samples[0], 0.5);
+        assert_eq!(sr, 48_000.0);
+        assert_eq!(hz, 330.0);
     }
 }
