@@ -3,7 +3,7 @@ use serde::Serialize;
 use super::fx_params::{
     ChorusParams, DelayParams, PhaseModParams, PhaserParams, ReverbParams, VibratoParams,
 };
-use super::synth_params::SynthParams;
+use super::synth_params::{MAX_VOICE_LIMIT, MIN_VOICE_LIMIT, SynthParams};
 
 /// Readout label for one string enum value.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -148,7 +148,7 @@ const LFO_SYNC_DIVISION_LABELS_V1: [EngineEnumValueLabelV1; 10] = [
     },
 ];
 
-const ENGINE_PARAM_UI_META_V1: [EngineParamUiMetaV1; 62] = [
+const ENGINE_PARAM_UI_META_V1: [EngineParamUiMetaV1; 63] = [
     EngineParamUiMetaV1 {
         key: "volume",
         readout_format: EngineParamReadoutFormatV1::Percent,
@@ -206,6 +206,10 @@ const ENGINE_PARAM_UI_META_V1: [EngineParamUiMetaV1; 62] = [
         readout_format: EngineParamReadoutFormatV1::EnumMap {
             values: &POLY_MODE_LABELS_V1,
         },
+    },
+    EngineParamUiMetaV1 {
+        key: "voiceLimit",
+        readout_format: EngineParamReadoutFormatV1::Integer,
     },
     EngineParamUiMetaV1 {
         key: "intPmAmount",
@@ -417,12 +421,18 @@ const ENGINE_PARAM_UI_META_V1: [EngineParamUiMetaV1; 62] = [
     },
 ];
 
-const ENGINE_PARAM_RANGES_V1: [EngineParamRangeV1; 2] = [
+const ENGINE_PARAM_RANGES_V1: [EngineParamRangeV1; 3] = [
     EngineParamRangeV1 {
         key: "tempoBpm",
         min: 20.0,
         max: 300.0,
         step: None,
+    },
+    EngineParamRangeV1 {
+        key: "voiceLimit",
+        min: MIN_VOICE_LIMIT as f32,
+        max: MAX_VOICE_LIMIT as f32,
+        step: Some(1.0),
     },
     EngineParamRangeV1 {
         key: "randomRate",
@@ -473,6 +483,7 @@ pub fn engine_param_default_v1(key: &str) -> Option<f32> {
         "vibratoDepth" => Some(vibrato.depth),
         "vibratoDelay" => Some(vibrato.delay),
         "tempoBpm" => Some(synth.tempo_bpm),
+        "voiceLimit" => Some(synth.voice_limit as f32),
         "lfoRate" => Some(synth.lfo.rate),
         "lfoDepth" => Some(synth.lfo.depth),
         "lfoSymmetry" => Some(synth.lfo.symmetry),

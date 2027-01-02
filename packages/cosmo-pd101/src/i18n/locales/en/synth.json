@@ -39,6 +39,18 @@
 		"fxPrefix": "FX"
 	},
 	"common": {
+		"macros": "Macros",
+		"effects": "Effects",
+		"compactTabs": {
+			"ariaLabel": "Synth sections",
+			"voice": "Voice",
+			"voiceTooltip": "Voice — oscillators, algorithms, routing, and portamento",
+			"envelope": "Envelope",
+			"envelopeTooltip": "Envelope — DCO pitch, DCW timbre, and DCA amplitude envelopes",
+			"effects": "Effects",
+			"effectsShort": "FX",
+			"effectsTooltip": "Effects — 6-slot audio effects chain"
+		},
 		"lineSelect": "Line Select",
 		"modulation": "Modulation",
 		"normal": "Normal",
@@ -1015,7 +1027,13 @@
 		"catsDedication": "For my cats, Basil, Lola, and Latte",
 		"logoAlt": "Cosmo PD101 logo",
 		"ariaLabel": "Synthesizer lab information",
-		"closeAriaLabel": "Close synthesizer information"
+		"closeAriaLabel": "Close synthesizer information",
+		"showNotices": "License & Third-Party Notices",
+		"hideNotices": "Hide License & Notices",
+		"desktopLicenseTab": "Commercial License",
+		"iosLicenseTab": "App Store Terms",
+		"thirdPartyTab": "Third-Party Notices",
+		"iosLicenseNotice": "iPad App Store copies of Cosmo PD-101 are governed by Apple's Standard End User License Agreement ({{url}}). Source code is available under GPL-3.0-only at https://github.com/fpbrault/cosmo-pd."
 	},
 	"editor": {
 		"algoA": "Algo A",
@@ -1121,6 +1139,8 @@
 		"filterAuthor": "Filter author",
 		"clearAuthorFilters": "Clear author filters",
 		"filterTags": "Filter tags",
+		"all": "All",
+		"clear": "Clear",
 		"clearTagFilters": "Clear tag filters",
 		"sortName": "Name",
 		"sortBank": "Bank",
@@ -1307,6 +1327,11 @@
 		"label": "Line Select"
 	},
 	"simpleMode": {
+		"algorithm": {
+			"closeEditor": "Close algorithm editor",
+			"popoverTitle": "Line {{line}} · Algo {{slot}}",
+			"editAria": "Edit line {{line}} algorithm {{slot}}"
+		},
 		"envelope": {
 			"edit": "Edit Line {{line}} {{title}} envelope",
 			"close": "Close Line {{line}} {{title}} envelope editor",
@@ -1320,6 +1345,18 @@
 			"sustain": "Sustain",
 			"level": "Level",
 			"loop": "Loop"
+		},
+		"macros": "Macros",
+		"effects": "Effects",
+		"compactTabs": {
+			"ariaLabel": "Synth sections",
+			"voice": "Voice",
+			"voiceTooltip": "Voice — oscillators, algorithms, routing, and portamento",
+			"envelope": "Envelope",
+			"envelopeTooltip": "Envelope — DCO pitch, DCW timbre, and DCA amplitude envelopes",
+			"effects": "Effects",
+			"effectsShort": "FX",
+			"effectsTooltip": "Effects — 6-slot audio effects chain"
 		},
 		"lineSelect": "Line Select",
 		"modulation": "Modulation",
@@ -1347,7 +1384,8 @@
 		"addEffectAria": "Add effect to slot",
 		"addButton": "+",
 		"moveAria": "Move {{label}}",
-		"changeTypeAria": "Change effect type ({{label}})"
+		"changeTypeAria": "Change effect type ({{label}})",
+		"closeEditorAria": "Close FX editor"
 	},
 	"modulePreset": {
 		"saveDialogTitle": "Save FX Preset As",

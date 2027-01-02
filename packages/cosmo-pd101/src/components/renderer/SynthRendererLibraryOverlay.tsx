@@ -23,12 +23,14 @@ function downloadPresetFile(file: ExportedPresetFile) {
 
 type SynthRendererLibraryOverlayProps = {
 	isOpen: boolean;
+	compact?: boolean;
 	onNavigationEntriesChange: (entryIds: string[], filterLabel?: string) => void;
 	onClose: () => void;
 };
 
 export default memo(function SynthRendererLibraryOverlay({
 	isOpen,
+	compact = false,
 	onNavigationEntriesChange,
 	onClose,
 }: SynthRendererLibraryOverlayProps) {
@@ -63,8 +65,10 @@ export default memo(function SynthRendererLibraryOverlay({
 			animate={{ y: isOpen ? 0 : "-120%" }}
 			transition={LIBRARY_SLIDE_TRANSITION}
 			style={{ transformOrigin: "top center" }}
-			className={`absolute inset-x-0 top-18 bottom-10 z-20 flex min-h-0 origin-top flex-col overflow-hidden shadow-lg shadow-black will-change-transform ${
-				isOpen ? "pointer-events-auto" : "pointer-events-none"
+			className={`absolute inset-x-0 top-18 bottom-10 z-20 flex min-h-0 origin-top flex-col overflow-hidden shadow-lg shadow-black ${
+				isOpen
+					? "pointer-events-auto will-change-transform"
+					: "pointer-events-none"
 			}`}
 		>
 			<MemoPresetLibrary
@@ -140,6 +144,7 @@ export default memo(function SynthRendererLibraryOverlay({
 				onNavigationEntriesChange={onNavigationEntriesChange}
 				onClose={onClose}
 				isOpen={isOpen}
+				compact={compact}
 			/>
 		</motion.div>
 	);

@@ -1,8 +1,20 @@
 export { default as MidiLearnPanel } from "./components/panels/midi/MidiLearnPanel";
 export {
+	AUV3_ADVANCED_COMPACT_HEIGHT,
+	AUV3_COMPACT_LIBRARY_MAX_HEIGHT,
+	AUV3_COMPACT_LIBRARY_MIN_HEIGHT,
+	AUV3_FULL_HEIGHT_FALLBACK_PX,
+	AUV3_FULL_HEIGHT_SCREEN_RATIO,
+	AUV3_SIMPLE_COMPACT_HEIGHT,
 	type Auv3FitMode,
+	type Auv3HostedLayoutMode,
+	type Auv3HostedLayoutPolicy,
 	type Auv3HostFitLayout,
+	type Auv3VerticalAlign,
+	computeAuv3AvailableVirtualHeight,
 	computeAuv3HostFitLayout,
+	isAuv3FullHeightHost,
+	resolveAuv3HostedLayoutPolicy,
 } from "./components/renderer/auv3HostFitLayout";
 export {
 	computeRendererFrameLayout,
@@ -15,6 +27,7 @@ export {
 export {
 	default as SynthRenderer,
 	SharedSynthRenderer,
+	type SynthHostedLayoutConfig,
 	type SynthRendererProps,
 } from "./components/renderer/SynthRenderer";
 export {
@@ -26,14 +39,20 @@ export {
 	type PluginPresetSession,
 	usePluginBridgeSynthEngine,
 } from "./features/synth/engine/pluginBridgeSynthEngineAdapter";
-export type { GlobalSynthSettingsStore } from "./features/synth/globalSynthSettingsStore";
+export type {
+	GlobalSynthSettingsData,
+	GlobalSynthSettingsStore,
+	KeyboardInputMode,
+	ScopeColorTheme,
+} from "./features/synth/globalSynthSettingsStore";
 export {
-	DEFAULT_VOICE_LIMIT,
-	MAX_VOICE_LIMIT,
-	MIN_VOICE_LIMIT,
+	DEFAULT_GLOBAL_SYNTH_SETTINGS,
+	GLOBAL_SETTINGS_STORAGE_KEY,
+	normalizeGlobalSynthSettings,
+	normalizeKeyboardInputMode,
+	normalizeScopeColorTheme,
+	normalizeVelocityCurve,
 	useGlobalSynthSettings,
-	useVoiceLimit,
-	VOICE_LIMIT_STORAGE_KEY,
 } from "./features/synth/globalSynthSettingsStore";
 export { useAudioEngine } from "./features/synth/hooks/useAudioEngine";
 export { useMidiLearnBindings } from "./features/synth/hooks/useMidiLearnBindings";
@@ -57,12 +76,18 @@ export type {
 	SavePresetRequest,
 } from "./features/synth/presetManagerRepository";
 export type {
+	ScopeFrame,
 	SynthRuntime,
 	SynthScopeFrameSubscription,
 } from "./features/synth/runtime/synthRuntime";
 export type { SynthParamKey } from "./features/synth/SynthParamController";
 export { SYNTH_PARAM_SETTERS } from "./features/synth/SynthParamController";
-export { useSynthStore } from "./features/synth/synthStore";
+export {
+	DEFAULT_VOICE_LIMIT,
+	MAX_VOICE_LIMIT,
+	MIN_VOICE_LIMIT,
+	useSynthStore,
+} from "./features/synth/synthStore";
 export type {
 	EnvTab,
 	MainPanelMode,
@@ -111,6 +136,8 @@ export type {
 	EditorState,
 	ExportPresetResponse,
 	FxModulePresetEntry,
+	GlobalSettings,
+	GlobalSettingsPatch,
 	LoadPresetPayload,
 	LoadPresetResponse,
 	MidiLearnBinding,
@@ -151,6 +178,8 @@ export { FACTORY_PRESETS } from "./lib/synth/factoryCzPresets";
 export type {
 	PluginBridgeWindowCapabilities,
 	PluginBridgeWindowFacade,
+	ScopeFrameMetadata,
+	ScopeRequestHint,
 } from "./lib/synth/pluginBridgeWindow";
 export {
 	type PreparedPresetImport,

@@ -64,7 +64,7 @@ impl Automation {
     }
 }
 
-pub(super) struct Timeline<'a> {
+pub(crate) struct Timeline<'a> {
     pub(super) midi: Option<&'a midi_learn::Mappings>,
     audio: &'a mut FfiAudioState,
     cursor: usize,

@@ -16,6 +16,7 @@ describe("GlobalVoicePanel", () => {
 		setters.clear();
 		values.clear();
 		values.set("tempoBpm", 120);
+		values.set("voiceLimit", 8);
 		useSynthParamMock.mockImplementation((key: string) => {
 			const setValue = vi.fn();
 			setters.set(key, setValue);

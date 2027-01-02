@@ -7,17 +7,19 @@ import { installPluginIpcWindowBridge } from "./installPluginIpcWindowBridge";
 import type { IpcRpcResponse } from "./ipcTypes";
 import { createTypedInvoke } from "./ipcTypes";
 import {
+	buildScopeRequestUrl,
+	type DecodedScopeFrame,
+	decodeBinaryScopeFrame,
+} from "./scopeBinaryDecoder";
+import {
 	getAuv3ScopePollIntervalMs,
+	getScopePollPacingMs,
 	recordAuv3ScopeRpc,
 } from "./scopePerformance";
 
 export const AUV3_SCOPE_BINARY_URL = "cosmo-ext://bundle/__scope__";
 
-type BinaryScopeFrame = {
-	samples: Float32Array;
-	sampleRate: number;
-	hz: number;
-};
+type BinaryScopeFrame = DecodedScopeFrame;
 
 /** AUv3-specific Window methods (webkit bridge, host platform, subscriptions). */
 declare global {
@@ -40,6 +42,7 @@ declare global {
 		__czSetStandaloneAppSettings?: (
 			settings: StandaloneAppSettings,
 		) => Promise<StandaloneAppSettings>;
+		__czOnStandaloneAppSettings?: (json: string) => void;
 	}
 }
 
@@ -47,6 +50,8 @@ export type StandaloneAppSettings = {
 	midiChannel: number;
 	keepRunningInBackground: boolean;
 	bufferSize: number;
+	activeBufferSize?: number;
+	activeSampleRate?: number;
 };
 
 const IPC_TIMEOUT_MS = 250;
@@ -399,7 +404,7 @@ const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
 			"getPresetSession",
 			"getEditorState",
 			"getMidiLearnState",
-			"getVoiceLimit",
+			"getGlobalSettings",
 		].includes(method)
 	) {
 		try {
@@ -415,19 +420,7 @@ const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
 export function decodeAuv3BinaryScopeFrame(
 	buffer: ArrayBuffer,
 ): BinaryScopeFrame | null {
-	if (buffer.byteLength < 8 || (buffer.byteLength - 8) % 4 !== 0) {
-		return null;
-	}
-
-	const view = new DataView(buffer);
-	const sampleRate = view.getFloat32(0, true);
-	const hz = view.getFloat32(4, true);
-	const sampleCount = (buffer.byteLength - 8) / 4;
-	return {
-		samples: new Float32Array(buffer, 8, sampleCount),
-		sampleRate,
-		hz,
-	};
+	return decodeBinaryScopeFrame(buffer);
 }
 
 function normalizeLegacyScopeFrame(result: unknown): BinaryScopeFrame | null {
@@ -452,7 +445,8 @@ function normalizeLegacyScopeFrame(result: unknown): BinaryScopeFrame | null {
 export async function fetchAuv3BinaryScopeFrame(
 	fetchScope: typeof fetch = window.fetch.bind(window),
 ): Promise<BinaryScopeFrame | null> {
-	const response = await fetchScope(AUV3_SCOPE_BINARY_URL);
+	const url = buildScopeRequestUrl(AUV3_SCOPE_BINARY_URL);
+	const response = await fetchScope(url);
 	if (!response.ok) {
 		throw new Error(`scope fetch: ${response.status}`);
 	}
@@ -559,7 +553,9 @@ function installScopePolling() {
 		return;
 	}
 
-	const pollIntervalMs = getAuv3ScopePollIntervalMs(window.__czHostPlatform);
+	const pollIntervalMs = getScopePollPacingMs(
+		getAuv3ScopePollIntervalMs(window.__czHostPlatform),
+	);
 	let rafId = 0;
 	let lastScheduled = 0;
 	let pollInFlight = false;
@@ -612,9 +608,19 @@ function installScopePolling() {
 				);
 			}
 
-			if (frame?.samples.length && currentScopeHandler) {
+			const hasPayload =
+				Boolean(frame) &&
+				((frame?.samples.length ?? 0) > 0 ||
+					(frame?.meta?.logSpectrumBins?.length ?? 0) > 0 ||
+					frame?.meta !== undefined);
+			if (frame && hasPayload && currentScopeHandler) {
 				recordAuv3ScopeRpc(frame.samples.length);
-				currentScopeHandler(frame.samples, frame.sampleRate, frame.hz);
+				currentScopeHandler(
+					frame.samples,
+					frame.sampleRate,
+					frame.hz,
+					frame.meta,
+				);
 			}
 		} catch {
 			// Scope data is opportunistic; audio may not be active yet.
@@ -809,6 +815,27 @@ function installMidiLearnStateHandler() {
 	}
 }
 
+function installGlobalSettingsHandler() {
+	try {
+		Object.defineProperty(window, "__czOnGlobalSettings", {
+			configurable: true,
+			writable: true,
+			value: (json: string) => {
+				try {
+					const settings = JSON.parse(json);
+					window.dispatchEvent(
+						new CustomEvent("cz-global-settings", { detail: settings }),
+					);
+				} catch {
+					console.error("[auv3Bridge] Invalid GlobalSettings JSON");
+				}
+			},
+		});
+	} catch {
+		// Host may prevent definition; will fall back gracefully.
+	}
+}
+
 function installTransportSubscription() {
 	installAuv3DemandSubscription({
 		eventName: "cz-host-transport",
@@ -833,6 +860,26 @@ function installStandaloneAppSettingsBridge() {
 		invokeAuv3<StandaloneAppSettings>("getStandaloneAppSettings");
 	window.__czSetStandaloneAppSettings = (settings) =>
 		invokeAuv3<StandaloneAppSettings>("setStandaloneAppSettings", settings);
+	try {
+		Object.defineProperty(window, "__czOnStandaloneAppSettings", {
+			configurable: true,
+			writable: true,
+			value: (json: string) => {
+				try {
+					const settings = JSON.parse(json) as StandaloneAppSettings;
+					window.dispatchEvent(
+						new CustomEvent("cz-standalone-app-settings", {
+							detail: settings,
+						}),
+					);
+				} catch {
+					console.error("[auv3Bridge] Invalid StandaloneAppSettings JSON");
+				}
+			},
+		});
+	} catch {
+		// Host may prevent definition; will fall back gracefully.
+	}
 }
 
 export function ensureAuv3Bridge(): boolean {
@@ -849,6 +896,7 @@ export function ensureAuv3Bridge(): boolean {
 	installIpcResponseHandler();
 	installMidiCcHandler();
 	installMidiLearnStateHandler();
+	installGlobalSettingsHandler();
 	installIpcRouter();
 	installScopePolling();
 	installRuntimeVoiceStatesSubscription();

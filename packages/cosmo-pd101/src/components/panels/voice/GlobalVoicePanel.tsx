@@ -1,22 +1,20 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/controls/Button";
-import {
-	MAX_VOICE_LIMIT,
-	MIN_VOICE_LIMIT,
-	useGlobalSynthSettings,
-} from "@/features/synth/globalSynthSettingsStore";
 import { useHostTransport } from "@/features/synth/hooks/useHostTransport";
 import { useSynthParam } from "@/features/synth/SynthParamController";
+import { MAX_VOICE_LIMIT, MIN_VOICE_LIMIT } from "@/features/synth/synthStore";
 
 export default function GlobalVoicePanel() {
 	const { t } = useTranslation("synth");
 	const { value, setValue } = useSynthParam("tempoBpm");
+	const { value: voiceLimitValue, setValue: setVoiceLimit } =
+		useSynthParam("voiceLimit");
 	const tempo = Number(value);
 	const [draft, setDraft] = useState<string | null>(null);
 	const { available } = useHostTransport();
-	const voices = useGlobalSynthSettings((s) => s.voiceLimit);
-	const setVoices = useGlobalSynthSettings((s) => s.setVoiceLimit);
+	const voices = Number(voiceLimitValue);
+	const setVoices = (limit: number) => setVoiceLimit(limit);
 	function update(next: number) {
 		if (!available && Number.isFinite(next))
 			setValue(Math.max(20, Math.min(300, Math.round(next * 10) / 10)));

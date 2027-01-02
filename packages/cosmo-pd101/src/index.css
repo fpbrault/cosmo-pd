@@ -133,6 +133,22 @@
 }
 
 @layer components {
+	/* Keep mini keyboard keys and labels non-selectable and free of iOS touch callouts/loupes. */
+	[data-mini-note],
+	[data-mini-pc-label],
+	[data-mini-note-label] {
+		-webkit-touch-callout: none;
+		-webkit-user-drag: none;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	[data-mini-pc-label],
+	[data-mini-note-label] {
+		pointer-events: none;
+	}
+
 	/* Route depth is continuous; the source activity marker may use discrete steps,
 	   but the destination tint must respond smoothly to every amount in the cell. */
 	.mod-matrix-route-fill {
@@ -484,4 +500,21 @@
 }
 .octave-step:active {
 	transform: translateY(1px);
+}
+
+@layer base {
+	[data-theme="cosmo"] button,
+	[data-theme="cosmo"] [role="button"],
+	[data-theme="cosmo"] [role="switch"],
+	[data-theme="cosmo"] [role="tab"] {
+		touch-action: manipulation;
+	}
+}
+
+.cz-popover-scale-inner {
+	zoom: var(--cz-popover-scale, 1);
+}
+
+[data-auv3-popover-scaled="true"] .cz-envelope-popover-body {
+	zoom: 1;
 }

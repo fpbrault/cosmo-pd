@@ -36,6 +36,8 @@ class AudioUnitHostModel: ObservableObject {
     var isPlaying: Bool { playEngine.isPlaying }
     
     @Published var audioUnitCrashed = false
+    @Published var needsUserAudioResume = false
+    @Published var audioResumeReason: String?
 
     /// Audio Component Description
     let type: String
@@ -74,16 +76,32 @@ class AudioUnitHostModel: ObservableObject {
 
         auValString = "\(type) \(subType) \(manufacturer)"
 
+        playEngine.onMediaServicesWereReset = { [weak self] in
+            self?.handleMediaServicesWereReset()
+        }
+        playEngine.onInterruptionEndedWithoutResume = { [weak self] in
+            self?.needsUserAudioResume = true
+            self?.audioResumeReason = "Audio paused after interruption. Tap to resume."
+        }
+
         setupNotifications()
         loadAudioUnit()
     }
 
-    private func loadAudioUnit() {
+    private func loadAudioUnit(
+        restoringState: [String: Any]? = nil,
+        autoStartPlayback: Bool = true
+    ) {
         Task {
             self.audioUnitCrashed = false
             self.validationResult = nil
             self.currentValidationData = nil
-            let viewController = await playEngine.initComponent(type: type, subType: subType, manufacturer: manufacturer)
+            let viewController = await playEngine.initComponent(
+                type: type,
+                subType: subType,
+                manufacturer: manufacturer,
+                restoringState: restoringState
+            )
 
 #if DEBUG
             // Validation can invalidate/reload AU instances in debug builds.
@@ -112,8 +130,10 @@ class AudioUnitHostModel: ObservableObject {
                                                 message: statusMessage,
                                                 viewController: viewController)
                 
-                if self.isFreeRunning {
-                    self.playEngine.startPlaying()
+            if autoStartPlayback && self.isFreeRunning {
+                self.needsUserAudioResume = false
+                self.audioResumeReason = nil
+                self.playEngine.startPlaying()
             }
         }
     }
@@ -162,6 +182,30 @@ class AudioUnitHostModel: ObservableObject {
         audioUnitCrashed = false
         loadAudioUnit()
     }
+
+    private func handleMediaServicesWereReset() {
+        NSLog("[AUHostModel] Media services were reset; recreating audio engine and reloading AU")
+        let savedState = playEngine.avAudioUnit?.auAudioUnit.fullStateForDocument
+        playEngine.recreateAudioEngineForMediaServicesReset()
+        suspendedForBackground = false
+        viewModel.viewController = nil
+        viewModel.message = ""
+        validationResult = nil
+        currentValidationData = nil
+        audioUnitCrashed = false
+        needsUserAudioResume = true
+        audioResumeReason = "Audio services were reset by iOS. Tap to resume audio."
+        loadAudioUnit(restoringState: savedState, autoStartPlayback: false)
+    }
+
+    func resumeAudioAfterSystemEvent() {
+        needsUserAudioResume = false
+        audioResumeReason = nil
+        suspendedForBackground = false
+        if !playEngine.isPlaying {
+            playEngine.startPlaying()
+        }
+    }
     
     private func validateAU(audioUnit: AVAudioUnit) async -> (AudioComponentValidationResult, String) {
         await withCheckedContinuation { continuation in
@@ -208,7 +252,7 @@ class AudioUnitHostModel: ObservableObject {
         )
         switch phase {
         case .active:
-            if suspendedForBackground {
+            if suspendedForBackground && !needsUserAudioResume {
                 suspendedForBackground = false
                 playEngine.startPlaying()
             } else {

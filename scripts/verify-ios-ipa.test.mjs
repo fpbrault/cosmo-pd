@@ -68,6 +68,7 @@ function stubOptions(overrides = {}) {
 			if (key === "NSExtension.NSExtensionPointIdentifier") {
 				return EXPECTED_EXTENSION_POINT;
 			}
+			if (key === "DTSDKName") return "iphoneos27.2";
 			if (key === "MinimumOSVersion") return deploymentTarget;
 			throw new Error(`Unexpected plist key: ${key}`);
 		},
@@ -92,9 +93,63 @@ test("verifySignedAppBundle accepts a valid signed iOS app and extension", (t) =
 	assert.equal(report.extensionBundleId, EXPECTED_EXTENSION_BUNDLE_ID);
 	assert.equal(report.marketingVersion, marketing);
 	assert.equal(report.buildNumber, build);
+	assert.equal(report.sdkName, "iphoneos27.2");
 	assert.equal(report.deploymentTarget, deploymentTarget);
 	assert.equal(report.appGroup, EXPECTED_APP_GROUP);
 	assert.equal(report.teamId, "7KAQ48GU7S");
+});
+
+test("verifySignedAppBundle requires matching iOS device SDKs from 27 onward", (t) => {
+	const { appDir } = createFakeAppBundle(makeTempDir(t));
+	const base = stubOptions();
+	function verify(appSdk, extSdk = appSdk) {
+		return verifySignedAppBundle(appDir, {
+			...base,
+			readPlist: (file, key) => {
+				if (key !== "DTSDKName") return base.readPlist(file, key);
+				return file.includes(".appex") ? extSdk : appSdk;
+			},
+		});
+	}
+
+	for (const sdk of [
+		"iphoneos26.5",
+		"iphonesimulator27.2",
+		"iphoneos27beta",
+		"",
+	]) {
+		assert.throws(() => verify(sdk), /matching iOS device SDK/);
+	}
+	assert.throws(
+		() => verify("iphoneos27.2", "iphoneos26.5"),
+		/matching iOS device SDK/,
+	);
+	assert.throws(
+		() => verify("iphoneos27.0", "iphoneos27.2"),
+		/matching iOS device SDK/,
+	);
+	assert.equal(verify("iphoneos27.0").sdkName, "iphoneos27.0");
+	assert.equal(verify("iphoneos28.0").sdkName, "iphoneos28.0");
+});
+
+test("verifySignedAppBundle accepts an expectedBuild override", (t) => {
+	const dir = makeTempDir(t);
+	const { appDir } = createFakeAppBundle(dir);
+	const nextBuild = String(Number(build) + 3);
+	const base = stubOptions();
+	const report = verifySignedAppBundle(appDir, {
+		...base,
+		expectedBuild: nextBuild,
+		readPlist: (file, key) =>
+			key === "CFBundleVersion" ? nextBuild : base.readPlist(file, key),
+	});
+	assert.equal(report.buildNumber, nextBuild);
+
+	assert.throws(
+		() =>
+			verifySignedAppBundle(appDir, stubOptions({ expectedBuild: nextBuild })),
+		new RegExp(`expected CFBundleVersion ${nextBuild}`),
+	);
 });
 
 test("verifySignedAppBundle accepts flattened Xcode editor assets", (t) => {

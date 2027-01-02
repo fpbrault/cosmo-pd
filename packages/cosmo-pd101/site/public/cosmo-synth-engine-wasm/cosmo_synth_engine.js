@@ -229,12 +229,12 @@ let wasm_bindgen = (function(exports) {
             wasm.czsynthprocessor_setSustain(this.__wbg_ptr, on);
         }
         /**
-         * Set the global voice limit (1–16). Voices above this limit are
-         * still rendered while their release tails ring out.
-         * @param {number} limit
+         * Set the global keyboard/MIDI velocity curve in [-1.0, 1.0].
+         * Positive values soften light touches; negative values require harder strikes.
+         * @param {number} curve
          */
-        setVoiceLimit(limit) {
-            wasm.czsynthprocessor_setVoiceLimit(this.__wbg_ptr, limit);
+        setVelocityCurve(curve) {
+            wasm.czsynthprocessor_setVelocityCurve(this.__wbg_ptr, curve);
         }
     }
     if (Symbol.dispose) CzSynthProcessor.prototype[Symbol.dispose] = CzSynthProcessor.prototype.free;

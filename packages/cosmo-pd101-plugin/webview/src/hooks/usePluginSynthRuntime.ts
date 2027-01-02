@@ -4,13 +4,8 @@ import {
 	useSynthStore,
 	useSynthUiStore,
 } from "@cosmo/cosmo-pd101";
-import { useCallback, useMemo, useRef, useState } from "react";
-import {
-	hasMeaningfulScopeHzChange,
-	normalizeScopeHz,
-} from "../lib/scopePerformance";
-
-const SCOPE_HZ_STATE_UPDATE_INTERVAL_MS = 100;
+import { useCallback, useMemo, useRef } from "react";
+import { normalizeScopeHz } from "../lib/scopePerformance";
 
 type UsePluginSynthRuntimeParams = {
 	eventSink: (type: string, payload: Record<string, unknown>) => void;
@@ -25,9 +20,7 @@ export function usePluginSynthRuntime({
 }: UsePluginSynthRuntimeParams): SynthRuntime {
 	const velocityCurve = useSynthStore((s) => s.velocityCurve);
 	const keyboardRange = useSynthUiStore((s) => s.keyboardRange);
-	const [scopeActiveHz, setScopeActiveHz] = useState(220);
 	const scopeActiveHzRef = useRef(220);
-	const scopeHzStateUpdatedAtRef = useRef(Number.NEGATIVE_INFINITY);
 	const scopeFrameSubscribersRef = useRef(new Set<ScopeFrameSubscriber>());
 	const analyserNodeRef = useRef<AnalyserNode | null>(null);
 	const audioCtxRef = useRef<AudioContext | null>(null);
@@ -39,20 +32,12 @@ export function usePluginSynthRuntime({
 		midiInputEnabled: false,
 	});
 
+	// Deliver scope frames directly to subscribers without triggering React
+	// state updates (effectivePitchHz is carried on each frame).
 	const dispatchScopeFrame = useCallback<NonNullable<Window["__czOnScope"]>>(
-		(samples, sampleRate, hz) => {
+		(samples, sampleRate, hz, meta) => {
 			const nextHz = normalizeScopeHz(hz);
-			if (hasMeaningfulScopeHzChange(scopeActiveHzRef.current, nextHz)) {
-				scopeActiveHzRef.current = nextHz;
-				const now = performance.now();
-				if (
-					now - scopeHzStateUpdatedAtRef.current >=
-					SCOPE_HZ_STATE_UPDATE_INTERVAL_MS
-				) {
-					scopeHzStateUpdatedAtRef.current = now;
-					setScopeActiveHz(nextHz);
-				}
-			}
+			scopeActiveHzRef.current = nextHz;
 			const frame = {
 				samples:
 					samples instanceof Float32Array
@@ -60,6 +45,12 @@ export function usePluginSynthRuntime({
 						: Float32Array.from(samples),
 				sampleRate,
 				hz: nextHz,
+				seq: meta?.seq,
+				peak: meta?.peak,
+				prewindowed: meta?.prewindowed,
+				waveformCycles: meta?.waveformCycles,
+				silent: meta?.silent,
+				logSpectrumBins: meta?.logSpectrumBins,
 			};
 			for (const subscriber of scopeFrameSubscribersRef.current) {
 				subscriber(frame);
@@ -93,6 +84,8 @@ export function usePluginSynthRuntime({
 	return useMemo(
 		() => ({
 			activeNotes: noteHandling.activeNotes,
+			noteVelocities: noteHandling.noteVelocities,
+			noteAftertouch: noteHandling.noteAftertouch,
 			pitchBend: noteHandling.pitchBend,
 			modWheel: noteHandling.modWheel,
 			sendNoteOn: noteHandling.sendNoteOn,
@@ -103,7 +96,7 @@ export function usePluginSynthRuntime({
 			panic: noteHandling.panic,
 			audioContextState: "running",
 			resumeAudio: () => {},
-			effectivePitchHz: scopeActiveHz,
+			effectivePitchHz: 220,
 			scopePerformanceMode:
 				window.__czHostPlatform === "ios" ? "constrained" : "standard",
 			analyserNodeRef,
@@ -112,6 +105,8 @@ export function usePluginSynthRuntime({
 		}),
 		[
 			noteHandling.activeNotes,
+			noteHandling.noteVelocities,
+			noteHandling.noteAftertouch,
 			noteHandling.pitchBend,
 			noteHandling.modWheel,
 			noteHandling.sendNoteOn,
@@ -120,7 +115,6 @@ export function usePluginSynthRuntime({
 			noteHandling.sendModWheel,
 			noteHandling.sendPolyAftertouch,
 			noteHandling.panic,
-			scopeActiveHz,
 			subscribeScopeFrames,
 		],
 	);

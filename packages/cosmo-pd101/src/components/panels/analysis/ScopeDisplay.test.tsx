@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScopeProvider } from "@/context/ScopeContext";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { ScopeMiniDisplay } from "./ScopeDisplay";
 
@@ -59,8 +60,11 @@ describe("ScopeMiniDisplay", () => {
 	beforeEach(() => {
 		localStorage.clear();
 		useSynthUiStore.persist.clearStorage();
+		useGlobalSynthSettings.persist.clearStorage();
 		useSynthUiStore.setState({
 			scopeVisualizationMode: "waveform",
+		});
+		useGlobalSynthSettings.setState({
 			scopeColorTheme: "vintage",
 		});
 		vi.restoreAllMocks();

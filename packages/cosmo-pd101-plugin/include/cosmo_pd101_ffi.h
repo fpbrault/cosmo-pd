@@ -36,10 +36,6 @@ void cosmo_pd101_ffi_engine_retain(CosmoPd101FfiEngine* engine);
 void cosmo_pd101_ffi_engine_destroy(CosmoPd101FfiEngine* engine);
 
 CosmoPd101FfiStatus cosmo_pd101_ffi_reset_audio_state(CosmoPd101FfiEngine* engine);
-CosmoPd101FfiStatus cosmo_pd101_ffi_set_voice_limit(
-    CosmoPd101FfiEngine* engine,
-    size_t limit
-);
 CosmoPd101FfiStatus cosmo_pd101_ffi_set_params_json(
     CosmoPd101FfiEngine* engine,
     const char* json
@@ -115,6 +111,10 @@ CosmoPd101FfiStatus cosmo_pd101_ffi_set_poly_aftertouch(
     uint8_t note,
     float value
 );
+CosmoPd101FfiStatus cosmo_pd101_ffi_set_velocity_curve(
+    CosmoPd101FfiEngine* engine,
+    float curve
+);
 
 CosmoPd101FfiStatus cosmo_pd101_ffi_render_mono(
     CosmoPd101FfiEngine* engine,
@@ -159,6 +159,15 @@ size_t cosmo_pd101_ffi_copy_scope_f32_tail(
     size_t output_len,
     float* out_sample_rate,
     float* out_hz
+);
+size_t cosmo_pd101_ffi_copy_scope_v2(
+    const CosmoPd101FfiEngine* engine,
+    float cycles,
+    uint32_t flags,
+    uint16_t waveform_points,
+    uint16_t spectrum_bins,
+    uint8_t* output,
+    size_t output_len
 );
 
 char* cosmo_pd101_ffi_library(const char* root, const char* request);

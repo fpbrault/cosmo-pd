@@ -109,10 +109,13 @@ export function verifySignedAppBundle(appPath, options = {}) {
 
 	const projectText = readFileSync(join(root, projectPath), "utf8");
 	const { marketing, build } = appleVersion(projectText);
+	const expectedBuild = options.expectedBuild
+		? String(options.expectedBuild)
+		: build;
 	const deploymentTarget = expectedDeploymentTarget(projectText);
 
 	// Reuses #516 version checks across both app and single embedded .appex.
-	verifyAppleApp(appPath, readPlist);
+	verifyAppleApp(appPath, readPlist, { expectedBuild });
 
 	const pluginsDir = join(appPath, "PlugIns");
 	const extensions = readdirSync(pluginsDir).filter((name) =>
@@ -149,6 +152,15 @@ export function verifySignedAppBundle(appPath, options = {}) {
 	if (extensionPoint !== EXPECTED_EXTENSION_POINT) {
 		throw new Error(
 			`Unexpected NSExtensionPointIdentifier: expected ${EXPECTED_EXTENSION_POINT}, found ${extensionPoint}`,
+		);
+	}
+
+	const appSdk = readPlist(appPlist, "DTSDKName");
+	const extSdk = readPlist(extPlist, "DTSDKName");
+	const sdkMajor = /^iphoneos(\d+)(?:\.\d+)*$/.exec(appSdk)?.[1];
+	if (!sdkMajor || Number(sdkMajor) < 27 || appSdk !== extSdk) {
+		throw new Error(
+			`Expected matching iOS device SDK 27 or later, found app=${appSdk}, extension=${extSdk}`,
 		);
 	}
 
@@ -232,7 +244,8 @@ export function verifySignedAppBundle(appPath, options = {}) {
 		appBundleId,
 		extensionBundleId: extBundleId,
 		marketingVersion: marketing,
-		buildNumber: build,
+		buildNumber: expectedBuild,
+		sdkName: appSdk,
 		deploymentTarget,
 		appGroup: EXPECTED_APP_GROUP,
 		teamId: signatures.app.teamId,
@@ -312,15 +325,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	} else {
 		const ipaIndex = args.indexOf("--ipa");
 		const teamIndex = args.indexOf("--team-id");
+		const buildIndex = args.indexOf("--build-number");
 		const ipaPath = ipaIndex >= 0 ? args[ipaIndex + 1] : args[0];
 		const expectedTeamId = teamIndex >= 0 ? args[teamIndex + 1] : undefined;
+		const expectedBuild = buildIndex >= 0 ? args[buildIndex + 1] : undefined;
 		if (!ipaPath) {
 			console.error(
-				"Usage: node scripts/verify-ios-ipa.mjs --ipa <path> [--team-id <id>]",
+				"Usage: node scripts/verify-ios-ipa.mjs --ipa <path> [--team-id <id>] [--build-number <N>]",
 			);
 			process.exit(1);
 		}
-		const report = verifyIosIpa(ipaPath, { expectedTeamId });
+		const report = verifyIosIpa(ipaPath, { expectedTeamId, expectedBuild });
 		console.log(JSON.stringify(report, null, 2));
 	}
 }

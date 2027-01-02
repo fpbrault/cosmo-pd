@@ -43,7 +43,7 @@ protocol WebEditorSessionDelegate: AnyObject {
 	func webEditorSessionDidReceiveMessage(_ session: WebEditorSession, payload: [String: Any])
 	func webEditorSessionDidBecomeReady(_ session: WebEditorSession)
 	func webEditorSessionDidRequestReplacement(_ session: WebEditorSession, reason: String)
-	func webEditorSessionNeedsScopeFrame(_ session: WebEditorSession) -> ScopeBinaryFrame?
+	func webEditorSessionNeedsScopeData(_ session: WebEditorSession, request: ScopeBinaryRequest) -> Data?
 	func webEditorSessionNeedsTelemetryScript(
 		_ session: WebEditorSession,
 		telemetryController: TelemetryController,
@@ -70,6 +70,8 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 	private var isDestroyed = false
 	private var isReady = false
 	private var pendingRestore = false
+	private var lastPublishedHostSize: CGSize?
+	private var lastPublishedFitMode: String?
 
 	init(
 		delegate: WebEditorSessionDelegate,
@@ -264,6 +266,48 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		_ = dispatcher.sendLifecycleEvent(name: "cz-library-changed")
 	}
 
+	func pushGlobalSettings(_ settings: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(settings),
+			let data = try? JSONSerialization.data(withJSONObject: settings),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnGlobalSettings==='function'){window.__czOnGlobalSettings(\(literal));}"
+		)
+	}
+
+	func pushStandaloneAppSettings(_ settings: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(settings),
+			let data = try? JSONSerialization.data(withJSONObject: settings),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnStandaloneAppSettings==='function'){window.__czOnStandaloneAppSettings(\(literal));}"
+		)
+	}
+
+	func pushMidiLearnState(_ state: [String: Any]) {
+		guard !isDestroyed, isReady else { return }
+		guard JSONSerialization.isValidJSONObject(state),
+			let data = try? JSONSerialization.data(withJSONObject: state),
+			let json = String(data: data, encoding: .utf8)
+		else {
+			return
+		}
+		let literal = javaScriptStringLiteral(json)
+		_ = dispatcher.sendTelemetry(
+			script: "if(typeof window.__czOnMidiLearnState==='function'){window.__czOnMidiLearnState(\(literal));}"
+		)
+	}
+
 	func pushTelemetryUpdates(forceChannels: Set<TelemetryChannel> = []) {
 		guard !isDestroyed, isReady else { return }
 		guard let script = delegate?.webEditorSessionNeedsTelemetryScript(
@@ -334,9 +378,9 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 
 		if let baseUrl = indexUrl?.deletingLastPathComponent() {
 			configuration.setURLSchemeHandler(
-				BundleSchemeHandler(baseURL: baseUrl, scopeFrameProvider: { [weak self] in
+				BundleSchemeHandler(baseURL: baseUrl, scopeDataProvider: { [weak self] request in
 					guard let self else { return nil }
-					return self.delegate?.webEditorSessionNeedsScopeFrame(self)
+					return self.delegate?.webEditorSessionNeedsScopeData(self, request: request)
 				}),
 				forURLScheme: "cosmo-ext"
 			)
@@ -349,6 +393,18 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		guard !isDestroyed, let webView else { return }
 		let size = webView.bounds.size
 		guard size.width > 0, size.height > 0 else { return }
+		let forceReasons: Set<String> = ["installWebEditorSession", "didFinish", "webReady", "fitMode"]
+		if
+			!forceReasons.contains(reason),
+			let lastSize = lastPublishedHostSize,
+			abs(lastSize.width - size.width) < 0.5,
+			abs(lastSize.height - size.height) < 0.5,
+			lastPublishedFitMode == hostContext.fitMode
+		{
+			return
+		}
+		lastPublishedHostSize = size
+		lastPublishedFitMode = hostContext.fitMode
 		let deviceInfo = currentDeviceSizingInfo()
 		let reasonLiteral = javaScriptStringLiteral(reason)
 		let script = """
@@ -357,6 +413,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		  height: \(size.height),
 		  scale: \(deviceInfo.scale),
 		  deviceLandscapeAspectRatio: \(deviceInfo.landscapeAspectRatio),
+		  deviceLandscapeHeight: \(deviceInfo.landscapeHeight),
 		  fitMode: "\(hostContext.fitMode)",
 		  reason: \(reasonLiteral)
 		};
@@ -368,7 +425,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		_ = dispatcher.enqueueHostSizeScript(script)
 	}
 
-	private func currentDeviceSizingInfo() -> (scale: CGFloat, landscapeAspectRatio: CGFloat) {
+	private func currentDeviceSizingInfo() -> (scale: CGFloat, landscapeAspectRatio: CGFloat, landscapeHeight: CGFloat) {
 		#if os(iOS)
 		let screen = hostView?.window?.windowScene?.screen ?? hostView?.window?.screen ?? UIScreen.main
 		let bounds = screen.bounds
@@ -381,7 +438,7 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 		let landscapeWidth = max(bounds.width, bounds.height)
 		let landscapeHeight = min(bounds.width, bounds.height)
 		let ratio = landscapeHeight > 0 ? landscapeWidth / landscapeHeight : 4.0 / 3.0
-		return (scale, ratio)
+		return (scale, ratio, landscapeHeight)
 	}
 
 	private func sendScriptPayload(_ payload: [String: Any]) {
@@ -438,21 +495,32 @@ private final class WebViewJavaScriptEvaluator: JavaScriptEvaluating {
 		invalidated = true
 	}
 
+	@MainActor
+	private func evaluateOnMainActor(_ javaScriptString: String) {
+		guard !invalidated, shouldEvaluate() else { return }
+		webView?.evaluateJavaScript(javaScriptString, completionHandler: nil)
+	}
+
 	func evaluateJavaScript(_ javaScriptString: String) {
+		if Thread.isMainThread {
+			MainActor.assumeIsolated {
+				evaluateOnMainActor(javaScriptString)
+			}
+			return
+		}
 		Task { @MainActor [weak self] in
-			guard let self, !self.invalidated, self.shouldEvaluate() else { return }
-			_ = try? await self.webView?.evaluateJavaScript(javaScriptString)
+			self?.evaluateOnMainActor(javaScriptString)
 		}
 	}
 }
 
 private final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 	private let baseURL: URL
-	private let scopeFrameProvider: () -> ScopeBinaryFrame?
+	private let scopeDataProvider: (ScopeBinaryRequest) -> Data?
 
-	init(baseURL: URL, scopeFrameProvider: @escaping () -> ScopeBinaryFrame? = { nil }) {
+	init(baseURL: URL, scopeDataProvider: @escaping (ScopeBinaryRequest) -> Data? = { _ in nil }) {
 		self.baseURL = baseURL
-		self.scopeFrameProvider = scopeFrameProvider
+		self.scopeDataProvider = scopeDataProvider
 	}
 
 	func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
@@ -500,7 +568,8 @@ private final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 	func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {}
 
 	private func serveScope(urlSchemeTask: any WKURLSchemeTask, requestURL: URL) {
-		let data = ScopeBinaryFrameEncoder.encode(scopeFrameProvider())
+		let request = ScopeBinaryRequest.from(url: requestURL)
+		let data = scopeDataProvider(request) ?? Data(count: 8)
 		let response = HTTPURLResponse(
 			url: requestURL,
 			statusCode: 200,

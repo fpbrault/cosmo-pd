@@ -49,11 +49,14 @@ function plistValue(file, key) {
 	}).trim();
 }
 
-export function verifyAppleApp(app, read = plistValue) {
+export function verifyAppleApp(app, read = plistValue, options = {}) {
 	const root = fileURLToPath(new URL("../", import.meta.url));
 	const { marketing, build } = appleVersion(
 		readFileSync(join(root, projectPath), "utf8"),
 	);
+	const expectedBuild = options.expectedBuild
+		? String(options.expectedBuild)
+		: build;
 	const version = JSON.parse(
 		readFileSync(join(root, "package.json"), "utf8"),
 	).version;
@@ -70,12 +73,12 @@ export function verifyAppleApp(app, read = plistValue) {
 		const file = join(bundle, contents, "Info.plist");
 		for (const [key, value] of [
 			["CFBundleShortVersionString", marketing],
-			["CFBundleVersion", build],
+			["CFBundleVersion", expectedBuild],
 		]) {
 			const actual = read(file, key);
 			if (actual !== value)
 				throw new Error(`${file}: expected ${key} ${value}, found ${actual}`);
 		}
 	}
-	console.log(`Verified app and AUv3 extension: ${version} (${build})`);
+	console.log(`Verified app and AUv3 extension: ${version} (${expectedBuild})`);
 }

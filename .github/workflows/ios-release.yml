@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-release-${{ inputs.ref }}
+  group: ios-release
   cancel-in-progress: false
 
 env:
@@ -27,7 +27,7 @@ env:
 jobs:
   archive-and-verify:
     name: Build, sign and verify iOS candidate
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout repository
@@ -94,6 +94,10 @@ jobs:
 
       - name: Verify locked metadata and resolve candidate identity
         id: meta
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           set -euo pipefail
           cargo metadata --locked --format-version 1 > /dev/null
@@ -109,14 +113,26 @@ jobs:
               throw new Error(`Xcode marketing version (${marketing}) disagrees with package.json (${pkgVersion})`);
             }
             console.log(`marketing=${marketing}`);
-            console.log(`build=${build}`);
+            console.log(`committed_build=${build}`);
             console.log(`pkg_version=${pkgVersion}`);
           ')"
+          asc_json="$(node scripts/asc-next-build.mjs \
+            --bundle-id dev.purraudio.cosmo-pd101.ios \
+            --committed-build "$committed_build" \
+            --json)"
+          eval "$(bun -e '
+            const data = JSON.parse(process.argv[1]);
+            console.log(`build=${data.nextBuild}`);
+            console.log(`asc_latest_build=${data.latestAscBuild ?? "none"}`);
+          ' "$asc_json")"
+          echo "Resolved iOS build number: ${build} (committed: ${committed_build}, App Store Connect latest: ${asc_latest_build})"
           {
             echo "commit_sha=$commit_sha"
             echo "short_sha=$short_sha"
             echo "marketing=$marketing"
             echo "build=$build"
+            echo "committed_build=$committed_build"
+            echo "asc_latest_build=$asc_latest_build"
             echo "pkg_version=$pkg_version"
             echo "xcode_build=$xcode_build"
           } >> "$GITHUB_OUTPUT"
@@ -147,9 +163,10 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/CosmoDerivedData" \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
+            CURRENT_PROJECT_VERSION="${{ steps.meta.outputs.build }}" build
           app="$RUNNER_TEMP/CosmoDerivedData/Build/Products/Release-iphonesimulator/CosmoPD101AUv3Ext-macOS.app"
-          bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1])' "$app"
+          bun -e 'import { verifyAppleApp } from "./scripts/apple-version.mjs"; verifyAppleApp(process.argv[1], undefined, { expectedBuild: process.argv[2] })' "$app" "${{ steps.meta.outputs.build }}"
           extension="$app/PlugIns/CosmoPD101AUv3Ext-macOSExtension.appex"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.purraudio.cosmo-pd101.ios
           test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = dev.purraudio.cosmo-pd101.ios.auv3
@@ -192,7 +209,8 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ steps.meta.outputs.build }}"
 
       - name: Export signed IPA
         id: export
@@ -263,7 +281,10 @@ jobs:
           ipa_path="${{ steps.export.outputs.ipa_path }}"
           ipa_name="${{ steps.export.outputs.ipa_name }}"
 
-          node scripts/verify-ios-ipa.mjs --ipa "$ipa_path" --team-id "$TEAM_ID" > "$out_dir/verification.json"
+          node scripts/verify-ios-ipa.mjs \
+            --ipa "$ipa_path" \
+            --team-id "$TEAM_ID" \
+            --build-number "${{ steps.meta.outputs.build }}" > "$out_dir/verification.json"
 
           (cd "$out_dir" && shasum -a 256 "$ipa_name" > SHA256SUMS.txt)
 
@@ -274,6 +295,8 @@ jobs:
             echo "workspace_version=${{ steps.meta.outputs.pkg_version }}"
             echo "marketing_version=${{ steps.meta.outputs.marketing }}"
             echo "build_number=${{ steps.meta.outputs.build }}"
+            echo "committed_build_number=${{ steps.meta.outputs.committed_build }}"
+            echo "asc_latest_build=${{ steps.meta.outputs.asc_latest_build }}"
             echo "iphoneos_sdk=$(xcrun --sdk iphoneos --show-sdk-version)"
             echo "iphonesimulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)"
             xcodebuild -version
@@ -291,7 +314,7 @@ jobs:
             echo "## iOS Release Candidate"
             echo ""
             echo "- **Commit:** \`${{ steps.meta.outputs.commit_sha }}\`"
-            echo "- **Marketing version:** \`${{ steps.meta.outputs.marketing }}\` (build \`${{ steps.meta.outputs.build }}\`)"
+            echo "- **Marketing version:** \`${{ steps.meta.outputs.marketing }}\` (build \`${{ steps.meta.outputs.build }}\`; committed \`${{ steps.meta.outputs.committed_build }}\`, ASC latest \`${{ steps.meta.outputs.asc_latest_build }}\`)"
             echo "- **Artifact:** \`${ipa_name}\`"
             echo "- **SHA-256:** \`$(awk '{print $1}' "$out_dir/SHA256SUMS.txt")\`"
             echo "- **Xcode:** $(xcodebuild -version | tr '\n' ' ')"

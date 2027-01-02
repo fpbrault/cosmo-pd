@@ -1,5 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	DEFAULT_GLOBAL_SYNTH_SETTINGS,
+	useGlobalSynthSettings,
+} from "@/features/synth/globalSynthSettingsStore";
 import { useAudioEngine } from "./useAudioEngine";
 
 function createGainNodeMock() {
@@ -859,6 +863,32 @@ describe("useAudioEngine", () => {
 			});
 
 			expect(mocks.mockWorkletNode.disconnect).not.toHaveBeenCalled();
+		});
+
+		it("posts the persisted global velocityCurve alongside setParams when worklet is ready", async () => {
+			useGlobalSynthSettings.setState({
+				...DEFAULT_GLOBAL_SYNTH_SETTINGS,
+				velocityCurve: 0.5,
+			});
+			try {
+				const { result } = renderUseAudioEngine();
+				await startAudio(result);
+
+				await waitFor(() => {
+					expect(mocks.mockWorkletNode.port.onmessage).not.toBeNull();
+				});
+
+				act(() => {
+					mocks.mockWorkletNode.port.onmessage?.({ data: { type: "ready" } });
+				});
+
+				expect(mocks.mockWorkletNode.port.postMessage).toHaveBeenCalledWith({
+					type: "setVelocityCurve",
+					value: 0.5,
+				});
+			} finally {
+				useGlobalSynthSettings.setState({ ...DEFAULT_GLOBAL_SYNTH_SETTINGS });
+			}
 		});
 	});
 });

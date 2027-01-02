@@ -3,12 +3,13 @@ import AudioToolbox
 import AVFoundation
 import CoreAudioKit
 import Foundation
+import notify
 import os
 
 private let czAULog = OSLog(subsystem: "com.cosmo.pd101.auv3", category: "CzAU")
 
 public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unchecked Sendable {
-	static let maxSupportedFrameCount = 1024
+	static let maxSupportedFrameCount = 4096
 	static let standaloneHostPresentationStateKey = "CosmoStandaloneHostPresentation"
 
 	let libraryRoot: String?
@@ -19,9 +20,11 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 	private var inputBusArrayStorage: AUAudioUnitBusArray!
 	private let engineLock = NSLock()
 	private var engine: CosmoPd101FfiEngineRef?
-	private var maxFrames: Int = 1024
-	private var voiceLimit: Int = 8
+	private var maxFrames: Int = 4096
 	private var midiChannel: Int = 0
+	private var installedMidiBindings: [String: Int32] = [:]
+	private var globalSettingsToken: Int32 = -1
+	private var midiLearnToken: Int32 = -1
 	private var clock = HostClock()
 	private let transportLock = NSLock()
 	private var lastTransport = HostTransport()
@@ -123,11 +126,18 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			super.fullStateForDocument = newValue
 			isStandaloneHostPresentation =
 				newValue?[Self.standaloneHostPresentationStateKey] as? Bool ?? false
+			if isStandaloneHostPresentation {
+				let defaults = UserDefaults(suiteName: GlobalSettingsStore.appGroupId) ?? .standard
+				let storedChannel = defaults.object(forKey: "com.cosmo.pd101.standalone.midiChannel") as? Int ?? 0
+				setMidiChannel(storedChannel)
+			} else {
+				setMidiChannel(0)
+			}
 			if let json = newValue?["CzParamsJson"] as? String {
 				pendingFactoryPresetIndex = nil
 				currentPreset = nil
 				instrumentSession.restore(newValue?[InstrumentSession.documentKey] as? Data)
-				installMidiBindings(instrumentSession.midiBindings)
+				installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
 				defer { documentRestored?() }
 				if hasAllocatedEngine {
 					os_log(.default, log: czAULog, "[CzAU] fullStateForDocument set: applying json len=%d", json.count)
@@ -169,9 +179,26 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		parameterObserverToken = internalParameterTree?.token(byAddingParameterObserver: { [weak self] address, value in
 			self?.setParameter(address: address, value: value)
 		})
+
+		notify_register_dispatch(
+			GlobalSettingsStore.globalSettingsNotification,
+			&globalSettingsToken,
+			.main
+		) { [weak self] _ in
+			self?.setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
+		}
+		notify_register_dispatch(
+			GlobalSettingsStore.midiLearnNotification,
+			&midiLearnToken,
+			.main
+		) { [weak self] _ in
+			_ = self?.installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
+		}
 	}
 
 	deinit {
+		if globalSettingsToken >= 0 { notify_cancel(globalSettingsToken) }
+		if midiLearnToken >= 0 { notify_cancel(midiLearnToken) }
 		if let token = parameterObserverToken {
 			internalParameterTree?.removeParameterObserver(token)
 		}
@@ -201,8 +228,8 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 		cosmo_pd101_ffi_engine_destroy(oldEngine)
 		os_log(.default, log: czAULog, "[CzAU] allocateRenderResources: engine created sr=%.0f frames=%d pending=%@", sampleRate, maxFrames, pendingParamsJson != nil ? "yes" : "no")
-		installMidiBindings(instrumentSession.midiBindings)
-		_ = applyVoiceLimit(reason: "allocateRenderResources")
+		setGlobalVelocityCurve(GlobalSettingsStore.shared.loadVelocityCurve())
+		installMidiBindings(GlobalSettingsStore.shared.loadMidiBindings(), persist: false)
 		if let pending = pendingParamsJson {
 			pendingParamsJson = nil
 			_ = setParamsJson(pending, notifyWebView: true, isRaw: true)
@@ -221,41 +248,78 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 
 	// Snapshot the atomic assignments only on editor/document threads.
 	// An armed slot retains its previous mapping until the first CC.
+	// Only persist specs whose binding actually changed locally so unopened
+	// instances can never overwrite newer global assignments with stale state.
 	@discardableResult
 	func collectMidiBindings() -> String? {
 		withRetainedEngine { engine -> String? in
 			var pending: String?
-			var bindings = instrumentSession.midiBindings
+			let previousInstalled = withEngineLock { installedMidiBindings }
+			var localChanges: [String: Int32] = [:]
 			for spec in cosmoParameterSpecs {
 				let packed = cosmo_pd101_ffi_midi_binding(engine, UInt32(spec.id))
 				if packed == -2 { pending = spec.key; continue }
-				bindings.removeAll { $0["paramKey"] as? String == spec.key }
-				if packed >= 0 {
-					let channel = Int(packed >> 8)
-					bindings.append(["paramKey": spec.key, "channel": channel == 16 ? -1 : channel, "cc": Int(packed & 255)])
+				let previous = previousInstalled[spec.key] ?? -1
+				if packed != previous {
+					localChanges[spec.key] = packed
 				}
 			}
-			if !(bindings as NSArray).isEqual(to: instrumentSession.midiBindings) {
-				instrumentSession.midiBindings = bindings
+			if !localChanges.isEmpty {
+				var bindings = GlobalSettingsStore.shared.loadMidiBindings()
+				for (paramKey, packed) in localChanges {
+					bindings.removeAll { $0["paramKey"] as? String == paramKey }
+					if packed >= 0 {
+						let channel = Int(packed >> 8)
+						bindings.append([
+							"paramKey": paramKey,
+							"channel": channel == 16 ? -1 : channel,
+							"cc": Int(packed & 255),
+						])
+					}
+				}
+				withEngineLock {
+					for (paramKey, packed) in localChanges {
+						if packed >= 0 {
+							installedMidiBindings[paramKey] = packed
+						} else {
+							installedMidiBindings.removeValue(forKey: paramKey)
+						}
+					}
+				}
+				GlobalSettingsStore.shared.saveMidiBindings(bindings)
+				notify_post(GlobalSettingsStore.midiLearnNotification)
 			}
 			return pending
 		} ?? nil
 	}
 
 	@discardableResult
-	func installMidiBindings(_ bindings: [[String: Any]]) -> Bool {
-		withRetainedEngine { engine in
+	func installMidiBindings(_ bindings: [[String: Any]], persist: Bool = true) -> Bool {
+		var nextInstalled: [String: Int32] = [:]
+		let installed = withRetainedEngine { engine in
 			for spec in cosmoParameterSpecs {
 				let binding = bindings.last { $0["paramKey"] as? String == spec.key }
 				let channel = binding?["channel"] as? Int ?? -1
 				let cc = binding?["cc"] as? Int ?? -1
 				let valid = (-1...15).contains(channel) && (0...127).contains(cc)
 				_ = cosmo_pd101_ffi_midi_bind(engine, UInt32(spec.id), valid ? Int32(channel) : -1, valid ? Int32(cc) : -1)
+				if valid {
+					let packedChannel = channel == -1 ? 16 : channel
+					nextInstalled[spec.key] = Int32((packedChannel << 8) | cc)
+				}
 			}
-			instrumentSession.midiBindings = []
-			collectMidiBindings()
 			return true
 		} ?? false
+		if installed {
+			withEngineLock {
+				installedMidiBindings = nextInstalled
+			}
+		}
+		if persist && installed {
+			GlobalSettingsStore.shared.saveMidiBindings(bindings)
+			notify_post(GlobalSettingsStore.midiLearnNotification)
+		}
+		return installed
 	}
 
 	@discardableResult
@@ -282,6 +346,12 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		}
 	}
 
+	public func setGlobalVelocityCurve(_ curve: Float) {
+		withRetainedEngine { engine in
+			_ = cosmo_pd101_ffi_set_velocity_curve(engine, curve)
+		}
+	}
+
 	public override func deallocateRenderResources() {
 		_ = collectMidiBindings()
 		let engineToDestroy = withEngineLock {
@@ -301,41 +371,6 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		withRetainedEngine { engine in
 			_ = cosmo_pd101_ffi_reset_audio_state(engine)
 		}
-	}
-
-	@discardableResult
-	public func setVoiceLimit(_ limit: Int) -> Bool {
-		withEngineLock {
-			voiceLimit = limit
-		}
-		guard hasAllocatedEngine else {
-			os_log(
-				.default,
-				log: czAULog,
-				"[CzAU] voice limit deferred requested=%d engine=NIL",
-				voiceLimit
-			)
-			return true
-		}
-		return applyVoiceLimit(reason: "setVoiceLimit")
-	}
-
-	private func applyVoiceLimit(reason: String) -> Bool {
-		let requestedLimit = withEngineLock { voiceLimit }
-		let status = withRetainedEngine { engine in
-			cosmo_pd101_ffi_set_voice_limit(engine, requestedLimit)
-		} ?? .nullPointer
-		let didApply = status == .ok
-		os_log(
-			.default,
-			log: czAULog,
-			"[CzAU] voice limit apply reason=%{public}@ requested=%d engine=%{public}@ status=%d",
-			reason,
-			requestedLimit,
-			hasAllocatedEngine ? "ok" : "NIL",
-			Int32(status.rawValue)
-		)
-		return didApply
 	}
 
 	public override var internalRenderBlock: AUInternalRenderBlock {
@@ -508,6 +543,32 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 			}
 			return (samples, sampleRate, hz)
 		} ?? ([], Float(outputBus.format.sampleRate), 0)
+	}
+
+	public func scopeBinaryDataV2(request: ScopeBinaryRequest) -> Data {
+		let maxBytes = 32 + Int(request.waveformPoints) * MemoryLayout<Float>.size + Int(request.spectrumBins)
+		return withRetainedEngine { engine in
+			var data = Data(count: maxBytes)
+			let written = data.withUnsafeMutableBytes { rawBuffer -> Int in
+				guard let base = rawBuffer.bindMemory(to: UInt8.self).baseAddress else {
+					return 0
+				}
+				return cosmo_pd101_ffi_copy_scope_v2(
+					engine,
+					request.cycles,
+					request.flags,
+					request.waveformPoints,
+					request.spectrumBins,
+					base,
+					maxBytes
+				)
+			}
+			guard written > 0 else { return Data(count: 8) }
+			if written < data.count {
+				data.removeSubrange(written..<data.count)
+			}
+			return data
+		} ?? Data(count: 8)
 	}
 
 	func setMacro(_ payload: [String: Any]) -> Bool {

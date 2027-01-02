@@ -88,6 +88,19 @@ test("check both built plists before staging", (t) => {
 		CFBundleShortVersionString: current.marketing,
 	};
 	verifyAppleApp(app, (_, key) => expected[key]);
+	const overrideBuild = String(Number(current.build) + 5);
+	verifyAppleApp(
+		app,
+		(_, key) => (key === "CFBundleVersion" ? overrideBuild : expected[key]),
+		{ expectedBuild: overrideBuild },
+	);
+	assert.throws(
+		() =>
+			verifyAppleApp(app, (_, key) => expected[key], {
+				expectedBuild: overrideBuild,
+			}),
+		new RegExp(`expected CFBundleVersion ${overrideBuild}`),
+	);
 	for (const field of Object.keys(expected)) {
 		assert.throws(
 			() =>

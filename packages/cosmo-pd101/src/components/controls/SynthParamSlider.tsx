@@ -325,6 +325,7 @@ function SynthParamSliderInner({
 	const beginPointer = useCallback(
 		(e: PointerEvent<HTMLDivElement>) => {
 			if (disabled || state.midiLearn.interactionLocked) return;
+			if (pointerIdRef.current !== null) return;
 			e.preventDefault();
 			pointerIdRef.current = e.pointerId;
 			pointerStartRef.current = { x: e.clientX, y: e.clientY };
@@ -363,13 +364,23 @@ function SynthParamSliderInner({
 		[controlToValue, disabled, state, change],
 	);
 
-	const handlePointerUp = useCallback(() => {
-		pointerIdRef.current = null;
-		pointerStartRef.current = null;
-		pointerStartValueRef.current = state.displayedValue;
-		pointerDragActiveRef.current = false;
-		setDragging(false);
-	}, [state.displayedValue]);
+	const handlePointerUp = useCallback(
+		(e?: PointerEvent<HTMLDivElement>) => {
+			if (
+				e &&
+				pointerIdRef.current !== null &&
+				e.pointerId !== pointerIdRef.current
+			) {
+				return;
+			}
+			pointerIdRef.current = null;
+			pointerStartRef.current = null;
+			pointerStartValueRef.current = state.displayedValue;
+			pointerDragActiveRef.current = false;
+			setDragging(false);
+		},
+		[state.displayedValue],
+	);
 
 	const handleWheel = useCallback(
 		(e: WheelEvent<HTMLDivElement>) => {
@@ -463,7 +474,7 @@ function SynthParamSliderInner({
 				onPointerMove={handlePointerMove}
 				onPointerUp={handlePointerUp}
 				onPointerCancel={handlePointerUp}
-				onLostPointerCapture={handlePointerUp}
+				onLostPointerCapture={() => handlePointerUp()}
 				onWheel={handleWheel}
 				onKeyDown={handleKeyDown}
 				onDoubleClick={() =>

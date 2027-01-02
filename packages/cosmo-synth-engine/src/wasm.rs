@@ -82,13 +82,6 @@ impl CzSynthProcessor {
         self.inner.set_sustain(on);
     }
 
-    /// Set the global voice limit (1–16). Voices above this limit are
-    /// still rendered while their release tails ring out.
-    #[wasm_bindgen(js_name = setVoiceLimit)]
-    pub fn set_voice_limit(&mut self, limit: usize) {
-        self.inner.set_voice_limit(limit);
-    }
-
     /// Hard reset runtime voice and FX state while preserving current params.
     #[wasm_bindgen(js_name = resetAudioState)]
     pub fn reset_audio_state(&mut self) {
@@ -125,6 +118,13 @@ impl CzSynthProcessor {
     #[wasm_bindgen(js_name = setMacro)]
     pub fn set_macro(&mut self, index: usize, value: f32) {
         self.inner.set_macro(index, value);
+    }
+
+    /// Set the global keyboard/MIDI velocity curve in [-1.0, 1.0].
+    /// Positive values soften light touches; negative values require harder strikes.
+    #[wasm_bindgen(js_name = setVelocityCurve)]
+    pub fn set_velocity_curve(&mut self, curve: f32) {
+        self.inner.set_global_velocity_curve(curve);
     }
 
     /// Set which effect type occupies a given FX slot (0–5).

@@ -1,4 +1,4 @@
-const IOS_SCOPE_POLL_INTERVAL_MS = 33;
+const IOS_SCOPE_POLL_INTERVAL_MS = 16;
 const DEFAULT_SCOPE_POLL_INTERVAL_MS = 16;
 const SCOPE_HZ_EPSILON = 0.5;
 
@@ -8,6 +8,14 @@ export function getAuv3ScopePollIntervalMs(
 	return hostPlatform === "ios"
 		? IOS_SCOPE_POLL_INTERVAL_MS
 		: DEFAULT_SCOPE_POLL_INTERVAL_MS;
+}
+
+/**
+ * Returns the elapsed-time gate for a target poll interval with slight VSync
+ * tolerance so 60Hz display ticks at ~15.8ms don't miss a frame and drop to 30Hz.
+ */
+export function getScopePollPacingMs(intervalMs: number): number {
+	return intervalMs <= 16 ? 14 : Math.max(1, intervalMs - 1);
 }
 
 export function normalizeScopeHz(hz: number): number {

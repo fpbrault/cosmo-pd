@@ -1,5 +1,5 @@
 import type { VisualizationCanvasTarget } from "@/lib/canvasRenderTarget";
-import { drawScopeGrid } from "./canvas";
+import { drawScopeBackdrop, strokeGlowPath } from "./canvas";
 import { withAlpha } from "./palette";
 import {
 	calculateScopeActivity,
@@ -281,7 +281,7 @@ export function drawAsteroidsScope(
 	intensityMultiplier = 1,
 ) {
 	const { canvas, context: ctx, width, height } = target;
-	drawScopeGrid(ctx, width, height, palette);
+	drawScopeBackdrop(target, palette);
 
 	const window = resolveScopeWindow(
 		samples,
@@ -550,17 +550,19 @@ export function drawAsteroidsScope(
 		ctx.restore();
 	}
 
-	ctx.shadowColor = palette.glow;
-	ctx.shadowBlur = 8;
-	ctx.strokeStyle = palette.bright;
-	ctx.lineWidth = 2;
-	for (const bullet of state.bullets) {
+	if (state.bullets.length > 0) {
 		ctx.beginPath();
-		ctx.moveTo(bullet.x, bullet.y);
-		ctx.lineTo(bullet.x - bullet.vx * 0.035, bullet.y - bullet.vy * 0.035);
-		ctx.stroke();
+		for (const bullet of state.bullets) {
+			ctx.moveTo(bullet.x, bullet.y);
+			ctx.lineTo(bullet.x - bullet.vx * 0.035, bullet.y - bullet.vy * 0.035);
+		}
+		strokeGlowPath(ctx, {
+			coreColor: palette.bright,
+			glowColor: palette.glow,
+			coreWidth: 2,
+			glowBlur: 6,
+		});
 	}
-	ctx.shadowBlur = 0;
 
 	for (const spark of state.sparks) {
 		const alpha = 1 - spark.age / 0.42;
@@ -590,16 +592,19 @@ export function drawAsteroidsScope(
 		ctx.save();
 		ctx.translate(state.shipX, state.shipY);
 		ctx.rotate(state.shipAngle);
-		ctx.globalAlpha = now < state.hitUntil ? 0.42 : 1;
-		ctx.shadowColor = palette.glow;
-		ctx.shadowBlur = 10;
-		ctx.fillStyle = now < state.hitUntil ? palette.alert : palette.light;
+		const shipAlpha = now < state.hitUntil ? 0.42 : 1;
 		ctx.beginPath();
 		ctx.moveTo(14, 0);
 		ctx.lineTo(-10, -8);
 		ctx.lineTo(-6, 0);
 		ctx.lineTo(-10, 8);
 		ctx.closePath();
+		ctx.globalAlpha = shipAlpha * 0.25;
+		ctx.strokeStyle = palette.glow;
+		ctx.lineWidth = 5;
+		ctx.stroke();
+		ctx.globalAlpha = shipAlpha;
+		ctx.fillStyle = now < state.hitUntil ? palette.alert : palette.light;
 		ctx.fill();
 		if (pressedKeys.has("ArrowUp")) {
 			ctx.fillStyle = palette.warm;
@@ -609,7 +614,6 @@ export function drawAsteroidsScope(
 				ctx.fill();
 			}
 		}
-		ctx.shadowBlur = 0;
 		ctx.restore();
 	}
 

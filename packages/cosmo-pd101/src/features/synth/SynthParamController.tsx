@@ -65,6 +65,7 @@ export const SYNTH_PARAM_SETTERS = {
 	line2DcaKeyFollow: "setLine2DcaKeyFollow",
 	volume: "setVolume",
 	polyMode: "setPolyMode",
+	voiceLimit: "setVoiceLimit",
 	velocityCurve: "setVelocityCurve",
 	pitchBendRange: "setPitchBendRange",
 	windowType: "setWindowType",

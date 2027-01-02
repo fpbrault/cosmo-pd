@@ -30,13 +30,11 @@ const KEYS: Array<keyof EditorState> = [
 	"keyboardOctaves",
 	"keyboardRange",
 	"keyboardHeight",
-	"keyboardInputMode",
 	"libraryModeOpen",
 	"scopeCycles",
 	"scopeVerticalZoom",
 	"scopeTriggerLevel",
 	"scopeVisualizationMode",
-	"scopeColorTheme",
 ];
 
 function buildEditorState(): EditorState {
@@ -48,13 +46,13 @@ function buildEditorState(): EditorState {
 		keyboardOctaves: useSynthUiStore.getState().keyboardOctaves,
 		keyboardRange: useSynthUiStore.getState().keyboardRange,
 		keyboardHeight: useSynthUiStore.getState().keyboardHeight,
-		keyboardInputMode: useSynthUiStore.getState().keyboardInputMode,
+		keyboardInputMode: null,
 		libraryModeOpen: useSynthUiStore.getState().libraryModeOpen,
 		scopeCycles: useSynthUiStore.getState().scopeCycles,
 		scopeVerticalZoom: useSynthUiStore.getState().scopeVerticalZoom,
 		scopeTriggerLevel: useSynthUiStore.getState().scopeTriggerLevel,
 		scopeVisualizationMode: useSynthUiStore.getState().scopeVisualizationMode,
-		scopeColorTheme: useSynthUiStore.getState().scopeColorTheme,
+		scopeColorTheme: null,
 	};
 }
 

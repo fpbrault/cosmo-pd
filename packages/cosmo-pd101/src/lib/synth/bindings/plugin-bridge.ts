@@ -147,6 +147,22 @@ export type FxModulePresetEntry = {
 /**  Per-slot FX configuration */
 export type FxSlotConfig = { type: "empty" } | { type: "chorus"; params: ChorusParams } | { type: "phaser"; params: PhaserParams } | { type: "delay"; params: DelayParams } | { type: "reverb"; params: ReverbParams } | { type: "vibrato"; params: VibratoParams } | { type: "phaseMod"; params: PhaseModParams } | { type: "compressor"; params: CompressorParams } | { type: "eq8Band"; params: EqParams } | { type: "grainDelay"; params: GrainDelayParams } | { type: "bitcrusher"; params: BitcrusherParams } | { type: "shimmerVerb"; params: ShimmerVerbParams } | { type: "distortion"; params: DistortionParams } | { type: "junoChorus"; params: JunoChorusParams } | { type: "ringMod"; params: RingModParams } | { type: "tremolo"; params: TremoloParams } | { type: "wavefolder"; params: WavefolderParams } | { type: "loFi"; params: LoFiParams } | { type: "multimodeFilter"; params: MultimodeFilterParams } | { type: "flanger"; params: FlangerParams };
 
+/**  Global user preferences shared across all plugin instances. */
+export type GlobalSettings = {
+	scopeColorTheme?: string,
+	keyboardInputMode?: string,
+	pcKeyboardOverlayVisible?: boolean,
+	velocityCurve?: number | null,
+};
+
+/**  Partial update payload for `updateGlobalSettings`. */
+export type GlobalSettingsPatch = {
+	scopeColorTheme?: string | null,
+	keyboardInputMode?: string | null,
+	pcKeyboardOverlayVisible?: boolean | null,
+	velocityCurve?: number | null,
+};
+
 /**  Grain delay parameters */
 export type GrainDelayParams = {
 	enabled?: boolean,
@@ -411,10 +427,10 @@ export type PluginIpcRequest = { method: "noteOn"; payload: {
 	paramKey: string,
 	channel: number,
 	cc: number,
-} } | { method: "removeMidiBinding"; payload: MidiLearnBinding } | { method: "clearMidiLearnBindings" } | { method: "getVoiceLimit" } | { method: "setVoiceLimit"; payload: number };
+} } | { method: "removeMidiBinding"; payload: MidiLearnBinding } | { method: "clearMidiLearnBindings" } | { method: "getGlobalSettings" } | { method: "updateGlobalSettings"; payload: GlobalSettingsPatch };
 
 /**  Typed result for each IPC request. The transport serializes only `result`. */
-export type PluginIpcResponse = { method: "noteOn" } | { method: "noteOff" } | { method: "sustain" } | { method: "pitchBend" } | { method: "modWheel" } | { method: "aftertouch" } | { method: "polyAftertouch" } | { method: "macroValue" } | { method: "panic" } | { method: "getParams"; result: SynthParams } | { method: "setParams" } | { method: "getParamsVersion"; result: number } | { method: "getPendingParamChanges"; result: UiParamChange[] } | { method: "getRuntimeModSources"; result: RuntimeModSources } | { method: "getRuntimeVoiceStates"; result: RuntimeVoiceDebugState[] } | { method: "getTransportInfo"; result: TransportInfoResponse } | { method: "getScopeData"; result: ScopeDataResponse } | { method: "clientLog" } | { method: "getPresetSession"; result: PresetSession } | { method: "setPresetSession" } | { method: "getPresetName"; result: string } | { method: "setPresetName" } | { method: "loadPreset"; result: LoadPresetResponse } | { method: "getPresetLibrary"; result: PresetLibraryResponse } | { method: "retryPresetLibrary"; result: PresetLibraryActionResponse } | { method: "repairPresetLibrary"; result: PresetLibraryActionResponse } | { method: "rebuildPresetLibrary"; result: PresetLibraryActionResponse } | { method: "addPreset"; result: AddPresetResponse } | { method: "savePreset"; result: SavePresetResponse } | { method: "deletePreset" } | { method: "renamePreset" } | { method: "toggleStarred" } | { method: "setPresetAuthor" } | { method: "setPresetDescription" } | { method: "setPresetTags" } | { method: "importPresetBank" } | { method: "exportPreset"; result: ExportPresetResponse } | { method: "listFxModulePresets"; result: FxModulePresetEntry[] } | { method: "saveFxModulePreset"; result: FxModulePresetEntry } | { method: "deleteFxModulePreset" } | { method: "getEditorState"; result?: EditorState | null } | { method: "setEditorState" } | { method: "getMidiLearnState"; result: MidiLearnState } | { method: "setMidiLearnMode" } | { method: "setPendingMidiLearnParam" } | { method: "addMidiBinding" } | { method: "removeMidiBinding" } | { method: "clearMidiLearnBindings" } | { method: "getVoiceLimit"; result: number } | { method: "setVoiceLimit" };
+export type PluginIpcResponse = { method: "noteOn" } | { method: "noteOff" } | { method: "sustain" } | { method: "pitchBend" } | { method: "modWheel" } | { method: "aftertouch" } | { method: "polyAftertouch" } | { method: "macroValue" } | { method: "panic" } | { method: "getParams"; result: SynthParams } | { method: "setParams" } | { method: "getParamsVersion"; result: number } | { method: "getPendingParamChanges"; result: UiParamChange[] } | { method: "getRuntimeModSources"; result: RuntimeModSources } | { method: "getRuntimeVoiceStates"; result: RuntimeVoiceDebugState[] } | { method: "getTransportInfo"; result: TransportInfoResponse } | { method: "getScopeData"; result: ScopeDataResponse } | { method: "clientLog" } | { method: "getPresetSession"; result: PresetSession } | { method: "setPresetSession" } | { method: "getPresetName"; result: string } | { method: "setPresetName" } | { method: "loadPreset"; result: LoadPresetResponse } | { method: "getPresetLibrary"; result: PresetLibraryResponse } | { method: "retryPresetLibrary"; result: PresetLibraryActionResponse } | { method: "repairPresetLibrary"; result: PresetLibraryActionResponse } | { method: "rebuildPresetLibrary"; result: PresetLibraryActionResponse } | { method: "addPreset"; result: AddPresetResponse } | { method: "savePreset"; result: SavePresetResponse } | { method: "deletePreset" } | { method: "renamePreset" } | { method: "toggleStarred" } | { method: "setPresetAuthor" } | { method: "setPresetDescription" } | { method: "setPresetTags" } | { method: "importPresetBank" } | { method: "exportPreset"; result: ExportPresetResponse } | { method: "listFxModulePresets"; result: FxModulePresetEntry[] } | { method: "saveFxModulePreset"; result: FxModulePresetEntry } | { method: "deleteFxModulePreset" } | { method: "getEditorState"; result?: EditorState | null } | { method: "setEditorState" } | { method: "getMidiLearnState"; result: MidiLearnState } | { method: "setMidiLearnMode" } | { method: "setPendingMidiLearnParam" } | { method: "addMidiBinding" } | { method: "removeMidiBinding" } | { method: "clearMidiLearnBindings" } | { method: "getGlobalSettings"; result: GlobalSettings } | { method: "updateGlobalSettings"; result: GlobalSettings };
 
 /**  Polyphony mode */
 export type PolyMode = "poly8" | "mono";
@@ -653,6 +669,7 @@ export type SynthParams = {
 	tempoBpm?: number | null,
 	volume: number | null,
 	polyMode: PolyMode,
+	voiceLimit?: number,
 	legato: boolean,
 	portamento: PortamentoParams,
 	lfo: LfoParams,

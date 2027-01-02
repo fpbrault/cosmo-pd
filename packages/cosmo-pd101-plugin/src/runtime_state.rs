@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use arc_swap::{ArcSwap, ArcSwapOption};
@@ -12,6 +12,7 @@ use truce_core::events::TransportInfo;
 use crate::midi_learn::MidiLearnService;
 use crate::preset_library::PresetLibrary;
 use crate::preset_service::PresetService;
+use crate::scope_analyzer::{ScopeAnalyzer, ScopeAudioTap, ScopeRequest};
 use cosmo_pd101_bridge_types::{
     EditorState, MidiLearnState, PresetSession, TransportInfoResponse, UiAlgoControlSection,
     UiParamChange,
@@ -58,9 +59,6 @@ pub struct RuntimeTelemetryFrame {
     pub mod_sources: RuntimeModSources,
     pub voice_states: [RuntimeVoiceDebugState; MAX_VOICES],
     pub voice_count: usize,
-    pub scope_samples: [f32; SCOPE_CAPACITY],
-    pub scope_sample_rate: f32,
-    pub scope_hz: f32,
 }
 
 impl Default for RuntimeTelemetryFrame {
@@ -69,9 +67,6 @@ impl Default for RuntimeTelemetryFrame {
             mod_sources: RuntimeModSources::default(),
             voice_states: [RuntimeVoiceDebugState::default(); MAX_VOICES],
             voice_count: 0,
-            scope_samples: [0.0; SCOPE_CAPACITY],
-            scope_sample_rate: 44_100.0,
-            scope_hz: 220.0,
         }
     }
 }
@@ -241,13 +236,6 @@ impl ScopeFrame {
         output[..split].copy_from_slice(&self.samples[self.cursor..]);
         output[split..].copy_from_slice(&self.samples[..self.cursor]);
     }
-
-    fn replace_linear(&mut self, samples: &[f32; SCOPE_CAPACITY], sample_rate: f32, hz: f32) {
-        self.samples.copy_from_slice(samples);
-        self.cursor = 0;
-        self.sample_rate = sample_rate;
-        self.hz = hz;
-    }
 }
 
 pub struct TransportSnapshot {
@@ -369,6 +357,8 @@ pub struct RuntimeTelemetry {
     pub runtime_voice_states: SharedRuntimeVoiceStates,
     pub transport_snapshot: SharedTransportSnapshot,
     pub scope_buffer: ScopeBuffer,
+    pub scope_tap: Arc<ScopeAudioTap>,
+    pub scope_analyzer: Arc<Mutex<ScopeAnalyzer>>,
     pub exchange: Arc<RuntimeTelemetryExchange>,
 }
 
@@ -380,15 +370,16 @@ impl RuntimeTelemetry {
         self.runtime_mod_sources.store(Arc::new(frame.mod_sources));
         self.runtime_voice_states
             .store(Arc::new(frame.voice_states[..frame.voice_count].to_vec()));
-        if let Ok(mut scope) = self.scope_buffer.lock() {
-            scope.replace_linear(
-                &frame.scope_samples,
-                frame.scope_sample_rate,
-                frame.scope_hz,
-            );
-        }
         self.exchange.release_frame(frame);
         true
+    }
+
+    pub fn encode_scope_v2(&self, query: Option<&str>) -> Vec<u8> {
+        let req = ScopeRequest::from_query(query);
+        let Ok(mut analyzer) = self.scope_analyzer.lock() else {
+            return vec![0u8; 8];
+        };
+        analyzer.encode_v2(&self.scope_tap, req).to_vec()
     }
 }
 
@@ -423,8 +414,6 @@ pub struct PluginSharedState {
     pub state_snapshot_synth_version: AtomicU64,
     /// Monotonic generation for Truce's `snapshot_version` gate.
     pub state_snapshot_generation: AtomicU64,
-    /// Runtime voice limit (1-16). Read/written by IPC, consumed by audio thread.
-    pub voice_limit: AtomicU8,
     pub(crate) patches: patches::EditorPatches,
 }
 
@@ -433,7 +422,6 @@ impl PluginSharedState {
         default_params: SynthParams,
         preset_library: Arc<Mutex<PresetLibrary>>,
         midi_learn_state: MidiLearnState,
-        voice_limit: u8,
     ) -> Self {
         let preset_session = Arc::new(PresetSnapshots::new(PresetSession::default()));
         Self {
@@ -446,6 +434,8 @@ impl PluginSharedState {
                 runtime_voice_states: Arc::new(ArcSwap::from_pointee(Vec::new())),
                 transport_snapshot: Arc::new(TransportSnapshot::default()),
                 scope_buffer: Arc::new(Mutex::new(ScopeFrame::default())),
+                scope_tap: Arc::new(ScopeAudioTap::new(44_100.0)),
+                scope_analyzer: Arc::new(Mutex::new(ScopeAnalyzer::new())),
                 exchange: Arc::new(RuntimeTelemetryExchange::default()),
             },
             ui: UiEventQueues {
@@ -462,7 +452,6 @@ impl PluginSharedState {
             state_snapshot: Arc::new(ArcSwap::from_pointee(Vec::new())),
             state_snapshot_synth_version: AtomicU64::new(0),
             state_snapshot_generation: AtomicU64::new(0),
-            voice_limit: AtomicU8::new(voice_limit),
             patches: Default::default(),
         }
     }
@@ -476,12 +465,7 @@ mod tests {
     fn shared_synth_state_publishes_params_and_versions() {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
-        let state = PluginSharedState::new(
-            params,
-            library,
-            MidiLearnState::default(),
-            crate::global_settings::DEFAULT_VOICE_LIMIT,
-        );
+        let state = PluginSharedState::new(params, library, MidiLearnState::default());
 
         let updated = SynthParams {
             volume: 0.42,
@@ -518,12 +502,7 @@ mod tests {
     fn telemetry_drain_updates_ipc_snapshots() {
         let params = SynthParams::default();
         let library = Arc::new(Mutex::new(PresetLibrary::from_embedded_factory("[]")));
-        let state = PluginSharedState::new(
-            params,
-            library,
-            MidiLearnState::default(),
-            crate::global_settings::DEFAULT_VOICE_LIMIT,
-        );
+        let state = PluginSharedState::new(params, library, MidiLearnState::default());
         let mut frame = state
             .telemetry
             .exchange
@@ -533,19 +512,22 @@ mod tests {
         frame.voice_count = 1;
         frame.voice_states[0].active = true;
         frame.voice_states[0].note = Some(64);
-        frame.scope_samples[0] = 0.5;
-        frame.scope_sample_rate = 48_000.0;
-        frame.scope_hz = 330.0;
         state.telemetry.exchange.publish_frame(frame);
+        state
+            .telemetry
+            .scope_tap
+            .push_block(&[0.5], 48_000.0, 330.0);
 
         assert!(state.telemetry.drain_latest());
         assert_eq!(state.telemetry.runtime_mod_sources.load().lfo1, 0.75);
         let voices = state.telemetry.runtime_voice_states.load();
         assert_eq!(voices.len(), 1);
         assert_eq!(voices[0].note, Some(64));
-        let scope = state.telemetry.scope_buffer.lock().unwrap();
-        assert_eq!(scope.samples()[0], 0.5);
-        assert_eq!(scope.sample_rate(), 48_000.0);
-        assert_eq!(scope.hz(), 330.0);
+        let mut samples = [0.0f32; 1];
+        let (copied, sr, hz, _) = state.telemetry.scope_tap.snapshot_tail(&mut samples);
+        assert_eq!(copied, 1);
+        assert_eq!(samples[0], 0.5);
+        assert_eq!(sr, 48_000.0);
+        assert_eq!(hz, 330.0);
     }
 }

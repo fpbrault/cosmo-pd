@@ -11,6 +11,12 @@ import {
 	PRESET_TAG_OPTIONS,
 	type PresetTagOptions,
 } from "@/lib/synth/presetTags";
+import {
+	CompactLibraryLeftFilters,
+	CompactLibrarySortBar,
+	CompactLibraryTagsColumn,
+	CompactLibraryTopBar,
+} from "./CompactPresetLibraryParts";
 import PresetLibraryDialogs from "./PresetLibraryDialogs";
 import PresetLibraryHeader from "./PresetLibraryHeader";
 import PresetLibraryRow from "./PresetLibraryRow";
@@ -49,6 +55,7 @@ type PresetLibraryProps = {
 		filterLabel?: string,
 	) => void;
 	isOpen?: boolean;
+	compact?: boolean;
 };
 
 export default function PresetLibrary({
@@ -76,6 +83,7 @@ export default function PresetLibrary({
 	onClose,
 	onNavigationEntriesChange,
 	isOpen = true,
+	compact = false,
 }: PresetLibraryProps) {
 	const { t } = useTranslation("synth");
 	const [recoveryConfirmation, setRecoveryConfirmation] = useState<
@@ -301,6 +309,88 @@ export default function PresetLibrary({
 		onExportPreset(selectedLocalEntry.id);
 	}, [onExportPreset, selectedLocalEntry]);
 
+	const presetListNode = (
+		<div
+			ref={scrollContainerRef}
+			className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto"
+			role="listbox"
+			aria-label={t("presetLibrary.ariaLabel")}
+			data-preset-library="true"
+			data-preset-browser="true"
+			tabIndex={isPluginRuntime ? 0 : -1}
+			onScroll={(event) => {
+				setVirtualScrollTop(event.currentTarget.scrollTop);
+			}}
+			onKeyDownCapture={handleListKeyDownCapture}
+			onKeyDown={handleListKeyDown}
+		>
+			{libraryStatus.state === "loading" ? (
+				<div className="text-cz-cream px-5 py-10 text-sm">
+					{t("presetLibrary.loading")}
+				</div>
+			) : sortedEntries.length === 0 ? (
+				<div className="text-cz-cream px-5 py-10 text-sm">
+					{t("presetLibrary.emptyState")}
+				</div>
+			) : (
+				<div className="relative" style={{ height: virtualLayout.totalHeight }}>
+					{visibleVirtualRows.map(({ row, top }) => {
+						const entry = row.entry;
+						return (
+							<PresetLibraryRow
+								key={entry.id}
+								entry={entry}
+								top={top}
+								active={entry.id === activeEntryId}
+								focused={entry.id === focusedEntryId}
+								onSelect={handleLoad}
+								onSetFocus={setFocusedEntryId}
+								onSetFavorite={
+									persistenceDisabled ? () => undefined : onSetPresetFavorite
+								}
+								onToggleTagFilter={toggleTagFilter}
+								selectedTagFilters={selectedTagFilters}
+							/>
+						);
+					})}
+				</div>
+			)}
+		</div>
+	);
+
+	const sidebarNode = (
+		<div
+			className={`min-h-0 ${persistenceDisabled ? "pointer-events-none opacity-50" : ""}`}
+			aria-disabled={persistenceDisabled}
+		>
+			<PresetLibrarySidebar
+				canSave={Boolean(activeLocalEntry) && isPresetDirty}
+				selectedEntry={selectedEntry ?? null}
+				renameValue={renameValue}
+				onRenameValueChange={setRenameValue}
+				onCommitRename={commitRename}
+				authorValue={authorValue}
+				onAuthorValueChange={setAuthorValue}
+				onCommitAuthor={commitAuthor}
+				descriptionValue={descriptionValue}
+				onDescriptionValueChange={setDescriptionValue}
+				onCommitDescription={commitDescription}
+				selectedTags={selectedEntry?.tags ?? []}
+				onSelectedTagsChange={updateSelectedTags}
+				onExportSelectedPreset={exportSelectedPreset}
+				onDeleteSelectedPreset={deleteSelectedPreset}
+				saveName={saveName}
+				onSaveNameChange={setSaveName}
+				onSave={handleSave}
+				onOpenSaveAs={openSaveAsModal}
+				onExportCurrentState={handleExportCurrentState}
+				onImportClick={handleImportClick}
+				onInitPreset={onInitPreset}
+				importFeedback={importFeedback}
+			/>
+		</div>
+	);
+
 	return (
 		<section
 			className="relative flex min-h-0 flex-1 flex-col"
@@ -365,112 +455,76 @@ export default function PresetLibrary({
 						</div>
 					</div>
 				)}
-				<PresetLibraryHeader
-					activePresetName={activePresetName}
-					totalCount={sortedEntries.length}
-					search={search}
-					onSearchChange={setSearch}
-					onClearSearch={() => setSearch("")}
-					onClose={onClose}
-					bankOptions={bankOptions}
-					selectedBankFilter={selectedBankFilter}
-					onSelectBankFilter={selectBankFilter}
-					onClearBankFilter={() => setSelectedBankFilter(null)}
-					authorOptions={authorOptions}
-					selectedAuthorFilter={selectedAuthorFilter}
-					onSelectAuthorFilter={selectAuthorFilter}
-					onClearAuthorFilter={() => setSelectedAuthorFilter(null)}
-					tagOptions={tagOptions}
-					selectedTagFilters={selectedTagFilters}
-					onToggleTagFilter={toggleTagFilter}
-					onClearTagFilters={() => setSelectedTagFilters([])}
-					onToggleSort={toggleSort}
-					sortIndicator={sortIndicator}
-				/>
-
-				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem]">
-					<div
-						ref={scrollContainerRef}
-						className="min-h-0 [scrollbar-gutter:stable] overflow-y-auto"
-						role="listbox"
-						aria-label={t("presetLibrary.ariaLabel")}
-						data-preset-library="true"
-						tabIndex={isPluginRuntime ? 0 : -1}
-						onScroll={(event) => {
-							setVirtualScrollTop(event.currentTarget.scrollTop);
-						}}
-						onKeyDownCapture={handleListKeyDownCapture}
-						onKeyDown={handleListKeyDown}
-					>
-						{libraryStatus.state === "loading" ? (
-							<div className="text-cz-cream px-5 py-10 text-sm">
-								{t("presetLibrary.loading")}
-							</div>
-						) : sortedEntries.length === 0 ? (
-							<div className="text-cz-cream px-5 py-10 text-sm">
-								{t("presetLibrary.emptyState")}
-							</div>
-						) : (
-							<div
-								className="relative"
-								style={{ height: virtualLayout.totalHeight }}
-							>
-								{visibleVirtualRows.map(({ row, top }) => {
-									const entry = row.entry;
-									return (
-										<PresetLibraryRow
-											key={entry.id}
-											entry={entry}
-											top={top}
-											active={entry.id === activeEntryId}
-											focused={entry.id === focusedEntryId}
-											onSelect={handleLoad}
-											onSetFocus={setFocusedEntryId}
-											onSetFavorite={
-												persistenceDisabled
-													? () => undefined
-													: onSetPresetFavorite
-											}
-											onToggleTagFilter={toggleTagFilter}
-											selectedTagFilters={selectedTagFilters}
-										/>
-									);
-								})}
-							</div>
-						)}
-					</div>
-
-					<div
-						className={`min-h-0 ${persistenceDisabled ? "pointer-events-none opacity-50" : ""}`}
-						aria-disabled={persistenceDisabled}
-					>
-						<PresetLibrarySidebar
-							canSave={Boolean(activeLocalEntry) && isPresetDirty}
-							selectedEntry={selectedEntry ?? null}
-							renameValue={renameValue}
-							onRenameValueChange={setRenameValue}
-							onCommitRename={commitRename}
-							authorValue={authorValue}
-							onAuthorValueChange={setAuthorValue}
-							onCommitAuthor={commitAuthor}
-							descriptionValue={descriptionValue}
-							onDescriptionValueChange={setDescriptionValue}
-							onCommitDescription={commitDescription}
-							selectedTags={selectedEntry?.tags ?? []}
-							onSelectedTagsChange={updateSelectedTags}
-							onExportSelectedPreset={exportSelectedPreset}
-							onDeleteSelectedPreset={deleteSelectedPreset}
-							saveName={saveName}
-							onSaveNameChange={setSaveName}
-							onSave={handleSave}
-							onOpenSaveAs={openSaveAsModal}
-							onExportCurrentState={handleExportCurrentState}
-							onImportClick={handleImportClick}
-							onInitPreset={onInitPreset}
-							importFeedback={importFeedback}
+				{compact ? (
+					<>
+						<CompactLibraryTopBar
+							totalCount={sortedEntries.length}
+							search={search}
+							onSearchChange={setSearch}
+							onClearSearch={() => setSearch("")}
+							onClose={onClose}
 						/>
-					</div>
-				</div>
+						<div
+							className="grid min-h-0 flex-1 grid-cols-[11rem_minmax(0,1fr)_10.5rem_15.5rem]"
+							data-testid="compact-library-columns"
+						>
+							<CompactLibraryLeftFilters
+								authorOptions={authorOptions}
+								selectedAuthorFilter={selectedAuthorFilter}
+								onSelectAuthorFilter={selectAuthorFilter}
+								onClearAuthorFilter={() => setSelectedAuthorFilter(null)}
+								bankOptions={bankOptions}
+								selectedBankFilter={selectedBankFilter}
+								onSelectBankFilter={selectBankFilter}
+								onClearBankFilter={() => setSelectedBankFilter(null)}
+							/>
+							<div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+								<CompactLibrarySortBar
+									onToggleSort={toggleSort}
+									sortIndicator={sortIndicator}
+								/>
+								{presetListNode}
+							</div>
+							<CompactLibraryTagsColumn
+								tagOptions={tagOptions}
+								selectedTagFilters={selectedTagFilters}
+								onToggleTagFilter={toggleTagFilter}
+								onClearTagFilters={() => setSelectedTagFilters([])}
+							/>
+							{sidebarNode}
+						</div>
+					</>
+				) : (
+					<>
+						<PresetLibraryHeader
+							activePresetName={activePresetName}
+							totalCount={sortedEntries.length}
+							search={search}
+							onSearchChange={setSearch}
+							onClearSearch={() => setSearch("")}
+							onClose={onClose}
+							bankOptions={bankOptions}
+							selectedBankFilter={selectedBankFilter}
+							onSelectBankFilter={selectBankFilter}
+							onClearBankFilter={() => setSelectedBankFilter(null)}
+							authorOptions={authorOptions}
+							selectedAuthorFilter={selectedAuthorFilter}
+							onSelectAuthorFilter={selectAuthorFilter}
+							onClearAuthorFilter={() => setSelectedAuthorFilter(null)}
+							tagOptions={tagOptions}
+							selectedTagFilters={selectedTagFilters}
+							onToggleTagFilter={toggleTagFilter}
+							onClearTagFilters={() => setSelectedTagFilters([])}
+							onToggleSort={toggleSort}
+							sortIndicator={sortIndicator}
+						/>
+
+						<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem]">
+							{presetListNode}
+							{sidebarNode}
+						</div>
+					</>
+				)}
 			</div>
 
 			<input

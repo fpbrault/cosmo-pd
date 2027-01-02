@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import type { ModSource, SynthParams } from "@/lib/synth/bindings/synth";
 import { DEFAULT_PRESET } from "@/lib/synth/presetStorage";
 
@@ -97,7 +98,6 @@ export type UseAudioSynthParams = {
 	synthWasmUrl: string;
 	synthBindingsUrl: string;
 	cosmoWorkletUrl: string;
-	initialVoiceLimit?: number;
 };
 
 type AudioContextState = "suspended" | "running" | "closed";
@@ -122,7 +122,6 @@ export function useAudioEngine({
 	synthWasmUrl,
 	synthBindingsUrl,
 	cosmoWorkletUrl,
-	initialVoiceLimit,
 }: UseAudioSynthParams): AudioEngineRefs {
 	const audioCtxRef = useRef<AudioContext | null>(null);
 	const gainNodeRef = useRef<GainNode | null>(null);
@@ -349,12 +348,10 @@ export function useAudioEngine({
 						type: "setParams",
 						params: paramsRef.current,
 					});
-					if (initialVoiceLimit !== undefined) {
-						workletNode.port.postMessage({
-							type: "setVoiceLimit",
-							limit: initialVoiceLimit,
-						});
-					}
+					workletNode.port.postMessage({
+						type: "setVelocityCurve",
+						value: useGlobalSynthSettings.getState().velocityCurve,
+					});
 				} else if (e.data?.type === "runtimeModSources") {
 					const sources = normalizeRuntimeModSources(e.data.sources);
 					if (sources) {
@@ -413,7 +410,6 @@ export function useAudioEngine({
 		}
 	}, [
 		cosmoWorkletUrl,
-		initialVoiceLimit,
 		normalizeRuntimeModSources,
 		normalizeRuntimeVoiceStates,
 		startTelemetryPolling,

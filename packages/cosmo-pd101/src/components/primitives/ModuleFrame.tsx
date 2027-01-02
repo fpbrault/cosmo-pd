@@ -1,8 +1,12 @@
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { MdPowerSettingsNew } from "react-icons/md";
 import Button from "@/components/controls/Button";
 import { useHoverInfoHandlers } from "@/components/layout/HoverInfo";
-import { useFxSlotContext } from "@/components/panels/FxSlotContext";
+import {
+	useFxEditorHeaderSlot,
+	useFxSlotContext,
+} from "@/components/panels/FxSlotContext";
 import PresetPopover from "@/components/primitives/PresetPopover";
 
 // --- UTILS ---
@@ -145,6 +149,7 @@ export default function ModuleFrame({
 	const columnClass = MODULE_GRID_COLUMN_CLASS[safeColumns] ?? "grid-cols-4";
 
 	const layout = useFxSlotContext();
+	const headerPresetSlot = useFxEditorHeaderSlot();
 	const preset = showPresetFooter ? (
 		<PresetPopover
 			title={`${title} Presets`}
@@ -156,6 +161,7 @@ export default function ModuleFrame({
 			builtinPresetIds={builtinPresetIds}
 			onSavePreset={onSavePreset}
 			onDeletePreset={onDeletePreset}
+			size={layout === "inline-split" ? "md" : "sm"}
 		/>
 	) : null;
 	if (modulation) {
@@ -201,19 +207,25 @@ export default function ModuleFrame({
 				{preset}
 			</>
 		);
-	if (layout === "focus")
+	if (layout === "focus" || layout === "inline-split")
 		return (
 			<>
 				<div
 					className={
 						expandEditor
-							? "flex min-h-64 flex-1"
-							: `grid ${columnClass} w-full items-center justify-items-center gap-3 py-1`
+							? `flex ${layout === "inline-split" ? "min-h-0" : "min-h-64"} flex-1`
+							: `grid ${columnClass} w-full items-center justify-items-center ${layout === "inline-split" ? "gap-2 py-0.5" : "gap-3 py-1"}`
 					}
 				>
 					{children}
 				</div>
-				<div className="flex justify-end">{preset}</div>
+				{preset ? (
+					headerPresetSlot ? (
+						createPortal(preset, headerPresetSlot)
+					) : (
+						<div className="flex justify-end">{preset}</div>
+					)
+				) : null}
 			</>
 		);
 	return (

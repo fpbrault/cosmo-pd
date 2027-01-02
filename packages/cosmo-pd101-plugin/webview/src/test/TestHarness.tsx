@@ -15,6 +15,9 @@
 import { useSynthStore } from "@cosmo/cosmo-pd101";
 import { useCallback, useEffect, useRef, useState } from "react";
 import App from "../App";
+import Auv3HostedHarness, {
+	publishSimulatedHostToWindow,
+} from "./Auv3HostedHarness";
 import type { MockBridgeMessage } from "./mockPluginBridge";
 
 declare global {
@@ -63,6 +66,25 @@ function MessageRow({ msg }: { msg: MockBridgeMessage }) {
 // ---------------------------------------------------------------------------
 
 export default function TestHarness() {
+	const searchParams = new URLSearchParams(window.location.search);
+	const isAuv3HostedFrame = searchParams.has("auv3HostedFrame");
+	const seededFrameRef = useRef(false);
+	if (isAuv3HostedFrame && !seededFrameRef.current) {
+		seededFrameRef.current = true;
+		publishSimulatedHostToWindow(window, {
+			width: Number(searchParams.get("w")) || window.innerWidth || 782,
+			height: Number(searchParams.get("h")) || window.innerHeight || 272,
+			deviceLandscapeAspectRatio:
+				Number(searchParams.get("ratio")) || 1194 / 834,
+			deviceLandscapeHeight: Number(searchParams.get("screenH")) || 834,
+			mode: searchParams.get("mode") === "standalone" ? "standalone" : "hosted",
+			dispatchContext: false,
+		});
+	}
+
+	const [auv3HostedSim, setAuv3HostedSim] = useState(() =>
+		searchParams.has("auv3Hosted"),
+	);
 	const [panelOpen, setPanelOpen] = useState(DEBUG_PANEL_DEFAULT_OPEN);
 	const [messages, setMessages] = useState<MockBridgeMessage[]>([]);
 	const [virtualState, setVirtualState] = useState<Record<string, number>>({});
@@ -146,20 +168,40 @@ export default function TestHarness() {
 		setMessages([]);
 	}, []);
 
+	if (isAuv3HostedFrame) {
+		return <App />;
+	}
+
 	return (
 		<div className="relative h-dvh" data-testid="test-harness">
-			{/* The actual plugin UI — unchanged from production */}
-			<App />
+			{auv3HostedSim ? (
+				<Auv3HostedHarness onExit={() => setAuv3HostedSim(false)} />
+			) : (
+				/* The actual plugin UI — unchanged from production */
+				<App />
+			)}
 
-			{/* Floating toggle button — always present in test mode */}
-			<button
-				type="button"
-				className="border-base-content/30 bg-base-300/90 text-2xs text-base-content/80 hover:bg-base-300 fixed bottom-2 left-2 z-9999 rounded border px-2 py-1 font-mono shadow backdrop-blur"
-				onClick={() => setPanelOpen((o) => !o)}
-				data-testid="debug-panel-toggle"
-			>
-				{panelOpen ? "Hide Mock Debug" : "Mock Debug"}
-			</button>
+			{/* Floating toggle buttons — always present in test mode */}
+			<div className="fixed bottom-2 left-2 z-9999 flex items-center gap-1.5">
+				<button
+					type="button"
+					className="border-base-content/30 bg-base-300/90 text-2xs text-base-content/80 hover:bg-base-300 rounded border px-2 py-1 font-mono shadow backdrop-blur"
+					onClick={() => setPanelOpen((o) => !o)}
+					data-testid="debug-panel-toggle"
+				>
+					{panelOpen ? "Hide Mock Debug" : "Mock Debug"}
+				</button>
+				{!auv3HostedSim && (
+					<button
+						type="button"
+						className="bg-base-300/90 text-2xs hover:bg-base-300 rounded border border-amber-400/40 px-2 py-1 font-mono text-amber-300 shadow backdrop-blur"
+						onClick={() => setAuv3HostedSim(true)}
+						data-testid="auv3-sim-toggle"
+					>
+						iPad AUv3 Sim
+					</button>
+				)}
+			</div>
 
 			{/* Debug Panel */}
 			{panelOpen && (

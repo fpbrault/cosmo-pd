@@ -602,6 +602,40 @@ describe("useSynthStore", () => {
 			"Long Macro Label",
 		]);
 	});
+
+	it("persists and clamps preset-specific voiceLimit", () => {
+		const { setVoiceLimit, gatherState, applyPreset } =
+			useSynthStore.getState();
+
+		act(() => {
+			setVoiceLimit(4);
+		});
+		expect(useSynthStore.getState().voiceLimit).toBe(4);
+		const saved = gatherState();
+		expect(saved.params.voiceLimit).toBe(4);
+
+		act(() => {
+			setVoiceLimit(0);
+		});
+		expect(useSynthStore.getState().voiceLimit).toBe(1);
+
+		act(() => {
+			setVoiceLimit(99);
+		});
+		expect(useSynthStore.getState().voiceLimit).toBe(16);
+
+		act(() => {
+			applyPreset(saved);
+		});
+		expect(useSynthStore.getState().voiceLimit).toBe(4);
+
+		const legacy = JSON.parse(JSON.stringify(saved)) as SynthPresetV1;
+		delete (legacy.params as Record<string, unknown>).voiceLimit;
+		act(() => {
+			applyPreset(legacy);
+		});
+		expect(useSynthStore.getState().voiceLimit).toBe(8);
+	});
 });
 
 // Helper to make act work with zustand in tests

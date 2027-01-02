@@ -42,6 +42,7 @@ pub(crate) fn copy_program(dst: &mut SynthParams, src: &SynthParams) {
         tempo_bpm: src.tempo_bpm,
         volume: src.volume,
         poly_mode: src.poly_mode,
+        voice_limit: src.voice_limit,
         legato: src.legato,
         portamento: src.portamento.clone(),
         lfo: src.lfo.clone(),

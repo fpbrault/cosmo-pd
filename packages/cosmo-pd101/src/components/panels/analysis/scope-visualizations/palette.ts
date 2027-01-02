@@ -1,21 +1,35 @@
 import type { ScopeColorTheme, ScopeThemePalette } from "./types";
 
+type Rgb = { r: number; g: number; b: number };
+const hexRgbCache = new Map<string, Rgb | null>();
+
+function parseHexRgb(color: string): Rgb | null {
+	const cached = hexRgbCache.get(color);
+	if (cached !== undefined) return cached;
+	const hex = color.startsWith("#") ? color.slice(1) : color;
+	let parsed: Rgb | null = null;
+	if (hex.length === 3) {
+		parsed = {
+			r: Number.parseInt(hex[0] + hex[0], 16),
+			g: Number.parseInt(hex[1] + hex[1], 16),
+			b: Number.parseInt(hex[2] + hex[2], 16),
+		};
+	} else if (hex.length >= 6) {
+		parsed = {
+			r: Number.parseInt(hex.slice(0, 2), 16),
+			g: Number.parseInt(hex.slice(2, 4), 16),
+			b: Number.parseInt(hex.slice(4, 6), 16),
+		};
+	}
+	hexRgbCache.set(color, parsed);
+	return parsed;
+}
+
 export function withAlpha(color: string, alpha: number): string {
 	const clampedAlpha = Math.max(0, Math.min(1, alpha));
-	const hex = color.startsWith("#") ? color.slice(1) : color;
-	if (hex.length === 3) {
-		const r = Number.parseInt(hex[0] + hex[0], 16);
-		const g = Number.parseInt(hex[1] + hex[1], 16);
-		const b = Number.parseInt(hex[2] + hex[2], 16);
-		return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
-	}
-	if (hex.length >= 6) {
-		const r = Number.parseInt(hex.slice(0, 2), 16);
-		const g = Number.parseInt(hex.slice(2, 4), 16);
-		const b = Number.parseInt(hex.slice(4, 6), 16);
-		return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
-	}
-	return color;
+	const rgb = parseHexRgb(color);
+	if (!rgb) return color;
+	return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${clampedAlpha})`;
 }
 
 export function getScopeThemePalette(

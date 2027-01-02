@@ -170,14 +170,21 @@ export default function FxSlotKnob({
 		: "quarter";
 	const currentValue = resolveValue(params, readKeys, controlDefaultValue);
 
+	const knobCount = config.controls.filter((c) => c.kind === "knob").length;
 	const knobSize =
 		layout === "compact"
 			? 50
-			: layout === "focus"
-				? config.controls.filter((c) => c.kind === "knob").length <= 4
-					? 116
-					: 86
-				: (size ?? control.size ?? 64);
+			: layout === "inline-split"
+				? knobCount <= 3
+					? 88
+					: knobCount <= 4
+						? 72
+						: 54
+				: layout === "focus"
+					? knobCount <= 4
+						? 116
+						: 86
+					: (size ?? control.size ?? 64);
 	if (syncConfig && syncMode) {
 		return (
 			<ControlKnob

@@ -124,6 +124,8 @@ fn handle_ipc_invoke(
             runtime_voice_states: runtime_voice_states.clone(),
             transport_snapshot: transport_snapshot.clone(),
             scope_buffer: scope_buffer.clone(),
+            scope_tap: Arc::new(crate::scope_analyzer::ScopeAudioTap::new(44_100.0)),
+            scope_analyzer: Arc::new(Mutex::new(crate::scope_analyzer::ScopeAnalyzer::new())),
             exchange: Arc::new(crate::runtime_state::RuntimeTelemetryExchange::default()),
         },
         ui: crate::runtime_state::UiEventQueues {
@@ -154,7 +156,6 @@ fn handle_ipc_invoke(
         state_snapshot: Arc::new(ArcSwap::from_pointee(Vec::new())),
         state_snapshot_synth_version: AtomicU64::new(0),
         state_snapshot_generation: AtomicU64::new(0),
-        voice_limit: std::sync::atomic::AtomicU8::new(crate::global_settings::DEFAULT_VOICE_LIMIT),
         patches: Default::default(),
     });
     crate::ipc::IpcContext::new(shared_state, params.clone())
@@ -213,9 +214,7 @@ impl CzPluginDspState {
                 ));
                 crate::global_settings::PluginGlobalSettings::default()
             });
-        let voice_limit = global_settings.clamped_voice_limit() as usize;
-        let mut audio = AudioRuntime::new(default_rt_params);
-        audio.voice_limit = voice_limit;
+        let audio = AudioRuntime::new(default_rt_params);
         let shared_state = Arc::new(PluginSharedState::new(
             default_params,
             preset_library.clone(),
@@ -223,7 +222,6 @@ impl CzPluginDspState {
                 bindings: global_settings.midi_learn_bindings,
                 ..Default::default()
             },
-            voice_limit as u8,
         ));
         params.set_shared_state(shared_state.clone());
         let mut state = Self {
@@ -389,6 +387,8 @@ impl PluginLogic for CzPlugin {
         state.shared_state.patches.discard();
         let sr = config.sample_rate as f32;
         let mut processor = CosmoProcessor::new(sr);
+        processor
+            .set_global_velocity_curve(crate::global_settings::current_global_velocity_curve());
         let mut current_params = (*state.shared_state.synth.synth_params.load_full()).clone();
         apply_daw_params(&mut current_params, params);
         let rt_params = build_rt_synth_params(&current_params);
@@ -404,7 +404,6 @@ impl PluginLogic for CzPlugin {
             .synth
             .synth_params_version
             .load(Ordering::Acquire);
-        processor.set_voice_limit(state.audio.voice_limit);
         state.audio.processor = Some(processor);
         state.audio.prepare_program_storage();
         state.audio.mono_output.resize(config.max_block_size, 0.0);
@@ -481,8 +480,9 @@ impl PluginLogic for CzPlugin {
             || session.preset_session.loaded_preset_id.is_some()
         {
             stored_session = session.preset_session;
+        } else {
+            stored_session.is_dirty = false;
         }
-        stored_session.is_dirty = false;
         state
             .shared_state
             .presets

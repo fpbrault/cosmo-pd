@@ -20,7 +20,7 @@ au3_name = "Cosmo PD-101 (AUv3)"
 macos_icon = "packages/cosmo-pd101-plugin/static/icons/cosmo-pd101.icns"
 
 [packaging]
-formats = ["clap", "vst3", "au2", "au3"]
+formats = ["clap", "vst3", "au2", "au3", "standalone"]
 
 [macos.packaging]
 notarize = true

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthStore } from "@/features/synth/synthStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import { NOTE_TO_PC_KEY } from "@/lib/synth/pcKeyboardMapping";
@@ -8,12 +9,16 @@ import MiniKeyboardShell from "./MiniKeyboardShell";
 import {
 	buildKeyboardLayout,
 	getBlackKeyWidthPercent,
+	getHeldKeyIntensity,
+	getHeldKeyOpacity,
 } from "./miniKeyboardLayout";
 import PerformanceWheels from "./PerformanceWheels";
 import { useMiniKeyboardInteraction } from "./useMiniKeyboardInteraction";
 
 type MiniKeyboardOverlayProps = {
 	activeNotes: number[];
+	noteVelocities?: Readonly<Record<number, number>>;
+	noteAftertouch?: Readonly<Record<number, number>>;
 	pitchBend: number;
 	modWheel: number;
 	onNoteOn: (note: number, velocity?: number) => void;
@@ -25,6 +30,8 @@ type MiniKeyboardOverlayProps = {
 
 export default function MiniKeyboardOverlay({
 	activeNotes,
+	noteVelocities,
+	noteAftertouch,
 	pitchBend,
 	modWheel,
 	onNoteOn,
@@ -35,14 +42,26 @@ export default function MiniKeyboardOverlay({
 }: MiniKeyboardOverlayProps) {
 	const keyboardOctaves = useSynthUiStore((s) => s.keyboardOctaves);
 	const keyboardRange = useSynthUiStore((s) => s.keyboardRange);
-	const keyboardInputMode = useSynthUiStore((s) => s.keyboardInputMode);
-	const pcKeyboardOverlayVisible = useSynthUiStore(
+	const keyboardInputMode = useGlobalSynthSettings((s) => s.keyboardInputMode);
+	const pcKeyboardOverlayVisible = useGlobalSynthSettings(
 		(s) => s.pcKeyboardOverlayVisible,
 	);
 	const polyMode = useSynthStore((s) => s.polyMode);
 
 	const startNote = 36 + keyboardRange * 12;
 	const activeSet = useMemo(() => new Set(activeNotes), [activeNotes]);
+	const activeNoteOpacities = useMemo(() => {
+		const opacities: Record<number, number> = {};
+		for (const note of activeNotes) {
+			const intensity = getHeldKeyIntensity({
+				mode: keyboardInputMode,
+				velocity: noteVelocities?.[note],
+				aftertouch: noteAftertouch?.[note],
+			});
+			opacities[note] = getHeldKeyOpacity(intensity);
+		}
+		return opacities;
+	}, [activeNotes, keyboardInputMode, noteVelocities, noteAftertouch]);
 	const blackKeyWidth = getBlackKeyWidthPercent(keyboardOctaves);
 	const { whiteKeys, blackKeys } = useMemo(
 		() => buildKeyboardLayout(startNote, keyboardOctaves),
@@ -97,6 +116,7 @@ export default function MiniKeyboardOverlay({
 					blackKeys={blackKeys}
 					blackKeyWidth={blackKeyWidth}
 					activeNotes={activeSet}
+					activeNoteOpacities={activeNoteOpacities}
 					onKeyPointerDown={handleKeyPointerDown}
 					pcKeyLabels={pcKeyLabels}
 				/>

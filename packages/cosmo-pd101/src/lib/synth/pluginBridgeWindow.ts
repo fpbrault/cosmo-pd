@@ -92,12 +92,12 @@ export type PluginBridgeWindowFacade = {
 	__czGetEditorState?: () => Promise<
 		PluginIpcMethods["getEditorState"]["response"]
 	>;
-	__czGetVoiceLimit?: () => Promise<
-		PluginIpcMethods["getVoiceLimit"]["response"]
+	__czGetGlobalSettings?: () => Promise<
+		PluginIpcMethods["getGlobalSettings"]["response"]
 	>;
-	__czSetVoiceLimit?: (
-		limit: PluginIpcMethods["setVoiceLimit"]["request"],
-	) => void;
+	__czUpdateGlobalSettings?: (
+		patch: PluginIpcMethods["updateGlobalSettings"]["request"],
+	) => Promise<PluginIpcMethods["updateGlobalSettings"]["response"]>;
 	__czGetMidiLearnState?: () => Promise<
 		PluginIpcMethods["getMidiLearnState"]["response"]
 	>;
@@ -121,6 +121,23 @@ export type PluginBridgeWindowFacade = {
 	>;
 };
 
+export type ScopeFrameMetadata = {
+	seq?: number;
+	peak?: number;
+	prewindowed?: boolean;
+	waveformCycles?: number;
+	silent?: boolean;
+	logSpectrumBins?: Uint8Array;
+};
+
+export type ScopeRequestHint = {
+	cycles: number;
+	needWaveform: boolean;
+	needSpectrum: boolean;
+	waveformPoints: number;
+	spectrumBins: number;
+};
+
 declare global {
 	interface Window extends PluginBridgeWindowFacade {
 		__czRuntimeMode?: "auv3-hosted" | "plugin" | "standalone";
@@ -130,10 +147,13 @@ declare global {
 			samples: Float32Array | number[],
 			sampleRate: number,
 			hz: number,
+			meta?: ScopeFrameMetadata,
 		) => void;
+		__czScopeRequest?: ScopeRequestHint;
 		__czOnMidiCc?: (channel: number, cc: number, value: number) => void;
 		__czOnMidiCcBatch?: (events: Array<[number, number, number]>) => void;
 		__czOnMidiLearnState?: (json: string) => void;
+		__czOnGlobalSettings?: (json: string) => void;
 		__czOnParamChanges?: (changes: UiParamChange[]) => void;
 		/**
 		 * Per-method capability flags set by the installed bridge. Methods whose

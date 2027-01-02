@@ -117,7 +117,7 @@ impl IpcContext {
             | PluginIpcRequest::GetMidiLearnState => midi::handle(self, req),
 
             // Settings
-            PluginIpcRequest::GetVoiceLimit | PluginIpcRequest::SetVoiceLimit(..) => {
+            PluginIpcRequest::GetGlobalSettings | PluginIpcRequest::UpdateGlobalSettings(..) => {
                 settings::handle(self, req)
             }
         }

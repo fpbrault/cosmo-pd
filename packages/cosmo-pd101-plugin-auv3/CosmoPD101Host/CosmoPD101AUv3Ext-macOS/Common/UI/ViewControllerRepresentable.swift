@@ -7,7 +7,43 @@
 
 import SwiftUI
 
+enum DebugHostedHostMode {
+	static var isEnabled: Bool {
+		#if DEBUG
+		let env = ProcessInfo.processInfo.environment["COSMO_SIMULATE_HOSTED_AUV3"]
+		if env == "1" || env?.lowercased() == "true" {
+			return true
+		}
+		return ProcessInfo.processInfo.arguments.contains("--simulate-hosted-auv3")
+		#else
+		return false
+		#endif
+	}
+}
+
+func configureHostedAuv3ViewController(_ viewController: NSObject) {
+	let fitModeSelector = NSSelectorFromString("setCosmoAuv3FitMode:")
+	if viewController.responds(to: fitModeSelector) {
+		viewController.setValue("fit-width", forKey: "cosmoAuv3FitMode")
+	}
+
+	let runtimeModeSelector = NSSelectorFromString("setCosmoAuv3RuntimeMode:")
+	if viewController.responds(to: runtimeModeSelector) {
+		viewController.setValue("auv3-hosted", forKey: "cosmoAuv3RuntimeMode")
+	}
+
+	let appSettingsSelector = NSSelectorFromString("setCosmoAuv3SupportsStandaloneAppSettings:")
+	if viewController.responds(to: appSettingsSelector) {
+		viewController.setValue(false, forKey: "cosmoAuv3SupportsStandaloneAppSettings")
+	}
+}
+
 func configureStandaloneAuv3ViewController(_ viewController: NSObject) {
+	if DebugHostedHostMode.isEnabled {
+		configureHostedAuv3ViewController(viewController)
+		return
+	}
+
 	let fitModeSelector = NSSelectorFromString("setCosmoAuv3FitMode:")
 	if viewController.responds(to: fitModeSelector) {
 		viewController.setValue("fit-bounds", forKey: "cosmoAuv3FitMode")

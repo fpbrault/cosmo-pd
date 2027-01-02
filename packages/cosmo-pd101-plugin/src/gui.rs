@@ -12,9 +12,7 @@
 use dispatch2::run_on_main;
 #[cfg(any(target_os = "macos", target_os = "ios", windows, target_os = "linux"))]
 use std::sync::atomic::AtomicBool;
-#[cfg(any(not(target_os = "linux"), feature = "linux-editor"))]
-use std::sync::atomic::AtomicU64;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use std::{
@@ -44,7 +42,7 @@ use crate::ipc::IpcContext;
 use crate::runtime_state::MidiCcQueue;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use crate::runtime_state::drain_and_coalesce_ui_param_changes;
-use crate::runtime_state::{PluginSharedState, ScopeBuffer};
+use crate::runtime_state::{PluginSharedState, RuntimeTelemetry};
 use crate::{append_log, append_log_debug, append_log_error, append_log_warn};
 use cosmo_pd101_bridge_types::PluginIpcEnvelope;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -137,6 +135,7 @@ pub struct CzEditor {
     pending_parent_ns_view: Option<usize>,
     params: Arc<CzPluginParams>,
     last_midi_learn_version: u32,
+    last_global_settings_version: Arc<AtomicU64>,
     last_sent_params_json: Arc<Mutex<String>>,
     #[cfg(target_os = "macos")]
     standalone_window: Option<StandaloneWindow>,
@@ -168,6 +167,8 @@ impl CzEditor {
             cache.clear();
         }
         self.last_midi_learn_version = u32::MAX;
+        self.last_global_settings_version
+            .store(u64::MAX, Ordering::Release);
         self.pending_parent_ns_view = None;
         self.clear_auv2_resize_handle();
         self.clear_standalone_window();
@@ -215,6 +216,7 @@ impl CzEditor {
             pending_parent_ns_view: None,
             params,
             last_midi_learn_version: u32::MAX,
+            last_global_settings_version: Arc::new(AtomicU64::new(u64::MAX)),
             last_sent_params_json: Arc::new(Mutex::new(String::new())),
             #[cfg(target_os = "macos")]
             standalone_window: None,
@@ -469,6 +471,13 @@ impl CzEditor {
             }
         }
     }
+
+    fn push_global_settings_if_changed(&self) {
+        push_global_settings_to_webview_if_changed(
+            &self.webview_state,
+            &self.last_global_settings_version,
+        );
+    }
 }
 
 impl Editor for CzEditor {
@@ -645,6 +654,7 @@ impl Editor for CzEditor {
                 .pending_param_changes_flushed_via_ipc
                 .clone();
             let midi_learn = self.shared_state.midi_learn.clone();
+            let last_global_settings_version = self.last_global_settings_version.clone();
             run_on_main(move |_mtm| {
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
                 let r_af_active =
@@ -680,6 +690,10 @@ impl Editor for CzEditor {
                         let _ = wv.evaluate_script(&script);
                     }
                 }
+                push_global_settings_to_webview_if_changed(
+                    &webview_state,
+                    &last_global_settings_version,
+                );
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
                 push_midi_cc_batch_to_webview(&webview_state, &events);
                 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -731,6 +745,7 @@ impl Editor for CzEditor {
         if midi_learn_state_changed {
             self.push_midi_learn_state();
         }
+        self.push_global_settings_if_changed();
 
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
         push_midi_cc_batch_to_webview(&self.webview_state, &events);
@@ -750,8 +765,38 @@ impl Editor for CzEditor {
             cache.clear();
         }
         self.last_midi_learn_version = u32::MAX;
+        crate::global_settings::refresh_global_settings_if_modified_on_disk();
+        self.last_global_settings_version
+            .store(u64::MAX, Ordering::Release);
         self.push_params();
         self.push_midi_learn_state();
+        self.push_global_settings_if_changed();
+    }
+}
+
+fn push_global_settings_to_webview_if_changed(
+    webview_state: &Arc<Mutex<WebViewContainer>>,
+    last_version: &AtomicU64,
+) {
+    let current_version = crate::global_settings::poll_global_settings_version();
+    if last_version.load(Ordering::Acquire) == current_version {
+        return;
+    }
+    let Ok(settings) = crate::global_settings::load_global_ui_settings() else {
+        return;
+    };
+    let Ok(json) = serde_json::to_string(&settings) else {
+        return;
+    };
+    let escaped = json.replace('\\', "\\\\").replace('"', "\\\"");
+    let script = format!(
+        "if(typeof window.__czOnGlobalSettings === 'function') {{ window.__czOnGlobalSettings(\"{escaped}\"); }}"
+    );
+    if let Ok(container) = webview_state.lock()
+        && let Some(wv) = &container.webview
+    {
+        let _ = wv.evaluate_script(&script);
+        last_version.store(current_version, Ordering::Release);
     }
 }
 
@@ -1622,12 +1667,7 @@ fn is_standalone_mode() -> bool {
 
 // ─── WebView builder ─────────────────────────────────────────────────────────
 
-#[cfg(any(
-    target_os = "macos",
-    target_os = "ios",
-    windows,
-    all(target_os = "linux", feature = "linux-editor")
-))]
+#[cfg(any(target_os = "macos", target_os = "ios", windows))]
 struct NativeViewWrapper(pub *mut std::ffi::c_void);
 
 #[cfg(windows)]
@@ -1657,18 +1697,6 @@ mod linux_process;
 mod wire;
 #[cfg(all(target_os = "linux", feature = "linux-editor"))]
 pub use linux_child::run_linux_editor;
-
-#[cfg(all(target_os = "linux", feature = "linux-editor"))]
-impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
-    fn window_handle(
-        &self,
-    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
-        use raw_window_handle::{RawWindowHandle, WindowHandle, XlibWindowHandle};
-        let handle = XlibWindowHandle::new(self.0 as libc::c_ulong);
-        // The XID belongs to the host until the editor is detached.
-        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Xlib(handle)) })
-    }
-}
 
 #[cfg(windows)]
 impl raw_window_handle::HasWindowHandle for NativeViewWrapper {
@@ -1788,7 +1816,7 @@ fn create_webview_builder<'a>(
     let scheme = get_instance_scheme();
     append_log_debug(&format!("webview scheme: {scheme}"));
 
-    let scope_for_protocol = shared_state.telemetry.scope_buffer.clone();
+    let telemetry_for_protocol = shared_state.telemetry.clone();
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.with_data_store_identifier(webview_data_store_identifier(&scheme));
     builder
@@ -1799,7 +1827,7 @@ fn create_webview_builder<'a>(
         .with_custom_protocol(scheme.clone(), move |_id, request| {
             let path = request.uri().path();
             if path == "/__scope__" {
-                return serve_scope_buffer(&scope_for_protocol);
+                return serve_scope_v2(&telemetry_for_protocol, request.uri().query());
             }
             serve_file(&asset_source, request)
         })
@@ -1945,35 +1973,13 @@ struct WebAssetResponse {
     bytes: Vec<u8>,
 }
 
-fn serve_scope_buffer(
-    scope_buffer: &ScopeBuffer,
+fn serve_scope_v2(
+    telemetry: &RuntimeTelemetry,
+    query: Option<&str>,
 ) -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
     use wry::http::Response;
 
-    let frame = match scope_buffer.try_lock() {
-        Ok(frame) => frame,
-        Err(_) => {
-            return Response::builder()
-                .status(200)
-                .header("Content-Type", "application/octet-stream")
-                .header("Content-Length", "8")
-                .header("Access-Control-Allow-Origin", "*")
-                .body(std::borrow::Cow::Owned(vec![0u8; 8]))
-                .unwrap();
-        }
-    };
-
-    let linear = frame.to_linear();
-    let sample_rate = frame.sample_rate();
-    let hz = frame.hz();
-
-    let mut buf = Vec::with_capacity(8 + linear.len() * 4);
-    buf.extend_from_slice(&sample_rate.to_le_bytes());
-    buf.extend_from_slice(&hz.to_le_bytes());
-    for &s in &linear {
-        buf.extend_from_slice(&s.to_le_bytes());
-    }
-
+    let buf = telemetry.encode_scope_v2(query);
     Response::builder()
         .status(200)
         .header("Content-Type", "application/octet-stream")
@@ -2337,6 +2343,130 @@ fn x11_editor_renders_and_reopens() {
             }
             assert!(Instant::now() < deadline, "scope/keyboard IPC failed");
             std::thread::sleep(Duration::from_millis(10));
+        }
+
+        // Verify that focusing an editable input transfers X11 input focus
+        // away from the host window to the embedded child editor window.
+        let xlib = x11_dl::xlib::Xlib::open().unwrap();
+        let x11_display = gtk::gdk::Display::default()
+            .unwrap()
+            .downcast::<gdkx11::X11Display>()
+            .unwrap();
+        let xdisplay = unsafe { gdkx11::ffi::gdk_x11_display_get_xdisplay(x11_display.as_ptr()) };
+        let host_xid = window.xid();
+        unsafe {
+            (xlib.XSetInputFocus)(
+                xdisplay as _,
+                host_xid,
+                x11_dl::xlib::RevertToParent,
+                x11_dl::xlib::CurrentTime,
+            );
+            (xlib.XFlush)(xdisplay as _);
+        }
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"(() => {
+                    const input = document.createElement('input');
+                    input.id = '__cosmo_focus_test__';
+                    document.body.appendChild(input);
+                    input.focus();
+                })()"#,
+            )
+            .unwrap();
+        let is_descendant_of = |mut win: x11_dl::xlib::Window, ancestor: x11_dl::xlib::Window| {
+            for _ in 0..32 {
+                let mut root: x11_dl::xlib::Window = 0;
+                let mut parent: x11_dl::xlib::Window = 0;
+                let mut children: *mut x11_dl::xlib::Window = std::ptr::null_mut();
+                let mut nchildren: std::ffi::c_uint = 0;
+                let ok = unsafe {
+                    (xlib.XQueryTree)(
+                        xdisplay as _,
+                        win,
+                        &mut root,
+                        &mut parent,
+                        &mut children,
+                        &mut nchildren,
+                    )
+                };
+                if !children.is_null() {
+                    unsafe { (xlib.XFree)(children as _) };
+                }
+                if ok == 0 || parent == 0 || win == root {
+                    return false;
+                }
+                if parent == ancestor {
+                    return true;
+                }
+                win = parent;
+            }
+            false
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            let mut focused: x11_dl::xlib::Window = 0;
+            let mut revert: std::ffi::c_int = 0;
+            unsafe {
+                (xlib.XGetInputFocus)(xdisplay as _, &mut focused, &mut revert);
+            }
+            if focused != 0
+                && focused != x11_dl::xlib::PointerRoot as x11_dl::xlib::Window
+                && focused != host_xid
+                && is_descendant_of(focused, host_xid)
+            {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "focusing editable input did not move X11 focus to embedded editor (focused={focused}, host={host_xid})"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Verify that blurring the editable input returns X11 focus to the host window.
+        editor
+            .webview_state
+            .lock()
+            .unwrap()
+            .webview
+            .as_ref()
+            .unwrap()
+            .evaluate_script(
+                r#"(() => {
+                    const input = document.getElementById('__cosmo_focus_test__');
+                    if (input) {
+                        input.blur();
+                        input.remove();
+                    }
+                })()"#,
+            )
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            let mut focused: x11_dl::xlib::Window = 0;
+            let mut revert: std::ffi::c_int = 0;
+            unsafe {
+                (xlib.XGetInputFocus)(xdisplay as _, &mut focused, &mut revert);
+            }
+            if focused == host_xid {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "blurring editable input did not return X11 focus to host window (focused={focused}, host={host_xid})"
+            );
+            std::thread::sleep(Duration::from_millis(20));
         }
         if attempt == 0 {
             editor

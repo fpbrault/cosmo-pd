@@ -38,7 +38,7 @@ export default function Eq8BandModuleRenderer() {
 			onSavePreset={handleSavePreset}
 			onDeletePreset={handleDeletePreset}
 		>
-			{layout === "focus" ? (
+			{layout === "focus" || layout === "inline-split" ? (
 				<EqGraph />
 			) : layout === "compact" ? (
 				EQ_BANDS.map((band) => (

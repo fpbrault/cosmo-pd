@@ -387,7 +387,7 @@ describe("AUv3 bridge contract", () => {
 		expect(swiftSource).toContain("savedStateJson = json");
 	});
 
-	it("keeps AUv3 standalone buffer choices aligned and applies the render frame limit", () => {
+	it("keeps AUv3 standalone buffer choices aligned and updates AVAudioSession without clamping AUv3 render capacity", () => {
 		const swiftSource = readText(xcodeControllerPath);
 		const audioUnitSource = readText(
 			path.join(
@@ -395,15 +395,42 @@ describe("AUv3 bridge contract", () => {
 				"CosmoPD101Host/CosmoPD101AUv3Ext-macOSExtension/Common/Audio Unit/CosmoPD101AUv3Ext_macOSExtensionAudioUnit.swift",
 			),
 		);
+		const playEngineSource = readText(
+			path.join(
+				packageRoot,
+				"CosmoPD101Host/CosmoPD101AUv3Ext-macOS/Common/Audio/SimplePlayEngine.swift",
+			),
+		);
 
 		expect(swiftSource).toContain(
-			"static let allowedBufferSizes = [128, 256, 512, 1024]",
+			"static let allowedBufferSizes = [64, 128, 256, 512, 1024]",
 		);
-		expect(swiftSource).toContain(
+		expect(swiftSource).not.toContain(
 			"audioUnit.maximumFramesToRender = AUAudioFrameCount(bufferSize)",
 		);
+		expect(swiftSource).toContain("notify_post(settingsChangedNotification)");
+		expect(swiftSource).toContain(
+			"guard currentHostContext().supportsStandaloneAppSettings else { return }",
+		);
+		expect(playEngineSource).toContain(
+			"static let allowedBufferSizes = [64, 128, 256, 512, 1024]",
+		);
+		expect(playEngineSource).toContain(
+			"StandaloneAudioSettings.settingsChangedNotification",
+		);
+		expect(playEngineSource).toContain(
+			"AVAudioSession.routeChangeNotification",
+		);
+		expect(playEngineSource).toContain(
+			"AVAudioSession.interruptionNotification",
+		);
+		expect(playEngineSource).toContain("AVAudioSessionInterruptionOptionKey");
+		expect(playEngineSource).toContain("options.contains(.shouldResume)");
+		expect(playEngineSource).toContain(
+			"recreateAudioEngineForMediaServicesReset()",
+		);
 		expect(audioUnitSource).toContain(
-			"static let maxSupportedFrameCount = 1024",
+			"static let maxSupportedFrameCount = 4096",
 		);
 		expect(audioUnitSource).toContain(
 			"maximumFramesToRender = AUAudioFrameCount(Self.maxSupportedFrameCount)",
@@ -425,5 +452,77 @@ describe("AUv3 bridge contract", () => {
 			"guard nextChannel != withEngineLock({ midiChannel }) else { return }",
 		);
 		expect(audioUnitSource).toContain("cosmo_pd101_ffi_all_notes_off(engine)");
+	});
+
+	it("audits every window bridge method against AUv3 capabilities and explicit error reporting", () => {
+		const installerSource = readText(
+			path.join(
+				repoRoot,
+				"packages/cosmo-pd101-plugin/webview/src/lib/installPluginIpcWindowBridge.ts",
+			),
+		);
+		const bridgeSource = readText(auv3BridgePath);
+		const swiftSource = readText(xcodeControllerPath);
+		const adapterSource = readText(
+			path.join(
+				repoRoot,
+				"packages/cosmo-pd101/src/features/synth/engine/pluginBridgeSynthEngineAdapter.ts",
+			),
+		);
+
+		// Extract every window method -> IPC method pair from installPluginIpcWindowBridge.ts.
+		const installerBlock = installerSource.match(
+			/const pluginBridgeWindowInstallers = \{([\s\S]*?)\} satisfies/,
+		);
+		if (!installerBlock) {
+			throw new Error("Could not find pluginBridgeWindowInstallers");
+		}
+		const windowToIpc = new Map<string, string>();
+		for (const match of installerBlock[1].matchAll(
+			/(__cz[A-Za-z0-9]+):[\s\S]*?invoke\("([A-Za-z0-9]+)"/g,
+		)) {
+			windowToIpc.set(match[1], match[2]);
+		}
+		expect(windowToIpc.size).toBeGreaterThan(20);
+
+		// Extract explicitly disabled capabilities from auv3Bridge.ts.
+		const disabledCapabilities = new Set<string>();
+		const capBlock = bridgeSource.match(/capabilities:\s*\{([\s\S]*?)\}/);
+		if (!capBlock) {
+			throw new Error("Could not find capabilities block in auv3Bridge.ts");
+		}
+		for (const match of capBlock[1].matchAll(/(__cz[A-Za-z0-9]+):\s*false/g)) {
+			disabledCapabilities.add(match[1]);
+		}
+		expect(disabledCapabilities).toEqual(
+			new Set([
+				"__czGetPendingParamChanges",
+				"__czGetPresetName",
+				"__czSetPresetName",
+			]),
+		);
+
+		const swiftMethods = extractSwiftSwitchMethods(swiftSource);
+
+		// Every enabled window bridge method must be implemented in Swift.
+		for (const [windowMethod, ipcMethod] of windowToIpc.entries()) {
+			if (disabledCapabilities.has(windowMethod)) {
+				continue;
+			}
+			expect(
+				swiftMethods.has(ipcMethod),
+				`Enabled AUv3 window method ${windowMethod} (IPC "${ipcMethod}") is missing in AudioUnitViewController.swift`,
+			).toBe(true);
+		}
+
+		// Unsupported methods sent to Swift must explicitly return an error, never silent success.
+		expect(swiftSource).toContain(
+			'sendError(session: session, id: id, message: "unknown method: \\(method)")',
+		);
+
+		// UI adapter must check capabilities before polling disabled methods.
+		expect(adapterSource).toContain(
+			"window.__czBridgeCapabilities?.__czGetPendingParamChanges === false",
+		);
 	});
 });
