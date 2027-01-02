@@ -140,7 +140,7 @@ export default function FxChain({
 					>
 						<div
 							data-testid="fx-drag-preview"
-							className={`flex size-full justify-center ${layout === "simple" ? "items-start" : "items-center"}`}
+							className={`flex size-full justify-center select-none ${layout === "simple" ? "items-start" : "items-center"}`}
 						>
 							<div className="flex min-h-12 w-full max-w-52 -translate-y-3 -rotate-3 items-center justify-center gap-2 rounded-md border-2 border-[#9fbfff] bg-[#222938] px-2 py-3 text-center font-mono text-xs font-bold text-[#fff5df] uppercase shadow-2xl">
 								<FxIcon type={draggedType} />

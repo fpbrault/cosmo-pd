@@ -114,19 +114,30 @@
 		border-color: var(--color-gray-200, currentcolor);
 	}
 
-	/* Prevent long-press drag selection across the synth UI, especially on touch devices. */
+	/* Prevent long-press text selection, drag ghosts, and iOS callout/loupe across the UI, including portals. */
+	html,
+	body,
 	#root,
-	#root * {
+	*,
+	*::before,
+	*::after {
 		-webkit-touch-callout: none;
 		-webkit-user-drag: none;
 		-webkit-user-select: none;
 		user-select: none;
 	}
 
-	/* Keep text inputs editable/selectable for rename/search dialogs. */
-	#root input,
-	#root textarea,
-	#root [contenteditable="true"] {
+	/* Keep text inputs, editable fields, and explicit copyable regions selectable. */
+	input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+		[type="button"]
+	):not([type="submit"]):not([type="reset"]):not([type="color"]):not(
+		[type="file"]
+	),
+	textarea,
+	[contenteditable]:not([contenteditable="false"]),
+	[data-allow-selection="true"],
+	[data-allow-selection="true"] * {
+		-webkit-touch-callout: default;
 		-webkit-user-select: text;
 		user-select: text;
 	}
@@ -262,6 +273,8 @@
 		box-shadow:
 			0 2px 0 #111,
 			inset 0 1px 0 rgba(255, 255, 255, 0.06);
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
 		user-select: none;
 	}
 	.cz-btn:active {
@@ -297,6 +310,8 @@
 		box-shadow:
 			0 1px 0 #111,
 			inset 0 1px 0 rgba(255, 255, 255, 0.04);
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
 		user-select: none;
 	}
 	.cz-btn-arrow:active {
