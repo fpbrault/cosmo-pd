@@ -8,7 +8,7 @@ import {
 } from "./processing";
 import type { ScopeThemePalette } from "./types";
 
-type Asteroid = {
+export type Asteroid = {
 	x: number;
 	y: number;
 	vx: number;
@@ -19,7 +19,7 @@ type Asteroid = {
 	tier: "small" | "medium" | "giant";
 };
 
-type Bullet = {
+export type Bullet = {
 	x: number;
 	y: number;
 	vx: number;
@@ -27,14 +27,14 @@ type Bullet = {
 	age: number;
 };
 
-type Spark = {
+export type Spark = {
 	x: number;
 	y: number;
 	age: number;
 	seed: number;
 };
 
-type AsteroidsState = {
+export type AsteroidsState = {
 	shipX: number;
 	shipY: number;
 	shipVx: number;
@@ -54,7 +54,8 @@ type AsteroidsState = {
 	lastGiantSpawn: number;
 };
 
-const MAX_HEALTH = 100;
+export const ASTEROIDS_MAX_HEALTH = 100;
+const MAX_HEALTH = ASTEROIDS_MAX_HEALTH;
 const ASTEROIDS_STATE_BY_CANVAS = new WeakMap<
 	HTMLCanvasElement,
 	AsteroidsState
@@ -268,21 +269,25 @@ function drawExplosion(
 	}
 }
 
-export function drawAsteroidsScope(
-	target: VisualizationCanvasTarget,
+export type AsteroidsStepResult = {
+	state: AsteroidsState;
+	energy: number;
+	now: number;
+};
+
+export function stepAsteroidsSimulation(
+	canvas: HTMLCanvasElement,
+	width: number,
+	height: number,
 	samples: Uint8Array | Float32Array,
 	hz: number,
 	sampleRate: number,
 	cycles: number,
 	triggerLevel: number,
 	zoom: number,
-	palette: ScopeThemePalette,
 	pressedKeys: ReadonlySet<string>,
 	intensityMultiplier = 1,
-) {
-	const { canvas, context: ctx, width, height } = target;
-	drawScopeBackdrop(target, palette);
-
+): AsteroidsStepResult {
 	const window = resolveScopeWindow(
 		samples,
 		hz,
@@ -515,6 +520,38 @@ export function drawAsteroidsScope(
 			bullet.y < height + 8,
 	);
 	state.sparks = state.sparks.filter((spark) => spark.age < 0.42);
+
+	return { state, energy, now };
+}
+
+export function drawAsteroidsScope(
+	target: VisualizationCanvasTarget,
+	samples: Uint8Array | Float32Array,
+	hz: number,
+	sampleRate: number,
+	cycles: number,
+	triggerLevel: number,
+	zoom: number,
+	palette: ScopeThemePalette,
+	pressedKeys: ReadonlySet<string>,
+	intensityMultiplier = 1,
+) {
+	const { canvas, context: ctx, width, height } = target;
+	drawScopeBackdrop(target, palette);
+
+	const { state, energy, now } = stepAsteroidsSimulation(
+		canvas,
+		width,
+		height,
+		samples,
+		hz,
+		sampleRate,
+		cycles,
+		triggerLevel,
+		zoom,
+		pressedKeys,
+		intensityMultiplier,
+	);
 
 	ctx.fillStyle = withAlpha(palette.backgroundOverlay, 0.64);
 	ctx.fillRect(0, 0, width, height);
