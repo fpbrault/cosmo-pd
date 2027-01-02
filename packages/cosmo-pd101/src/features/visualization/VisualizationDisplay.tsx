@@ -15,11 +15,15 @@ import {
 import { useScopeContext } from "@/context/ScopeContext";
 import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStore";
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
-import { prepareVisualizationCanvas } from "@/lib/canvasRenderTarget";
 import {
-	buildHistoryValues,
+	type CachedCanvasLayout,
+	measureCanvasLayout,
+	prepareVisualizationCanvas,
+} from "@/lib/canvasRenderTarget";
+import {
 	createHistoryRendererState,
 	drawHistory,
+	pushHistoryValues,
 	resetHistoryRendererState,
 	type VisualizationAudioFrame,
 } from "./historyVisualization";
@@ -42,26 +46,30 @@ type QualityProfile = ReturnType<typeof getPerformanceDisplayProfile> & {
 	frameInterval: number;
 	spectrogramBins: number;
 	spectrogramFftSize: number;
+	waveformPoints: number;
 };
 
 const QUALITY_PROFILES: Record<"high" | "balanced" | "low", QualityProfile> = {
 	high: {
 		...getPerformanceDisplayProfile("high"),
 		frameInterval: 16,
-		spectrogramBins: 56,
-		spectrogramFftSize: 256,
+		spectrogramBins: 64,
+		spectrogramFftSize: 512,
+		waveformPoints: 512,
 	},
 	balanced: {
 		...getPerformanceDisplayProfile("balanced"),
-		frameInterval: 33,
-		spectrogramBins: 40,
-		spectrogramFftSize: 128,
+		frameInterval: 16,
+		spectrogramBins: 48,
+		spectrogramFftSize: 256,
+		waveformPoints: 384,
 	},
 	low: {
 		...getPerformanceDisplayProfile("low"),
-		frameInterval: 50,
-		spectrogramBins: 28,
-		spectrogramFftSize: 64,
+		frameInterval: 33,
+		spectrogramBins: 32,
+		spectrogramFftSize: 128,
+		waveformPoints: 256,
 	},
 };
 
@@ -73,8 +81,28 @@ const getModeFrameInterval = (
 	profile: QualityProfile,
 ): number =>
 	mode === "scopeHistory" || mode === "spectrumWaterfall"
-		? Math.max(33, profile.frameInterval)
+		? Math.max(profile.historyInterval, profile.frameInterval)
 		: profile.frameInterval;
+
+function publishScopeRequestHint(
+	mode: VisualizationMode,
+	cycles: number,
+	profile: QualityProfile,
+) {
+	const definition = VISUALIZATION_MODE_DEFINITIONS[mode];
+	const needSpectrum = Boolean(definition.needsFrequencyBins);
+	const needWaveform = !needSpectrum || mode === "asteroids";
+	window.__czScopeRequest = {
+		cycles,
+		needWaveform,
+		needSpectrum,
+		waveformPoints: profile.waveformPoints,
+		spectrumBins:
+			mode === "spectrumWaterfall"
+				? profile.bandCount
+				: profile.spectrogramBins,
+	};
+}
 
 export function VisualizationDisplay({
 	surface,
@@ -90,9 +118,12 @@ export function VisualizationDisplay({
 		subscribeScopeFrames,
 	} = useScopeContext();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const cachedLayoutRef = useRef<CachedCanvasLayout | null>(null);
 	const frameRef = useRef<PendingFrame | null>(null);
 	const frameVersionRef = useRef(0);
 	const consumedFrameVersionRef = useRef(-1);
+	const lastAudioSeqRef = useRef<number | undefined>(undefined);
+	const lastAudioSilentRef = useRef(false);
 	const rafRef = useRef(0);
 	const analyserSamplesRef = useRef<Float32Array<ArrayBuffer> | null>(null);
 	const analyserFrequencyBinsRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
@@ -110,6 +141,7 @@ export function VisualizationDisplay({
 	const invalidationVersionRef = useRef(0);
 	const consumedInvalidationRef = useRef(-1);
 	const windowResizeCooldownUntilRef = useRef(0);
+	const activeProfileRef = useRef<QualityProfile>(getProfile("high"));
 
 	const storedMode = useSynthUiStore((state) => state.scopeVisualizationMode);
 	const mode = modeOverride ?? storedMode;
@@ -144,6 +176,7 @@ export function VisualizationDisplay({
 		settingsRef.current.cycles = cycles;
 		settingsRef.current.zoom = zoom;
 		invalidationVersionRef.current++;
+		publishScopeRequestHint(mode, cycles, activeProfileRef.current);
 	}, [cycles, mode, theme, zoom]);
 
 	useEffect(() => {
@@ -151,6 +184,7 @@ export function VisualizationDisplay({
 		if (!canvas) return;
 		let debounceTimer: number | null = null;
 		const invalidateSize = () => {
+			cachedLayoutRef.current = null;
 			invalidationVersionRef.current++;
 		};
 		const handleWindowResize = () => {
@@ -170,6 +204,7 @@ export function VisualizationDisplay({
 				: new ResizeObserver(invalidateSize);
 		resizeObserver?.observe(canvas);
 		window.addEventListener("resize", handleWindowResize);
+		window.addEventListener("cz-host-size-changed", invalidateSize);
 		window.visualViewport?.addEventListener("resize", handleWindowResize);
 		return () => {
 			if (debounceTimer !== null) {
@@ -177,6 +212,7 @@ export function VisualizationDisplay({
 			}
 			resizeObserver?.disconnect();
 			window.removeEventListener("resize", handleWindowResize);
+			window.removeEventListener("cz-host-size-changed", invalidateSize);
 			window.visualViewport?.removeEventListener("resize", handleWindowResize);
 		};
 	}, []);
@@ -216,11 +252,30 @@ export function VisualizationDisplay({
 		const definition = VISUALIZATION_MODE_DEFINITIONS[mode];
 		if (definition.framePolicy === "invalidation") return;
 		if (!subscribeScopeFrames) return;
+		lastAudioSeqRef.current = undefined;
+		lastAudioSilentRef.current = false;
 		return subscribeScopeFrames((frame) => {
-			const nextFrame = {
+			// Skip redundant frames when the native audio sequence hasn't advanced
+			// (e.g. paused host or already-settled silence).
+			if (
+				frame.seq !== undefined &&
+				frame.seq === lastAudioSeqRef.current &&
+				(frame.silent === true || lastAudioSilentRef.current)
+			) {
+				return;
+			}
+			lastAudioSeqRef.current = frame.seq;
+			lastAudioSilentRef.current = frame.silent === true;
+			const nextFrame: PendingFrame = {
 				samples: frame.samples,
 				sampleRate: frame.sampleRate,
 				hz: Math.max(1, frame.hz),
+				logSpectrumBins: frame.logSpectrumBins,
+				prewindowed: frame.prewindowed,
+				waveformCycles: frame.waveformCycles,
+				seq: frame.seq,
+				peak: frame.peak,
+				silent: frame.silent,
 			};
 			frameRef.current = nextFrame;
 			pendingFrameRef.current = nextFrame;
@@ -235,19 +290,22 @@ export function VisualizationDisplay({
 				window.matchMedia("(pointer: coarse)").matches,
 			devicePixelRatio: window.devicePixelRatio || 1,
 		});
-		const selectedTier = initialTier;
-		const quality = new AdaptivePerformanceQuality(
-			selectedTier,
-			scopePerformanceMode === "constrained" ? "balanced" : "high",
-		);
+		const quality = new AdaptivePerformanceQuality(initialTier, "high");
 		historyStateRef.current = createHistoryRendererState();
 		phaseLockRef.current.reset();
 		gridCanvasRef.current = null;
+		cachedLayoutRef.current = null;
 		lastDrawAtRef.current = Number.NEGATIVE_INFINITY;
 		consumedFrameVersionRef.current = -1;
 		consumedInvalidationRef.current = -1;
-		let tier = selectedTier;
+		let tier = initialTier;
 		let profile = getProfile(tier);
+		activeProfileRef.current = profile;
+		publishScopeRequestHint(
+			settingsRef.current.mode,
+			settingsRef.current.cycles,
+			profile,
+		);
 		let cancelled = false;
 
 		const draw = (now: number) => {
@@ -270,9 +328,15 @@ export function VisualizationDisplay({
 				!hasNewFrame &&
 				!hasInvalidation &&
 				!hasAnalyser
-			)
+			) {
 				return;
+			}
 			if (framePolicy === "invalidation" && !hasInvalidation) return;
+			const modeFrameInterval = getModeFrameInterval(currentMode, profile);
+			// Use a small 0.5ms VSync tolerance so 60Hz ticks at 15.8-16.0ms don't
+			// skip an entire frame and drop to 30Hz.
+			const pacingThreshold =
+				modeFrameInterval <= 16 ? 14 : modeFrameInterval - 0.5;
 			if (
 				canvas.width > 0 &&
 				canvas.height > 0 &&
@@ -281,13 +345,21 @@ export function VisualizationDisplay({
 				return;
 			}
 			if (
+				!hasInvalidation &&
 				lastDrawAtRef.current !== Number.NEGATIVE_INFINITY &&
-				now - lastDrawAtRef.current < getModeFrameInterval(currentMode, profile)
+				now - lastDrawAtRef.current < pacingThreshold
 			) {
 				return;
 			}
 
-			const target = prepareVisualizationCanvas(canvas, profile.maxPixelRatio);
+			if (!cachedLayoutRef.current) {
+				cachedLayoutRef.current = measureCanvasLayout(canvas);
+			}
+			const target = prepareVisualizationCanvas(
+				canvas,
+				profile.maxPixelRatio,
+				cachedLayoutRef.current,
+			);
 			if (!target) return;
 			const drawStartedAt = performance.now();
 			const previousDrawAt = lastDrawAtRef.current;
@@ -336,40 +408,25 @@ export function VisualizationDisplay({
 				currentMode === "scopeHistory" ||
 				currentMode === "spectrumWaterfall"
 			) {
-				if (!frame) {
-					drawHistory({
-						target,
-						history: historyStateRef.current.history,
-						mode: currentMode,
-						cycles: currentSettings.cycles,
-						zoom: currentSettings.zoom,
-						palette,
-						profile,
-						gridCanvasRef,
-					});
-				} else {
-					const values = buildHistoryValues({
+				if (frame) {
+					pushHistoryValues({
 						mode: currentMode,
 						frame,
 						cycles: currentSettings.cycles,
 						profile,
 						state: historyStateRef.current,
 					});
-					while (historyStateRef.current.history.length >= profile.rowCount) {
-						historyStateRef.current.history.shift();
-					}
-					historyStateRef.current.history.push(values);
-					drawHistory({
-						target,
-						history: historyStateRef.current.history,
-						mode: currentMode,
-						cycles: currentSettings.cycles,
-						zoom: currentSettings.zoom,
-						palette,
-						profile,
-						gridCanvasRef,
-					});
 				}
+				drawHistory({
+					target,
+					state: historyStateRef.current,
+					mode: currentMode,
+					cycles: currentSettings.cycles,
+					zoom: currentSettings.zoom,
+					palette,
+					profile,
+					gridCanvasRef,
+				});
 			} else {
 				if (!frame) {
 					drawScopeBackdrop(target, palette);
@@ -378,14 +435,28 @@ export function VisualizationDisplay({
 					lastDrawAtRef.current = now;
 					return;
 				}
-				const lockResult = definition.usesPhaseLock
-					? phaseLockRef.current.resolve(
-							frame.samples,
-							frame.hz,
-							frame.sampleRate,
-							currentSettings.cycles,
-						)
-					: undefined;
+				const prewindowedScopeWindow =
+					frame.prewindowed && frame.samples.length > 0
+						? {
+								start: 0,
+								count: frame.samples.length,
+								samplesPerCycle:
+									frame.samples.length /
+									Math.max(
+										0.25,
+										frame.waveformCycles ?? currentSettings.cycles,
+									),
+							}
+						: undefined;
+				const lockResult =
+					!prewindowedScopeWindow && definition.usesPhaseLock
+						? phaseLockRef.current.resolve(
+								frame.samples,
+								frame.hz,
+								frame.sampleRate,
+								currentSettings.cycles,
+							)
+						: undefined;
 				const renderSamples = lockResult?.heldSamples ?? frame.samples;
 				renderScopeVisualization({
 					mode: currentMode,
@@ -394,9 +465,12 @@ export function VisualizationDisplay({
 					hz: frame.hz,
 					sampleRate: frame.sampleRate,
 					frequencyBins: frame.frequencyBins,
+					logSpectrumBins: frame.logSpectrumBins,
 					cycles: currentSettings.cycles,
-					triggerLevel: calculateFrameMean(frame.samples),
-					scopeWindow: lockResult?.window,
+					triggerLevel: prewindowedScopeWindow
+						? 128
+						: calculateFrameMean(frame.samples),
+					scopeWindow: prewindowedScopeWindow ?? lockResult?.window,
 					zoom: currentSettings.zoom,
 					palette,
 					spectrogramStateRef,
@@ -405,6 +479,7 @@ export function VisualizationDisplay({
 					constrainedPerformance: scopePerformanceMode === "constrained",
 					spectrogramBins: profile.spectrogramBins,
 					spectrogramFftSize: profile.spectrogramFftSize,
+					glowBlur: profile.glowBlur,
 				});
 			}
 
@@ -420,11 +495,17 @@ export function VisualizationDisplay({
 					previousDrawAt === Number.NEGATIVE_INFINITY
 						? 0
 						: now - previousDrawAt,
+				expectedIntervalMs: modeFrameInterval,
 			});
 			if (nextTier) {
 				tier = nextTier;
 				profile = getProfile(tier);
-				canvas.dataset.performanceTier = tier;
+				activeProfileRef.current = profile;
+				publishScopeRequestHint(
+					settingsRef.current.mode,
+					settingsRef.current.cycles,
+					profile,
+				);
 			}
 			canvas.dataset.performanceTier = tier;
 		};

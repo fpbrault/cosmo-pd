@@ -19,23 +19,23 @@ export const PERFORMANCE_DISPLAY_PROFILES: Record<
 > = {
 	high: {
 		bandCount: 64,
-		waveformPointCount: 160,
+		waveformPointCount: 256,
 		rowCount: 40,
-		historyInterval: 33,
+		historyInterval: 25,
 		maxPixelRatio: 2,
 		glowBlur: 8,
 	},
 	balanced: {
 		bandCount: 48,
-		waveformPointCount: 160,
-		rowCount: 24,
+		waveformPointCount: 192,
+		rowCount: 28,
 		historyInterval: 33,
 		maxPixelRatio: 1.5,
 		glowBlur: 4,
 	},
 	low: {
 		bandCount: 32,
-		waveformPointCount: 160,
+		waveformPointCount: 128,
 		rowCount: 16,
 		historyInterval: 33,
 		maxPixelRatio: 1,
@@ -46,7 +46,7 @@ export const PERFORMANCE_DISPLAY_PROFILES: Record<
 const QUALITY_WINDOW_MS = 2_000;
 const QUALITY_COOLDOWN_MS = 5_000;
 const QUALITY_DOWNSHIFT_WINDOWS = 2;
-const QUALITY_UPSHIFT_WINDOWS = 4;
+const QUALITY_UPSHIFT_WINDOWS = 3;
 
 function percentile(values: number[], fraction: number): number {
 	if (values.length === 0) return 0;
@@ -65,14 +65,16 @@ export function getInitialPerformanceTier(
 	scopePerformanceMode: "standard" | "constrained" | undefined,
 	{
 		coarsePointer,
-		devicePixelRatio,
 	}: {
 		coarsePointer: boolean;
 		devicePixelRatio: number;
 	},
 ): PerformanceQualityTier {
-	if (scopePerformanceMode === "constrained") return "balanced";
-	if (coarsePointer || devicePixelRatio > 1.5) return "balanced";
+	// Constrained/touch hosts start balanced (60 FPS, 1.5x DPR) and can
+	// automatically upshift to high when actual draw times stay fast (e.g. M3 iPad).
+	if (scopePerformanceMode === "constrained" || coarsePointer) {
+		return "balanced";
+	}
 	return "high";
 }
 
@@ -86,6 +88,8 @@ export type PerformanceQualityObservation = {
 	now: number;
 	drawMs: number;
 	frameGapMs: number;
+	/** Target frame interval for the active mode/tier (ms). */
+	expectedIntervalMs?: number;
 };
 
 export class AdaptivePerformanceQuality {
@@ -93,7 +97,8 @@ export class AdaptivePerformanceQuality {
 	private readonly maximumTier: PerformanceQualityTier;
 	private windowStartedAt: number | null = null;
 	private drawTimes: number[] = [];
-	private frameGaps: number[] = [];
+	private missedFrames = 0;
+	private pacedFrames = 0;
 	private poorWindows = 0;
 	private goodWindows = 0;
 	private lastChangeAt = Number.NEGATIVE_INFINITY;
@@ -116,20 +121,35 @@ export class AdaptivePerformanceQuality {
 		if (this.windowStartedAt === null) {
 			this.windowStartedAt = observation.now;
 		}
+		const expectedInterval = Math.max(
+			16.7,
+			observation.expectedIntervalMs ?? 16.7,
+		);
+		// Ignore long gaps caused by silence, pauses, or tab backgrounding so idle
+		// periods never penalize the quality tier.
+		const idleGapCutoff = Math.max(expectedInterval * 4, 200);
+		const missedThreshold = expectedInterval * 1.5 + 4;
 		this.drawTimes.push(observation.drawMs);
-		this.frameGaps.push(observation.frameGapMs);
+		if (observation.frameGapMs > 0 && observation.frameGapMs <= idleGapCutoff) {
+			this.pacedFrames++;
+			if (observation.frameGapMs > missedThreshold) {
+				this.missedFrames++;
+			}
+		}
 		if (observation.now - this.windowStartedAt < QUALITY_WINDOW_MS) {
 			return null;
 		}
 
 		const drawP95 = percentile(this.drawTimes, 0.95);
 		const missedFrameRatio =
-			this.frameGaps.filter((gap) => gap > 34).length /
-			Math.max(1, this.frameGaps.length);
-		const poor = drawP95 > 16 || missedFrameRatio > 0.1;
-		const good = drawP95 < 8 && missedFrameRatio < 0.02;
+			this.pacedFrames > 0 ? this.missedFrames / this.pacedFrames : 0;
+		// Downshift on genuinely expensive draws, or sustained frame drops
+		// accompanied by non-trivial render cost (ignoring pure host timer jitter).
+		const poor = drawP95 > 16 || (drawP95 > 6 && missedFrameRatio > 0.2);
+		const good = drawP95 < 6 && missedFrameRatio < 0.05;
 		this.drawTimes = [];
-		this.frameGaps = [];
+		this.missedFrames = 0;
+		this.pacedFrames = 0;
 		this.windowStartedAt = observation.now;
 
 		if (poor) {

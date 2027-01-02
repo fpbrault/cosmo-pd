@@ -186,11 +186,11 @@ describe("PerformanceAudioDisplay (browser)", () => {
 			rerenderMode(mode);
 			step((index + 1) * 40);
 
-			expect(canvas.width).toBe(240);
-			expect(canvas.height).toBe(135);
+			expect(canvas.width).toBe(320);
+			expect(canvas.height).toBe(180);
 			const transform = canvas.getContext("2d")?.getTransform();
-			expect(transform?.a).toBeCloseTo(0.75);
-			expect(transform?.d).toBeCloseTo(0.75);
+			expect(transform?.a).toBeCloseTo(1);
+			expect(transform?.d).toBeCloseTo(1);
 		}
 	});
 });

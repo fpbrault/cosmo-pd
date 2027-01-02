@@ -27,19 +27,23 @@ export function renderScopeVisualization(params: ScopeRendererParams) {
 		zoom,
 		palette,
 		frequencyBins,
+		logSpectrumBins,
 		spectrogramStateRef,
 		pressedKeys,
 		intensityMultiplier = 1,
 		constrainedPerformance = false,
 		spectrogramBins = SPECTROGRAM_BINS,
-		spectrogramFftSize = constrainedPerformance ? 128 : 256,
+		spectrogramFftSize = constrainedPerformance ? 256 : 512,
+		glowBlur,
 	} = params as ScopeRendererParams & { mode: ScopeVisualizationMode };
 
 	if (mode === "spectrogram") {
 		const bins =
-			frequencyBins && frequencyBins.length > 0
-				? frequencyBins
-				: computeDftBins(samples, spectrogramBins, spectrogramFftSize);
+			logSpectrumBins && logSpectrumBins.length > 0
+				? logSpectrumBins
+				: frequencyBins && frequencyBins.length > 0
+					? frequencyBins
+					: computeDftBins(samples, spectrogramBins, spectrogramFftSize);
 		drawSpectrogramFrame(
 			target,
 			bins,
@@ -52,7 +56,18 @@ export function renderScopeVisualization(params: ScopeRendererParams) {
 		return;
 	}
 
-	spectrogramStateRef.current = { width: 0, height: 0, history: null };
+	if (
+		spectrogramStateRef.current.width !== 0 ||
+		spectrogramStateRef.current.bufferCanvas != null
+	) {
+		spectrogramStateRef.current = {
+			width: 0,
+			height: 0,
+			history: null,
+			bufferCanvas: null,
+			bufferContext: null,
+		};
+	}
 
 	switch (mode) {
 		case "orbital":
@@ -66,6 +81,7 @@ export function renderScopeVisualization(params: ScopeRendererParams) {
 				zoom,
 				palette,
 				scopeWindow,
+				glowBlur,
 			);
 			return;
 
@@ -80,6 +96,7 @@ export function renderScopeVisualization(params: ScopeRendererParams) {
 				zoom,
 				palette,
 				scopeWindow,
+				glowBlur,
 			);
 			return;
 		case "asteroids":
@@ -112,6 +129,7 @@ export function renderScopeVisualization(params: ScopeRendererParams) {
 				zoom,
 				palette,
 				scopeWindow,
+				glowBlur,
 			);
 	}
 }

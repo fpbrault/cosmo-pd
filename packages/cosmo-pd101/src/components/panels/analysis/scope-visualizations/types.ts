@@ -38,7 +38,15 @@ export type ScopeThemePalette = {
 export type SpectrogramState = {
 	width: number;
 	height: number;
+	binCount?: number;
+	theme?: ScopeColorTheme;
 	history: Uint8Array | null;
+	bufferCanvas?: HTMLCanvasElement | null;
+	bufferContext?: CanvasRenderingContext2D | null;
+	columnImageData?: ImageData | null;
+	columnImagePixels?: Uint32Array | null;
+	columnWidth?: number;
+	downsampledScratch?: Uint8Array | null;
 };
 
 export type SpectrogramStateRef = {
@@ -57,10 +65,13 @@ export type ScopeRendererParams = {
 	zoom: number;
 	palette: ScopeThemePalette;
 	frequencyBins?: Uint8Array<ArrayBufferLike>;
+	/** Already log-spaced 0..255 spectrum bins (e.g. from native Rust FFT). */
+	logSpectrumBins?: Uint8Array<ArrayBufferLike>;
 	spectrogramStateRef: SpectrogramStateRef;
 	pressedKeys: ReadonlySet<string>;
 	intensityMultiplier?: number;
 	constrainedPerformance?: boolean;
 	spectrogramBins?: number;
 	spectrogramFftSize?: number;
+	glowBlur?: number;
 };
