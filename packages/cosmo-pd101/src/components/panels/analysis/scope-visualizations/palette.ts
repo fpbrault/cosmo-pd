@@ -1,7 +1,9 @@
 import type { ScopeColorTheme, ScopeThemePalette } from "./types";
 
 type Rgb = { r: number; g: number; b: number };
+export type RgbVec3 = readonly [number, number, number];
 const hexRgbCache = new Map<string, Rgb | null>();
+const hexRgbNormCache = new Map<string, RgbVec3>();
 
 function parseHexRgb(color: string): Rgb | null {
 	const cached = hexRgbCache.get(color);
@@ -23,6 +25,17 @@ function parseHexRgb(color: string): Rgb | null {
 	}
 	hexRgbCache.set(color, parsed);
 	return parsed;
+}
+
+export function parseHexRgbNormalized(color: string): RgbVec3 {
+	const cached = hexRgbNormCache.get(color);
+	if (cached) return cached;
+	const rgb = parseHexRgb(color);
+	const norm: RgbVec3 = rgb
+		? [rgb.r / 255, rgb.g / 255, rgb.b / 255]
+		: [0, 0, 0];
+	hexRgbNormCache.set(color, norm);
+	return norm;
 }
 
 export function withAlpha(color: string, alpha: number): string {

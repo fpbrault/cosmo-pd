@@ -120,37 +120,61 @@ describe("PerformanceAudioDisplay (browser)", () => {
 		act(() => callback(timestamp));
 	}
 
-	it.each(["scope", "waterfall"] as const)(
-		"consumes analyser data for the %s display",
-		(mode) => {
-			const { analyserState, canvas } = mountDisplay(mode);
-			step(0);
-			const firstImage = canvas.toDataURL();
-			step(40);
+	it.each([
+		"scope",
+		"waterfall",
+		"waveform",
+		"spectrogram",
+		"orbital",
+		"transferCurves",
+		"asteroids",
+	] as const)("consumes analyser data and renders frames for %s", (mode) => {
+		const { analyserState, canvas } = mountDisplay(mode);
+		expect(canvas.dataset.renderBackend).toBe("webgl2");
+		step(0);
+		const firstImage = canvas.toDataURL();
+		step(40);
 
-			expect(canvas.toDataURL()).not.toBe(firstImage);
-			expect(canvas.width).toBe(320);
-			expect(canvas.height).toBe(180);
-			expect(analyserState.timeTargets[1]).toBe(analyserState.timeTargets[0]);
-			if (mode === "waterfall") {
-				expect(analyserState.frequencyTargets[1]).toBe(
-					analyserState.frequencyTargets[0],
-				);
-			}
-		},
-	);
+		expect(canvas.toDataURL()).not.toBe(firstImage);
+		expect(canvas.width).toBe(320);
+		expect(canvas.height).toBe(180);
+		expect(analyserState.timeTargets[1]).toBe(analyserState.timeTargets[0]);
+		if (mode === "waterfall" || mode === "spectrogram") {
+			expect(analyserState.frequencyTargets[1]).toBe(
+				analyserState.frequencyTargets[0],
+			);
+		}
+	});
 
 	it("downshifts the canvas tier under sustained slow frames", () => {
 		const { canvas } = mountDisplay("scope");
 		step(0);
-		const slowDrawSpy = vi
-			.spyOn(CanvasRenderingContext2D.prototype, "drawImage")
-			.mockImplementation(() => {
-				const deadline = performance.now() + 20;
-				while (performance.now() < deadline) {
-					// Simulate a slow canvas compositor without changing application code.
-				}
-			});
+		const isWebGl2 = canvas.dataset.renderBackend === "webgl2";
+		const originalDrawArrays = WebGL2RenderingContext.prototype.drawArrays;
+		const slowDrawSpy = isWebGl2
+			? vi
+					.spyOn(WebGL2RenderingContext.prototype, "drawArrays")
+					.mockImplementation(function (
+						this: WebGL2RenderingContext,
+						mode: number,
+						first: number,
+						count: number,
+					) {
+						const deadline = performance.now() + 20;
+						while (performance.now() < deadline) {
+							// Simulate a slow GPU/compositor frame without changing application code.
+						}
+						return originalDrawArrays.call(this, mode, first, count);
+					})
+			: vi
+					.spyOn(CanvasRenderingContext2D.prototype, "drawImage")
+					.mockImplementation(() => {
+						const deadline = performance.now() + 20;
+						while (performance.now() < deadline) {
+							// Simulate a slow canvas compositor without changing application code.
+						}
+					});
+
 		const changes: string[] = [];
 		let previousTier = canvas.dataset.performanceTier;
 		const slowStep = (now: number) => {
@@ -188,9 +212,57 @@ describe("PerformanceAudioDisplay (browser)", () => {
 
 			expect(canvas.width).toBe(320);
 			expect(canvas.height).toBe(180);
-			const transform = canvas.getContext("2d")?.getTransform();
-			expect(transform?.a).toBeCloseTo(1);
-			expect(transform?.d).toBeCloseTo(1);
+			expect(canvas.dataset.renderBackend).toBe("webgl2");
 		}
+	});
+
+	it("falls back cleanly to Canvas 2D when WebGL2 is unavailable", () => {
+		const originalGetContext = HTMLCanvasElement.prototype.getContext;
+		vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+			function (this: HTMLCanvasElement, contextId: string, options?: unknown) {
+				if (contextId === "webgl2") return null;
+				return originalGetContext.call(
+					this,
+					contextId as "2d",
+					options as CanvasRenderingContext2DSettings,
+				);
+			} as typeof HTMLCanvasElement.prototype.getContext,
+		);
+
+		const { canvas } = mountDisplay("waveform");
+		expect(canvas.dataset.renderBackend).toBe("2d");
+		step(0);
+		const firstImage = canvas.toDataURL();
+		step(40);
+
+		expect(canvas.toDataURL()).not.toBe(firstImage);
+		const transform = canvas.getContext("2d")?.getTransform();
+		expect(transform?.a).toBeCloseTo(1);
+		expect(transform?.d).toBeCloseTo(1);
+	});
+
+	it("handles webglcontextlost and webglcontextrestored without throwing", () => {
+		const { canvas } = mountDisplay("waveform");
+		expect(canvas.dataset.renderBackend).toBe("webgl2");
+		step(0);
+
+		const lostEvent = new Event("webglcontextlost", { cancelable: true });
+		act(() => {
+			canvas.dispatchEvent(lostEvent);
+		});
+		expect(lostEvent.defaultPrevented).toBe(true);
+
+		// Should safely no-op while context is lost.
+		step(40);
+
+		const restoredEvent = new Event("webglcontextrestored");
+		act(() => {
+			canvas.dispatchEvent(restoredEvent);
+		});
+
+		step(80);
+		const frame1 = canvas.toDataURL();
+		step(120);
+		expect(canvas.toDataURL()).not.toBe(frame1);
 	});
 });

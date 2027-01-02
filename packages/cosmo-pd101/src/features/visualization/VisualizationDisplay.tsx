@@ -2,11 +2,13 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoScopePhaseLock } from "@/components/panels/analysis/scope-visualizations/autoScopePhaseLock";
 import { drawScopeBackdrop } from "@/components/panels/analysis/scope-visualizations/canvas";
+import { computeDftBins } from "@/components/panels/analysis/scope-visualizations/frequency";
 import { isEditableKeyboardTarget } from "@/components/panels/analysis/scope-visualizations/keyboard";
 import { getScopeThemePalette } from "@/components/panels/analysis/scope-visualizations/palette";
 import { calculateFrameMean } from "@/components/panels/analysis/scope-visualizations/processing";
 import { renderScopeVisualization } from "@/components/panels/analysis/scope-visualizations/renderScopeVisualization";
 import type { SpectrogramState } from "@/components/panels/analysis/scope-visualizations/types";
+import { WebGlScopeRenderer } from "@/components/panels/analysis/scope-visualizations/webgl/WebGlScopeRenderer";
 import {
 	AdaptivePerformanceQuality,
 	getInitialPerformanceTier,
@@ -17,6 +19,7 @@ import { useGlobalSynthSettings } from "@/features/synth/globalSynthSettingsStor
 import { useSynthUiStore } from "@/features/synth/synthUiStore";
 import {
 	type CachedCanvasLayout,
+	calculateCanvasBackingSize,
 	measureCanvasLayout,
 	prepareVisualizationCanvas,
 } from "@/lib/canvasRenderTarget";
@@ -311,6 +314,30 @@ export function VisualizationDisplay({
 		);
 		let cancelled = false;
 		let isInitialMountDraw = true;
+		const mountCanvas = canvasRef.current;
+		const webglRenderer = mountCanvas
+			? WebGlScopeRenderer.tryCreate(mountCanvas)
+			: null;
+		if (mountCanvas) {
+			mountCanvas.dataset.renderBackend = webglRenderer ? "webgl2" : "2d";
+		}
+
+		const handleContextLost = (event: Event) => {
+			event.preventDefault();
+			webglRenderer?.handleContextLost();
+		};
+		const handleContextRestored = () => {
+			if (webglRenderer?.handleContextRestored()) {
+				invalidationVersionRef.current++;
+			}
+		};
+		if (mountCanvas && webglRenderer) {
+			mountCanvas.addEventListener("webglcontextlost", handleContextLost);
+			mountCanvas.addEventListener(
+				"webglcontextrestored",
+				handleContextRestored,
+			);
+		}
 
 		const draw = (now: number) => {
 			if (cancelled) return;
@@ -319,6 +346,7 @@ export function VisualizationDisplay({
 			rafRef.current = window.requestAnimationFrame(draw);
 			const canvas = canvasRef.current;
 			if (!canvas) return;
+			if (webglRenderer?.isContextLost) return;
 			const currentMode = settingsRef.current.mode;
 			const definition = VISUALIZATION_MODE_DEFINITIONS[currentMode];
 			const framePolicy = definition.framePolicy;
@@ -329,11 +357,15 @@ export function VisualizationDisplay({
 			const hasAnalyser =
 				!subscribeScopeFrames &&
 				Boolean(runtimeRefs.current.analyserNodeRef.current);
+			const needsPersistenceDecay = Boolean(
+				webglRenderer?.needsPersistenceDecay,
+			);
 			if (
 				framePolicy === "audio" &&
 				!hasNewFrame &&
 				!hasInvalidation &&
-				!hasAnalyser
+				!hasAnalyser &&
+				!needsPersistenceDecay
 			) {
 				return;
 			}
@@ -367,14 +399,38 @@ export function VisualizationDisplay({
 				}
 				layout = cachedLayoutRef.current;
 			}
-			const target = prepareVisualizationCanvas(
-				canvas,
-				profile.maxPixelRatio,
-				layout,
-			);
-			if (!target) return;
+			let target: ReturnType<typeof prepareVisualizationCanvas> = null;
+			if (webglRenderer) {
+				const cssWidth = Math.max(1, Math.floor(layout.clientWidth));
+				const cssHeight = Math.max(1, Math.floor(layout.clientHeight));
+				const backingSize = calculateCanvasBackingSize({
+					clientWidth: cssWidth,
+					clientHeight: cssHeight,
+					visibleWidth: layout.visibleWidth,
+					visibleHeight: layout.visibleHeight,
+					devicePixelRatio: window.devicePixelRatio || 1,
+					maxPixelRatio: profile.maxPixelRatio,
+				});
+				webglRenderer.resize(
+					backingSize.width,
+					backingSize.height,
+					cssWidth,
+					cssHeight,
+				);
+			} else {
+				target = prepareVisualizationCanvas(
+					canvas,
+					profile.maxPixelRatio,
+					layout,
+				);
+				if (!target) return;
+			}
 			const drawStartedAt = performance.now();
 			const previousDrawAt = lastDrawAtRef.current;
+			const dtMs =
+				previousDrawAt === Number.NEGATIVE_INFINITY
+					? 16.67
+					: Math.max(1, now - previousDrawAt);
 			let frame = pendingFrameRef.current ?? frameRef.current;
 			const {
 				analyserNodeRef: analyserRef,
@@ -415,6 +471,9 @@ export function VisualizationDisplay({
 			if (historyStateRef.current.mode !== currentMode) {
 				resetHistoryRendererState(historyStateRef.current, currentMode);
 				phaseLockRef.current.reset();
+				if (webglRenderer && currentMode !== "spectrogram") {
+					webglRenderer.resetSpectrogram();
+				}
 			}
 			if (
 				currentMode === "scopeHistory" ||
@@ -429,19 +488,38 @@ export function VisualizationDisplay({
 						state: historyStateRef.current,
 					});
 				}
-				drawHistory({
-					target,
-					state: historyStateRef.current,
-					mode: currentMode,
-					cycles: currentSettings.cycles,
-					zoom: currentSettings.zoom,
-					palette,
-					profile,
-					gridCanvasRef,
-				});
+				if (webglRenderer) {
+					webglRenderer.renderHistory(
+						historyStateRef.current,
+						currentMode,
+						currentSettings.cycles,
+						currentSettings.zoom,
+						palette,
+						profile.glowBlur,
+					);
+				} else if (target) {
+					drawHistory({
+						target,
+						state: historyStateRef.current,
+						mode: currentMode,
+						cycles: currentSettings.cycles,
+						zoom: currentSettings.zoom,
+						palette,
+						profile,
+						gridCanvasRef,
+					});
+				}
 			} else {
 				if (!frame) {
-					drawScopeBackdrop(target, palette);
+					if (webglRenderer) {
+						webglRenderer.renderBackdrop(
+							palette,
+							currentMode,
+							currentSettings.zoom,
+						);
+					} else if (target) {
+						drawScopeBackdrop(target, palette);
+					}
 					consumedFrameVersionRef.current = frameVersionRef.current;
 					consumedInvalidationRef.current = invalidationVersionRef.current;
 					lastDrawAtRef.current = now;
@@ -470,29 +548,118 @@ export function VisualizationDisplay({
 							)
 						: undefined;
 				const renderSamples = lockResult?.heldSamples ?? frame.samples;
-				renderScopeVisualization({
-					mode: currentMode,
-					target,
-					samples: renderSamples,
-					hz: frame.hz,
-					sampleRate: frame.sampleRate,
-					frequencyBins: frame.frequencyBins,
-					logSpectrumBins: frame.logSpectrumBins,
-					cycles: currentSettings.cycles,
-					triggerLevel: prewindowedScopeWindow
-						? 128
-						: calculateFrameMean(frame.samples),
-					scopeWindow: prewindowedScopeWindow ?? lockResult?.window,
-					zoom: currentSettings.zoom,
-					palette,
-					spectrogramStateRef,
-					pressedKeys: pressedKeysRef.current,
-					intensityMultiplier: surface === "drawer" ? 1.55 : 1,
-					constrainedPerformance: scopePerformanceMode === "constrained",
-					spectrogramBins: profile.spectrogramBins,
-					spectrogramFftSize: profile.spectrogramFftSize,
-					glowBlur: profile.glowBlur,
-				});
+				const triggerLevel = prewindowedScopeWindow
+					? 128
+					: calculateFrameMean(frame.samples);
+				const resolvedScopeWindow =
+					prewindowedScopeWindow ?? lockResult?.window;
+
+				if (webglRenderer) {
+					const isSilent = frame.silent === true;
+					switch (currentMode) {
+						case "spectrogram": {
+							const bins =
+								frame.logSpectrumBins && frame.logSpectrumBins.length > 0
+									? frame.logSpectrumBins
+									: frame.frequencyBins && frame.frequencyBins.length > 0
+										? frame.frequencyBins
+										: computeDftBins(
+												renderSamples,
+												profile.spectrogramBins,
+												profile.spectrogramFftSize,
+											);
+							webglRenderer.renderSpectrogram(
+								bins,
+								profile.spectrogramBins,
+								currentSettings.cycles,
+								currentSettings.zoom,
+								palette,
+							);
+							break;
+						}
+						case "orbital":
+							webglRenderer.renderOrbital(
+								renderSamples,
+								frame.hz,
+								frame.sampleRate,
+								currentSettings.cycles,
+								triggerLevel,
+								currentSettings.zoom,
+								palette,
+								resolvedScopeWindow,
+								profile.glowBlur,
+								dtMs,
+								isSilent,
+							);
+							break;
+						case "transferCurves":
+							webglRenderer.renderTransferCurves(
+								renderSamples,
+								frame.hz,
+								frame.sampleRate,
+								currentSettings.cycles,
+								triggerLevel,
+								currentSettings.zoom,
+								palette,
+								resolvedScopeWindow,
+								profile.glowBlur,
+								dtMs,
+								isSilent,
+							);
+							break;
+						case "asteroids":
+							webglRenderer.renderAsteroids(
+								renderSamples,
+								frame.hz,
+								frame.sampleRate,
+								currentSettings.cycles,
+								triggerLevel,
+								currentSettings.zoom,
+								palette,
+								pressedKeysRef.current,
+								surface === "drawer" ? 1.55 : 1,
+								profile.glowBlur,
+							);
+							break;
+						default:
+							webglRenderer.renderWaveform(
+								renderSamples,
+								frame.hz,
+								frame.sampleRate,
+								currentSettings.cycles,
+								triggerLevel,
+								currentSettings.zoom,
+								palette,
+								resolvedScopeWindow,
+								profile.glowBlur,
+								dtMs,
+								isSilent,
+							);
+							break;
+					}
+				} else if (target) {
+					renderScopeVisualization({
+						mode: currentMode,
+						target,
+						samples: renderSamples,
+						hz: frame.hz,
+						sampleRate: frame.sampleRate,
+						frequencyBins: frame.frequencyBins,
+						logSpectrumBins: frame.logSpectrumBins,
+						cycles: currentSettings.cycles,
+						triggerLevel,
+						scopeWindow: resolvedScopeWindow,
+						zoom: currentSettings.zoom,
+						palette,
+						spectrogramStateRef,
+						pressedKeys: pressedKeysRef.current,
+						intensityMultiplier: surface === "drawer" ? 1.55 : 1,
+						constrainedPerformance: scopePerformanceMode === "constrained",
+						spectrogramBins: profile.spectrogramBins,
+						spectrogramFftSize: profile.spectrogramFftSize,
+						glowBlur: profile.glowBlur,
+					});
+				}
 			}
 
 			lastDrawAtRef.current = now;
@@ -528,6 +695,14 @@ export function VisualizationDisplay({
 		return () => {
 			cancelled = true;
 			window.cancelAnimationFrame(rafRef.current);
+			if (mountCanvas && webglRenderer) {
+				mountCanvas.removeEventListener("webglcontextlost", handleContextLost);
+				mountCanvas.removeEventListener(
+					"webglcontextrestored",
+					handleContextRestored,
+				);
+				webglRenderer.dispose();
+			}
 		};
 	}, [scopePerformanceMode, surface, subscribeScopeFrames]);
 
