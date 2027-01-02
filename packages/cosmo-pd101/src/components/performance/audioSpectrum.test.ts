@@ -33,4 +33,16 @@ describe("performance audio spectrum", () => {
 			),
 		).toEqual([-1, 0, 0.9921875]);
 	});
+
+	it("preserves narrow odd-index transients when downsampling a waveform window", () => {
+		const samples = new Float32Array(512);
+		samples[255] = 1;
+		samples[101] = -0.85;
+
+		const resampled = resampleWaveformWindow(samples, 0, 512, 256);
+
+		expect(resampled).toHaveLength(256);
+		expect(Math.max(...resampled)).toBe(1);
+		expect(Math.min(...resampled)).toBeCloseTo(-0.85, 5);
+	});
 });

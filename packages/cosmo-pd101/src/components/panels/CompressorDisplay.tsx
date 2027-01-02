@@ -37,8 +37,12 @@ function OutputHistory({ compact }: { compact: boolean }) {
 			holdUntil = 0,
 			shown = floor,
 			frame = 0;
-		const unsubscribe = subscribeScopeFrames?.(({ samples }) => {
-			pending = Math.max(pending, peak(samples));
+		const unsubscribe = subscribeScopeFrames?.((scopeFrame) => {
+			const framePeak =
+				typeof scopeFrame.peak === "number" && Number.isFinite(scopeFrame.peak)
+					? Math.abs(scopeFrame.peak)
+					: peak(scopeFrame.samples);
+			pending = Math.max(pending, framePeak);
 		});
 		function draw(now: number) {
 			frame = requestAnimationFrame(draw);

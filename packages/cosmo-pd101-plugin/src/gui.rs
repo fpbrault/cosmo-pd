@@ -1816,7 +1816,7 @@ fn create_webview_builder<'a>(
     let scheme = get_instance_scheme();
     append_log_debug(&format!("webview scheme: {scheme}"));
 
-    let scope_for_protocol = shared_state.telemetry.scope_buffer.clone();
+    let telemetry_for_protocol = shared_state.telemetry.clone();
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.with_data_store_identifier(webview_data_store_identifier(&scheme));
     builder
@@ -1827,7 +1827,8 @@ fn create_webview_builder<'a>(
         .with_custom_protocol(scheme.clone(), move |_id, request| {
             let path = request.uri().path();
             if path == "/__scope__" {
-                return serve_scope_buffer(&scope_for_protocol);
+                telemetry_for_protocol.drain_latest();
+                return serve_scope_buffer(&telemetry_for_protocol.scope_buffer);
             }
             serve_file(&asset_source, request)
         })
