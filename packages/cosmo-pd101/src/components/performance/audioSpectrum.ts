@@ -148,9 +148,36 @@ export function resampleWaveformWindow(
 		Math.min(Math.round(count), samples.length - safeStart),
 	);
 	const byteSamples = samples instanceof Uint8Array;
+
+	if (safeCount > length) {
+		// Preserve narrow transients when downsampling by selecting the
+		// peak-magnitude sample inside each output bucket.
+		for (let point = 0; point < length; point++) {
+			const bucketStart = safeStart + Math.floor((point * safeCount) / length);
+			const bucketEnd = Math.min(
+				safeStart + safeCount,
+				Math.max(
+					bucketStart + 1,
+					safeStart + Math.floor(((point + 1) * safeCount) / length),
+				),
+			);
+			let best = sampleToFloat(samples[bucketStart] ?? 0, byteSamples);
+			let bestAbs = Math.abs(best);
+			for (let idx = bucketStart + 1; idx < bucketEnd; idx++) {
+				const candidate = sampleToFloat(samples[idx] ?? 0, byteSamples);
+				const candidateAbs = Math.abs(candidate);
+				if (candidateAbs > bestAbs) {
+					best = candidate;
+					bestAbs = candidateAbs;
+				}
+			}
+			points[point] = Math.max(-1, Math.min(1, best));
+		}
+		return points;
+	}
+
 	const denom = Math.max(1, length - 1);
 	const span = Math.max(0, safeCount - 1);
-
 	for (let point = 0; point < length; point++) {
 		const sampleIndex = safeStart + Math.floor((point / denom) * span);
 		points[point] = Math.max(

@@ -96,7 +96,10 @@ function publishScopeRequestHint(
 		cycles,
 		needWaveform,
 		needSpectrum,
-		waveformPoints: profile.waveformPoints,
+		waveformPoints:
+			mode === "scopeHistory"
+				? profile.waveformPointCount
+				: profile.waveformPoints,
 		spectrumBins:
 			mode === "spectrumWaterfall"
 				? profile.bandCount
