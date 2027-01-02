@@ -124,6 +124,8 @@ fn handle_ipc_invoke(
             runtime_voice_states: runtime_voice_states.clone(),
             transport_snapshot: transport_snapshot.clone(),
             scope_buffer: scope_buffer.clone(),
+            scope_tap: Arc::new(crate::scope_analyzer::ScopeAudioTap::new(44_100.0)),
+            scope_analyzer: Arc::new(Mutex::new(crate::scope_analyzer::ScopeAnalyzer::new())),
             exchange: Arc::new(crate::runtime_state::RuntimeTelemetryExchange::default()),
         },
         ui: crate::runtime_state::UiEventQueues {

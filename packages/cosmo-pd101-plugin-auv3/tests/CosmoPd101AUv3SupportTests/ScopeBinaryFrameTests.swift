@@ -27,3 +27,21 @@ import Testing
 
 	#expect(decoded == [48_000, 220, 0.25, -0.5])
 }
+
+@Test func scopeBinaryRequestParsesQueryHintsAndClampsBounds() {
+	let specUrl = URL(string: "cosmo-ext://bundle/__scope__?v=2&cycles=4&need=spec&points=2048&bins=48")!
+	let specReq = ScopeBinaryRequest.from(url: specUrl)
+
+	#expect(specReq.cycles == 4.0)
+	#expect(specReq.flags == ScopeBinaryRequest.flagSpectrum)
+	#expect(specReq.waveformPoints == 1024)
+	#expect(specReq.spectrumBins == 48)
+
+	let defaultUrl = URL(string: "cosmo-ext://bundle/__scope__")!
+	let defaultReq = ScopeBinaryRequest.from(url: defaultUrl)
+
+	#expect(defaultReq.cycles == 2.0)
+	#expect(defaultReq.flags == (ScopeBinaryRequest.flagWaveform | ScopeBinaryRequest.flagSpectrum))
+	#expect(defaultReq.waveformPoints == 512)
+	#expect(defaultReq.spectrumBins == 64)
+}

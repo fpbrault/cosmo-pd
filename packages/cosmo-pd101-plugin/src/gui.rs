@@ -42,7 +42,7 @@ use crate::ipc::IpcContext;
 use crate::runtime_state::MidiCcQueue;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use crate::runtime_state::drain_and_coalesce_ui_param_changes;
-use crate::runtime_state::{PluginSharedState, ScopeBuffer};
+use crate::runtime_state::{PluginSharedState, RuntimeTelemetry};
 use crate::{append_log, append_log_debug, append_log_error, append_log_warn};
 use cosmo_pd101_bridge_types::PluginIpcEnvelope;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -1827,8 +1827,7 @@ fn create_webview_builder<'a>(
         .with_custom_protocol(scheme.clone(), move |_id, request| {
             let path = request.uri().path();
             if path == "/__scope__" {
-                telemetry_for_protocol.drain_latest();
-                return serve_scope_buffer(&telemetry_for_protocol.scope_buffer);
+                return serve_scope_v2(&telemetry_for_protocol, request.uri().query());
             }
             serve_file(&asset_source, request)
         })
@@ -1974,35 +1973,13 @@ struct WebAssetResponse {
     bytes: Vec<u8>,
 }
 
-fn serve_scope_buffer(
-    scope_buffer: &ScopeBuffer,
+fn serve_scope_v2(
+    telemetry: &RuntimeTelemetry,
+    query: Option<&str>,
 ) -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
     use wry::http::Response;
 
-    let frame = match scope_buffer.try_lock() {
-        Ok(frame) => frame,
-        Err(_) => {
-            return Response::builder()
-                .status(200)
-                .header("Content-Type", "application/octet-stream")
-                .header("Content-Length", "8")
-                .header("Access-Control-Allow-Origin", "*")
-                .body(std::borrow::Cow::Owned(vec![0u8; 8]))
-                .unwrap();
-        }
-    };
-
-    let linear = frame.to_linear();
-    let sample_rate = frame.sample_rate();
-    let hz = frame.hz();
-
-    let mut buf = Vec::with_capacity(8 + linear.len() * 4);
-    buf.extend_from_slice(&sample_rate.to_le_bytes());
-    buf.extend_from_slice(&hz.to_le_bytes());
-    for &s in &linear {
-        buf.extend_from_slice(&s.to_le_bytes());
-    }
-
+    let buf = telemetry.encode_scope_v2(query);
     Response::builder()
         .status(200)
         .header("Content-Type", "application/octet-stream")
