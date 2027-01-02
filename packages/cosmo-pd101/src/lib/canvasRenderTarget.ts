@@ -9,6 +9,27 @@ export type VisualizationCanvasTarget = {
 	scaleY: number;
 };
 
+export type CachedCanvasLayout = {
+	clientWidth: number;
+	clientHeight: number;
+	visibleWidth: number;
+	visibleHeight: number;
+};
+
+export function measureCanvasLayout(
+	canvas: HTMLCanvasElement,
+): CachedCanvasLayout {
+	const clientWidth = Math.max(1, Math.floor(canvas.clientWidth));
+	const clientHeight = Math.max(1, Math.floor(canvas.clientHeight));
+	const bounds = canvas.getBoundingClientRect();
+	return {
+		clientWidth,
+		clientHeight,
+		visibleWidth: bounds.width,
+		visibleHeight: bounds.height,
+	};
+}
+
 export function calculateCanvasBackingSize({
 	clientWidth,
 	clientHeight,
@@ -36,18 +57,25 @@ export function calculateCanvasBackingSize({
 export function prepareVisualizationCanvas(
 	canvas: HTMLCanvasElement,
 	maxPixelRatio: number,
+	cachedLayout?: CachedCanvasLayout | null,
 ): VisualizationCanvasTarget | null {
 	const context = canvas.getContext("2d");
 	if (!context) return null;
 
-	const width = Math.max(1, Math.floor(canvas.clientWidth));
-	const height = Math.max(1, Math.floor(canvas.clientHeight));
-	const bounds = canvas.getBoundingClientRect();
+	const layout =
+		cachedLayout &&
+		cachedLayout.clientWidth > 0 &&
+		cachedLayout.clientHeight > 0
+			? cachedLayout
+			: measureCanvasLayout(canvas);
+
+	const width = Math.max(1, Math.floor(layout.clientWidth));
+	const height = Math.max(1, Math.floor(layout.clientHeight));
 	const backingSize = calculateCanvasBackingSize({
 		clientWidth: width,
 		clientHeight: height,
-		visibleWidth: bounds.width,
-		visibleHeight: bounds.height,
+		visibleWidth: layout.visibleWidth,
+		visibleHeight: layout.visibleHeight,
 		devicePixelRatio: window.devicePixelRatio || 1,
 		maxPixelRatio,
 	});

@@ -3,13 +3,11 @@ import {
 	type ReactNode,
 	type RefObject,
 	useContext,
+	useMemo,
 } from "react";
+import type { ScopeFrame } from "@/features/synth/runtime/synthRuntime";
 
-type ScopeFrameCallback = (frame: {
-	samples: Float32Array;
-	sampleRate: number;
-	hz: number;
-}) => void;
+type ScopeFrameCallback = (frame: ScopeFrame) => void;
 
 interface ScopeContextType {
 	analyserNodeRef: RefObject<AnalyserNode | null>;
@@ -36,18 +34,25 @@ export const ScopeProvider = ({
 	scopePerformanceMode?: "standard" | "constrained";
 	subscribeScopeFrames?: (onFrame: ScopeFrameCallback) => () => void;
 }) => {
+	const value = useMemo(
+		() => ({
+			analyserNodeRef,
+			audioCtxRef,
+			effectivePitchHz,
+			scopePerformanceMode,
+			subscribeScopeFrames,
+		}),
+		[
+			analyserNodeRef,
+			audioCtxRef,
+			effectivePitchHz,
+			scopePerformanceMode,
+			subscribeScopeFrames,
+		],
+	);
+
 	return (
-		<ScopeContext.Provider
-			value={{
-				analyserNodeRef,
-				audioCtxRef,
-				effectivePitchHz,
-				scopePerformanceMode,
-				subscribeScopeFrames,
-			}}
-		>
-			{children}
-		</ScopeContext.Provider>
+		<ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>
 	);
 };
 

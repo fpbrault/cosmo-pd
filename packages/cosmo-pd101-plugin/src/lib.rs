@@ -18,6 +18,7 @@ pub mod preset_library;
 pub mod preset_library_path;
 pub mod preset_service;
 pub mod runtime_state;
+pub mod scope_analyzer;
 pub mod session_state;
 
 #[cfg(test)]

@@ -43,7 +43,7 @@ protocol WebEditorSessionDelegate: AnyObject {
 	func webEditorSessionDidReceiveMessage(_ session: WebEditorSession, payload: [String: Any])
 	func webEditorSessionDidBecomeReady(_ session: WebEditorSession)
 	func webEditorSessionDidRequestReplacement(_ session: WebEditorSession, reason: String)
-	func webEditorSessionNeedsScopeFrame(_ session: WebEditorSession) -> ScopeBinaryFrame?
+	func webEditorSessionNeedsScopeData(_ session: WebEditorSession, request: ScopeBinaryRequest) -> Data?
 	func webEditorSessionNeedsTelemetryScript(
 		_ session: WebEditorSession,
 		telemetryController: TelemetryController,
@@ -378,9 +378,9 @@ final class WebEditorSession: NSObject, WKNavigationDelegate, WKScriptMessageHan
 
 		if let baseUrl = indexUrl?.deletingLastPathComponent() {
 			configuration.setURLSchemeHandler(
-				BundleSchemeHandler(baseURL: baseUrl, scopeFrameProvider: { [weak self] in
+				BundleSchemeHandler(baseURL: baseUrl, scopeDataProvider: { [weak self] request in
 					guard let self else { return nil }
-					return self.delegate?.webEditorSessionNeedsScopeFrame(self)
+					return self.delegate?.webEditorSessionNeedsScopeData(self, request: request)
 				}),
 				forURLScheme: "cosmo-ext"
 			)
@@ -516,11 +516,11 @@ private final class WebViewJavaScriptEvaluator: JavaScriptEvaluating {
 
 private final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 	private let baseURL: URL
-	private let scopeFrameProvider: () -> ScopeBinaryFrame?
+	private let scopeDataProvider: (ScopeBinaryRequest) -> Data?
 
-	init(baseURL: URL, scopeFrameProvider: @escaping () -> ScopeBinaryFrame? = { nil }) {
+	init(baseURL: URL, scopeDataProvider: @escaping (ScopeBinaryRequest) -> Data? = { _ in nil }) {
 		self.baseURL = baseURL
-		self.scopeFrameProvider = scopeFrameProvider
+		self.scopeDataProvider = scopeDataProvider
 	}
 
 	func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
@@ -568,7 +568,8 @@ private final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 	func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {}
 
 	private func serveScope(urlSchemeTask: any WKURLSchemeTask, requestURL: URL) {
-		let data = ScopeBinaryFrameEncoder.encode(scopeFrameProvider())
+		let request = ScopeBinaryRequest.from(url: requestURL)
+		let data = scopeDataProvider(request) ?? Data(count: 8)
 		let response = HTTPURLResponse(
 			url: requestURL,
 			statusCode: 200,

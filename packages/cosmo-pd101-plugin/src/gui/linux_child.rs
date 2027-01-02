@@ -87,8 +87,9 @@ pub fn run_linux_editor() -> Result<(), Box<dyn std::error::Error>> {
         .with_navigation_handler(move |url| url.starts_with(&allowed))
         .with_asynchronous_custom_protocol(scheme, move |_, request, responder| {
             if request.uri().path() == "/__scope__" {
+                let query = request.uri().query().unwrap_or("").as_bytes();
                 let mut queue = scope.lock().unwrap();
-                if queue.len() < 8 && wire::send(&scope_socket, wire::SCOPE, &[]).is_ok() {
+                if queue.len() < 8 && wire::send(&scope_socket, wire::SCOPE, query).is_ok() {
                     queue.push_back(responder);
                 } else {
                     drop(queue);

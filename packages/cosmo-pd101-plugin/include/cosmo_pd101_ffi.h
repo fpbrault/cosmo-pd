@@ -160,6 +160,15 @@ size_t cosmo_pd101_ffi_copy_scope_f32_tail(
     float* out_sample_rate,
     float* out_hz
 );
+size_t cosmo_pd101_ffi_copy_scope_v2(
+    const CosmoPd101FfiEngine* engine,
+    float cycles,
+    uint32_t flags,
+    uint16_t waveform_points,
+    uint16_t spectrum_bins,
+    uint8_t* output,
+    size_t output_len
+);
 
 char* cosmo_pd101_ffi_library(const char* root, const char* request);
 void cosmo_pd101_ffi_free_library_response(char* response);

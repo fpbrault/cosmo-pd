@@ -14,7 +14,7 @@ pub(super) fn handle(
     let runtime_voice_states = &context.shared_state.telemetry.runtime_voice_states;
     let transport_snapshot = &context.shared_state.telemetry.transport_snapshot;
     let synth_params_version = &context.shared_state.synth.synth_params_version;
-    let scope_buffer = &context.shared_state.telemetry.scope_buffer;
+    let scope_tap = &context.shared_state.telemetry.scope_tap;
     match req {
         PluginIpcRequest::SetParams(new_params) => {
             context.publish_patch((**new_params).clone(), false);
@@ -44,20 +44,21 @@ pub(super) fn handle(
             Ok(PluginIpcResponse::GetTransportInfo(response))
         }
         PluginIpcRequest::GetScopeData => {
-            let scope = scope_buffer
-                .lock()
-                .map_err(|_| "scope buffer is poisoned".to_string())?;
-            let response = if scope.samples().is_empty() {
+            let available = scope_tap.available_len();
+            let response = if available == 0 {
                 ScopeDataResponse {
                     samples: vec![],
-                    sample_rate: scope.sample_rate(),
+                    sample_rate: scope_tap.sample_rate(),
                     hz: 0.0,
                 }
             } else {
+                let mut samples = vec![0.0f32; available];
+                let (copied, sample_rate, hz, _) = scope_tap.snapshot_tail(&mut samples);
+                samples.truncate(copied);
                 ScopeDataResponse {
-                    samples: scope.to_linear(),
-                    sample_rate: scope.sample_rate(),
-                    hz: scope.hz() as f64,
+                    samples,
+                    sample_rate,
+                    hz: hz as f64,
                 }
             };
             Ok(PluginIpcResponse::GetScopeData(response))
