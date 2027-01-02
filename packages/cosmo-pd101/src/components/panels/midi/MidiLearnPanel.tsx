@@ -115,7 +115,7 @@ function ControlTooltip({ label }: ControlTooltipProps) {
 			{pos &&
 				createPortal(
 					<div
-						className="border-cz-border bg-cz-panel text-cz-cream pointer-events-none fixed z-[9999] max-w-xs rounded border px-2 py-1 font-mono text-[0.58rem] tracking-[0.06em] whitespace-nowrap shadow-lg"
+						className="border-cz-border bg-cz-panel text-cz-cream pointer-events-none fixed z-[9999] max-w-xs rounded border px-2 py-1 font-mono text-[0.58rem] tracking-[0.06em] whitespace-nowrap shadow-lg select-none"
 						style={{ left: pos.x + 12, top: pos.y - 8 }}
 					>
 						{label}

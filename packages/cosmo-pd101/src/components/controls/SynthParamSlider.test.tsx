@@ -324,4 +324,80 @@ describe("SynthParamSlider", () => {
 		expect(screen.getByTestId("slider-modulated-trail")).toBeInTheDocument();
 		expect(screen.getByTestId("slider-modulated-marker")).toBeInTheDocument();
 	});
+
+	it("insets and clamps modulation indicator within horizontal fader min/max bounds", () => {
+		const getModulatedValue = vi.fn().mockReturnValue(1.5);
+		mockUseOptionalSynthController.mockReturnValue({
+			hasActiveRoutes: vi.fn().mockReturnValue(true),
+			getModulatedValue,
+		});
+		mockUseSynthParamControl.mockReturnValue({
+			syncConfig: null,
+			syncMode: false,
+			syncTooltip: "",
+			boundTooltip: "",
+			valueFormatter: (value: number) => `${value.toFixed(2)}`,
+			midiLearn: {
+				onClick: vi.fn(),
+				onContextMenu: vi.fn(),
+				interactionLocked: false,
+				midiLearnState: null,
+			},
+			displayedValue: 1,
+			controlMin: 0,
+			controlMax: 1,
+			controlStep: 0.01,
+			controlDefaultValue: 0,
+			controlBipolar: false,
+			controlCurve: "linear",
+			modDestinationResolved: "line1AlgoBlend",
+			handleControlChange: vi.fn(),
+			setSyncMode: vi.fn(),
+		});
+
+		const { rerender } = render(
+			<SynthParamSlider
+				paramKey="algoBlendA"
+				orientation="horizontal"
+				appearance="fader"
+				modDestination="line1AlgoBlend"
+				showTicks={false}
+				className="w-full"
+			/>,
+		);
+
+		const trail = screen.getByTestId("slider-modulated-trail");
+		const marker = screen.getByTestId("slider-modulated-marker");
+		const indicatorTrack = trail.parentElement;
+
+		expect(indicatorTrack).toHaveClass("mx-auto");
+		expect(indicatorTrack).toHaveStyle({ width: "calc(100% - 52px)" });
+		expect(trail).toHaveStyle({
+			left: "clamp(0px, 100%, calc(100% - 1px))",
+			width: "max(0%, 1px)",
+		});
+		expect(marker).toHaveStyle({
+			left: "clamp(0px, calc(100% - 3.5px), calc(100% - 7px))",
+		});
+
+		getModulatedValue.mockReturnValue(-0.5);
+		rerender(
+			<SynthParamSlider
+				paramKey="algoBlendA"
+				orientation="horizontal"
+				appearance="fader"
+				modDestination="line1AlgoBlend"
+				showTicks={false}
+				className="w-full"
+			/>,
+		);
+
+		expect(screen.getByTestId("slider-modulated-trail")).toHaveStyle({
+			left: "clamp(0px, 0%, calc(100% - 1px))",
+			width: "max(100%, 1px)",
+		});
+		expect(screen.getByTestId("slider-modulated-marker")).toHaveStyle({
+			left: "clamp(0px, calc(0% - 3.5px), calc(100% - 7px))",
+		});
+	});
 });
