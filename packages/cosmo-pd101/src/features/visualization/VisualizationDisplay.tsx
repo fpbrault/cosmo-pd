@@ -307,9 +307,12 @@ export function VisualizationDisplay({
 			profile,
 		);
 		let cancelled = false;
+		let isInitialMountDraw = true;
 
 		const draw = (now: number) => {
 			if (cancelled) return;
+			const initialDraw = isInitialMountDraw;
+			isInitialMountDraw = false;
 			rafRef.current = window.requestAnimationFrame(draw);
 			const canvas = canvasRef.current;
 			if (!canvas) return;
@@ -352,13 +355,19 @@ export function VisualizationDisplay({
 				return;
 			}
 
-			if (!cachedLayoutRef.current) {
-				cachedLayoutRef.current = measureCanvasLayout(canvas);
+			let layout: CachedCanvasLayout;
+			if (initialDraw) {
+				layout = measureCanvasLayout(canvas);
+			} else {
+				if (!cachedLayoutRef.current) {
+					cachedLayoutRef.current = measureCanvasLayout(canvas);
+				}
+				layout = cachedLayoutRef.current;
 			}
 			const target = prepareVisualizationCanvas(
 				canvas,
 				profile.maxPixelRatio,
-				cachedLayoutRef.current,
+				layout,
 			);
 			if (!target) return;
 			const drawStartedAt = performance.now();
