@@ -545,6 +545,32 @@ public final class CosmoPD101AUv3Ext_macOSExtensionAudioUnit: AUAudioUnit, @unch
 		} ?? ([], Float(outputBus.format.sampleRate), 0)
 	}
 
+	public func scopeBinaryDataV2(request: ScopeBinaryRequest) -> Data {
+		let maxBytes = 32 + Int(request.waveformPoints) * MemoryLayout<Float>.size + Int(request.spectrumBins)
+		return withRetainedEngine { engine in
+			var data = Data(count: maxBytes)
+			let written = data.withUnsafeMutableBytes { rawBuffer -> Int in
+				guard let base = rawBuffer.bindMemory(to: UInt8.self).baseAddress else {
+					return 0
+				}
+				return cosmo_pd101_ffi_copy_scope_v2(
+					engine,
+					request.cycles,
+					request.flags,
+					request.waveformPoints,
+					request.spectrumBins,
+					base,
+					maxBytes
+				)
+			}
+			guard written > 0 else { return Data(count: 8) }
+			if written < data.count {
+				data.removeSubrange(written..<data.count)
+			}
+			return data
+		} ?? Data(count: 8)
+	}
+
 	func setMacro(_ payload: [String: Any]) -> Bool {
 		guard let index = payload["index"] as? NSNumber,
 			CFGetTypeID(index) != CFBooleanGetTypeID(),

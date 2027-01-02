@@ -1,7 +1,9 @@
 import type { VisualizationCanvasTarget } from "@/lib/canvasRenderTarget";
-import { drawScopeGrid } from "./canvas";
+import { drawScopeBackdrop, strokeGlowPath } from "./canvas";
 import { normalizeWindowedSamples, resolveScopeWindow } from "./processing";
 import type { ScopeThemePalette, ScopeWindow } from "./types";
+
+const MAX_ORBITAL_POINTS = 512;
 
 export function drawOrbitalScope(
 	target: VisualizationCanvasTarget,
@@ -13,9 +15,10 @@ export function drawOrbitalScope(
 	zoom: number,
 	palette: ScopeThemePalette,
 	scopeWindow?: ScopeWindow,
+	glowBlur = 8,
 ) {
 	const { context, width, height } = target;
-	drawScopeGrid(context, width, height, palette);
+	drawScopeBackdrop(target, palette);
 
 	const window =
 		scopeWindow ??
@@ -41,12 +44,9 @@ export function drawOrbitalScope(
 	context.arc(cx, cy, radiusBase + radiusScale * 0.65, 0, Math.PI * 2);
 	context.stroke();
 
-	context.shadowColor = palette.glow;
-	context.shadowBlur = 9;
-	context.strokeStyle = palette.accent;
-	context.lineWidth = 1.8;
+	const step = Math.max(1, Math.floor(window.count / MAX_ORBITAL_POINTS));
 	context.beginPath();
-	for (let i = 0; i < window.count; i++) {
+	for (let i = 0; i < window.count; i += step) {
 		const phase = (i % window.samplesPerCycle) / window.samplesPerCycle;
 		const angle = phase * Math.PI * 2;
 		const radius = radiusBase + normalized[i] * radiusScale;
@@ -58,6 +58,10 @@ export function drawOrbitalScope(
 			context.lineTo(x, y);
 		}
 	}
-	context.stroke();
-	context.shadowBlur = 0;
+	strokeGlowPath(context, {
+		coreColor: palette.accent,
+		glowColor: palette.glow,
+		coreWidth: 1.8,
+		glowBlur,
+	});
 }

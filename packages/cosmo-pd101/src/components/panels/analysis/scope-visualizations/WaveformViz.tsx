@@ -12,6 +12,7 @@ export function drawWaveformScope(
 	zoom: number,
 	palette: ScopeThemePalette,
 	scopeWindow?: ScopeWindow,
+	glowBlur?: number,
 ) {
 	drawOscilloscope(
 		target,
@@ -24,7 +25,9 @@ export function drawWaveformScope(
 			fixedWindowSamples: scopeWindow?.count,
 			startIndex: scopeWindow?.start,
 			color: palette.accent,
+			glowColor: palette.glow,
 			gridColor: palette.grid,
+			glowBlur,
 		},
 		hz,
 		sampleRate,

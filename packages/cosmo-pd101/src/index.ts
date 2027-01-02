@@ -76,6 +76,7 @@ export type {
 	SavePresetRequest,
 } from "./features/synth/presetManagerRepository";
 export type {
+	ScopeFrame,
 	SynthRuntime,
 	SynthScopeFrameSubscription,
 } from "./features/synth/runtime/synthRuntime";
@@ -177,6 +178,8 @@ export { FACTORY_PRESETS } from "./lib/synth/factoryCzPresets";
 export type {
 	PluginBridgeWindowCapabilities,
 	PluginBridgeWindowFacade,
+	ScopeFrameMetadata,
+	ScopeRequestHint,
 } from "./lib/synth/pluginBridgeWindow";
 export {
 	type PreparedPresetImport,

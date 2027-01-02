@@ -7,17 +7,19 @@ import { installPluginIpcWindowBridge } from "./installPluginIpcWindowBridge";
 import type { IpcRpcResponse } from "./ipcTypes";
 import { createTypedInvoke } from "./ipcTypes";
 import {
+	buildScopeRequestUrl,
+	type DecodedScopeFrame,
+	decodeBinaryScopeFrame,
+} from "./scopeBinaryDecoder";
+import {
 	getAuv3ScopePollIntervalMs,
+	getScopePollPacingMs,
 	recordAuv3ScopeRpc,
 } from "./scopePerformance";
 
 export const AUV3_SCOPE_BINARY_URL = "cosmo-ext://bundle/__scope__";
 
-type BinaryScopeFrame = {
-	samples: Float32Array;
-	sampleRate: number;
-	hz: number;
-};
+type BinaryScopeFrame = DecodedScopeFrame;
 
 /** AUv3-specific Window methods (webkit bridge, host platform, subscriptions). */
 declare global {
@@ -418,19 +420,7 @@ const invoke = createTypedInvoke(async (method: string, payload?: unknown) => {
 export function decodeAuv3BinaryScopeFrame(
 	buffer: ArrayBuffer,
 ): BinaryScopeFrame | null {
-	if (buffer.byteLength < 8 || (buffer.byteLength - 8) % 4 !== 0) {
-		return null;
-	}
-
-	const view = new DataView(buffer);
-	const sampleRate = view.getFloat32(0, true);
-	const hz = view.getFloat32(4, true);
-	const sampleCount = (buffer.byteLength - 8) / 4;
-	return {
-		samples: new Float32Array(buffer, 8, sampleCount),
-		sampleRate,
-		hz,
-	};
+	return decodeBinaryScopeFrame(buffer);
 }
 
 function normalizeLegacyScopeFrame(result: unknown): BinaryScopeFrame | null {
@@ -455,7 +445,8 @@ function normalizeLegacyScopeFrame(result: unknown): BinaryScopeFrame | null {
 export async function fetchAuv3BinaryScopeFrame(
 	fetchScope: typeof fetch = window.fetch.bind(window),
 ): Promise<BinaryScopeFrame | null> {
-	const response = await fetchScope(AUV3_SCOPE_BINARY_URL);
+	const url = buildScopeRequestUrl(AUV3_SCOPE_BINARY_URL);
+	const response = await fetchScope(url);
 	if (!response.ok) {
 		throw new Error(`scope fetch: ${response.status}`);
 	}
@@ -562,7 +553,9 @@ function installScopePolling() {
 		return;
 	}
 
-	const pollIntervalMs = getAuv3ScopePollIntervalMs(window.__czHostPlatform);
+	const pollIntervalMs = getScopePollPacingMs(
+		getAuv3ScopePollIntervalMs(window.__czHostPlatform),
+	);
 	let rafId = 0;
 	let lastScheduled = 0;
 	let pollInFlight = false;
@@ -615,9 +608,19 @@ function installScopePolling() {
 				);
 			}
 
-			if (frame?.samples.length && currentScopeHandler) {
+			const hasPayload =
+				Boolean(frame) &&
+				((frame?.samples.length ?? 0) > 0 ||
+					(frame?.meta?.logSpectrumBins?.length ?? 0) > 0 ||
+					frame?.meta !== undefined);
+			if (frame && hasPayload && currentScopeHandler) {
 				recordAuv3ScopeRpc(frame.samples.length);
-				currentScopeHandler(frame.samples, frame.sampleRate, frame.hz);
+				currentScopeHandler(
+					frame.samples,
+					frame.sampleRate,
+					frame.hz,
+					frame.meta,
+				);
 			}
 		} catch {
 			// Scope data is opportunistic; audio may not be active yet.

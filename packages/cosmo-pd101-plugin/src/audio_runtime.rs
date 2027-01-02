@@ -14,7 +14,7 @@ use crate::params::{
     read_daw_param_by_id, write_daw_param_by_id,
 };
 use crate::plugin::CzPluginDspState;
-use crate::runtime_state::{NativeUiParamChange, ScopeFrame};
+use crate::runtime_state::NativeUiParamChange;
 use std::sync::Arc;
 
 pub(crate) const MAX_UI_INPUT_EVENTS_PER_BLOCK: usize = 64;
@@ -26,7 +26,6 @@ pub struct AudioRuntime {
     pending_ui: u32,
     pub(crate) mono_output: Vec<f32>,
     pub(crate) last_scope_hz: f32,
-    pub(crate) scope_frame: ScopeFrame,
 }
 
 impl AudioRuntime {
@@ -38,7 +37,6 @@ impl AudioRuntime {
             pending_ui: 0,
             mono_output: Vec::new(),
             last_scope_hz: 220.0,
-            scope_frame: ScopeFrame::default(),
         }
     }
 
@@ -510,18 +508,14 @@ impl CzPluginDspState {
         } else {
             self.audio.last_scope_hz
         };
-        self.audio
-            .scope_frame
+        self.shared_state
+            .telemetry
+            .scope_tap
             .push_block(mono_output, proc.sample_rate, hz);
         if let Some(mut telemetry) = self.shared_state.telemetry.exchange.acquire_frame() {
             telemetry.mod_sources = proc.runtime_mod_sources();
             telemetry.voice_count =
                 proc.write_runtime_voice_debug_state_slice(&mut telemetry.voice_states);
-            self.audio
-                .scope_frame
-                .copy_linear_into(&mut telemetry.scope_samples);
-            telemetry.scope_sample_rate = proc.sample_rate;
-            telemetry.scope_hz = hz;
             self.shared_state
                 .telemetry
                 .exchange

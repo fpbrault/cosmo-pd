@@ -86,10 +86,11 @@ impl EditorProcess {
                         while let Ok((tag, data)) = wire::receive(&reader) {
                             let packet = match tag {
                                 wire::SCOPE => {
-                                    shared.telemetry.drain_latest();
+                                    let query =
+                                        std::str::from_utf8(&data).ok().filter(|q| !q.is_empty());
                                     (
                                         wire::SCOPE,
-                                        serve_scope_buffer(&shared.telemetry.scope_buffer)
+                                        serve_scope_v2(&shared.telemetry, query)
                                             .into_body()
                                             .into_owned(),
                                     )

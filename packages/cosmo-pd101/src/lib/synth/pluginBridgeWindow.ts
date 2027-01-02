@@ -121,6 +121,23 @@ export type PluginBridgeWindowFacade = {
 	>;
 };
 
+export type ScopeFrameMetadata = {
+	seq?: number;
+	peak?: number;
+	prewindowed?: boolean;
+	waveformCycles?: number;
+	silent?: boolean;
+	logSpectrumBins?: Uint8Array;
+};
+
+export type ScopeRequestHint = {
+	cycles: number;
+	needWaveform: boolean;
+	needSpectrum: boolean;
+	waveformPoints: number;
+	spectrumBins: number;
+};
+
 declare global {
 	interface Window extends PluginBridgeWindowFacade {
 		__czRuntimeMode?: "auv3-hosted" | "plugin" | "standalone";
@@ -130,7 +147,9 @@ declare global {
 			samples: Float32Array | number[],
 			sampleRate: number,
 			hz: number,
+			meta?: ScopeFrameMetadata,
 		) => void;
+		__czScopeRequest?: ScopeRequestHint;
 		__czOnMidiCc?: (channel: number, cc: number, value: number) => void;
 		__czOnMidiCcBatch?: (events: Array<[number, number, number]>) => void;
 		__czOnMidiLearnState?: (json: string) => void;

@@ -1,4 +1,3 @@
-import { sampleAt } from "./processing";
 import type { ScopeWindow } from "./types";
 
 export type ScopeLockState = "locked" | "fallback" | "hold";
@@ -34,6 +33,9 @@ type PeriodEstimate = {
  * Keeps a rolling oscilloscope display locked to the same landmark in a
  * repeating waveform. The pitch-derived period remains the display period;
  * autocorrelation is only used to decide whether phase locking is reliable.
+ *
+ * Uses coarse-to-fine lag search and preallocated scratch buffers so it runs
+ * with zero per-frame typed-array allocations on the hot path.
  */
 export class AutoScopePhaseLock {
 	private template: Float32Array | null = null;
@@ -41,6 +43,13 @@ export class AutoScopePhaseLock {
 	private missedFrames = 0;
 	private lastStableWindow: ScopeWindow | null = null;
 	private lastStableSamples: Float32Array | null = null;
+	private heldBuffer: Float32Array = new Float32Array(0);
+	private floatScratch: Float32Array = new Float32Array(0);
+	private readonly templateScratch = new Float32Array(TEMPLATE_SIZE);
+	private readonly candidateScratch = new Float32Array(TEMPLATE_SIZE);
+	private readonly crossingsScratch: number[] = [];
+	private readonly spacedScratch: number[] = [];
+	private readonly limitedScratch: number[] = [];
 
 	reset(): void {
 		this.template = null;
@@ -71,30 +80,47 @@ export class AutoScopePhaseLock {
 			return fallbackResult(displayWindow);
 		}
 
-		const stats = calculateSignalStats(samples);
+		// Convert Uint8Array once into reusable float scratch so all hot loops
+		// operate on raw Float32Array indexing with zero instanceof checks.
+		const floatSamples = this.asFloatSamples(samples);
+		const sampleCount = samples.length;
+
+		const stats = calculateSignalStats(floatSamples, sampleCount);
 		if (stats.range < MIN_SIGNAL_RANGE) {
 			this.reset();
 			return fallbackResult(displayWindow);
 		}
 
-		// A lag needs roughly two complete comparisons in the payload. If the
-		// true period is longer than that, retain it for rendering and use the
-		// non-freezing fallback instead of inventing a shorter period.
-		const maxEstimableLag = Math.floor((samples.length - 2) / 2);
+		const maxEstimableLag = Math.floor((sampleCount - 2) / 2);
 		if (hintedPeriod > maxEstimableLag) {
 			this.reset();
 			return fallbackResult(
-				chooseFallbackWindow(samples, stats, displayWindow),
+				this.chooseFallbackWindow(
+					floatSamples,
+					sampleCount,
+					stats,
+					displayWindow,
+				),
 			);
 		}
 
-		const estimate = estimateSignalPeriod(samples, stats.mean, hintedPeriod);
+		const estimate = estimateSignalPeriodCoarseToFine(
+			floatSamples,
+			sampleCount,
+			stats.mean,
+			hintedPeriod,
+		);
 		if (!estimate || estimate.correlation < MIN_PERIOD_CORRELATION) {
 			this.template = null;
 			this.period = hintedPeriod;
 			this.missedFrames = 0;
 			return fallbackResult(
-				chooseFallbackWindow(samples, stats, displayWindow),
+				this.chooseFallbackWindow(
+					floatSamples,
+					sampleCount,
+					stats,
+					displayWindow,
+				),
 			);
 		}
 
@@ -112,51 +138,74 @@ export class AutoScopePhaseLock {
 		const maxTemplateStart = Math.max(
 			0,
 			Math.min(
-				samples.length - Math.ceil(this.period) - 1,
-				samples.length - displayWindow.count - 1,
+				sampleCount - Math.ceil(this.period) - 1,
+				sampleCount - displayWindow.count - 1,
 			),
 		);
 		const candidates = findRisingMeanCrossings(
-			samples,
+			floatSamples,
 			stats.mean,
 			maxTemplateStart,
+			this.crossingsScratch,
 		);
 
 		if (this.template == null) {
 			const start = chooseStrongestLandmark(
-				samples,
+				floatSamples,
+				sampleCount,
 				stats,
 				candidates,
 				maxTemplateStart,
 				this.period,
 			);
-			this.template = captureTemplate(samples, start, this.period, stats.mean);
+			captureTemplateInto(
+				floatSamples,
+				sampleCount,
+				start,
+				this.period,
+				stats.mean,
+				this.templateScratch,
+			);
+			this.template = this.templateScratch;
 			this.missedFrames = 0;
-			return this.lockedResult(samples, { ...displayWindow, start });
+			return this.lockedResult(floatSamples, sampleCount, {
+				...displayWindow,
+				start,
+			});
 		}
 
+		const limitedCandidates = limitTemplateCandidates(
+			candidates,
+			this.period,
+			this.spacedScratch,
+			this.limitedScratch,
+		);
 		const match = findBestTemplateMatch(
-			samples,
+			floatSamples,
+			sampleCount,
 			stats.mean,
 			this.period,
 			this.template,
-			limitTemplateCandidates(candidates, this.period),
+			limitedCandidates,
 			maxTemplateStart,
+			this.candidateScratch,
 		);
 		if (match && match.score >= MIN_LOCK_SCORE) {
-			const captured = captureTemplate(
-				samples,
+			captureTemplateInto(
+				floatSamples,
+				sampleCount,
 				match.start,
 				this.period,
 				stats.mean,
+				this.candidateScratch,
 			);
 			blendTemplate(
 				this.template,
-				captured,
+				this.candidateScratch,
 				estimate.correlation > 0.8 ? 0.12 : 0.04,
 			);
 			this.missedFrames = 0;
-			return this.lockedResult(samples, {
+			return this.lockedResult(floatSamples, sampleCount, {
 				...displayWindow,
 				start: match.start,
 			});
@@ -182,15 +231,78 @@ export class AutoScopePhaseLock {
 		this.missedFrames = 0;
 		this.lastStableWindow = null;
 		this.lastStableSamples = null;
-		return fallbackResult(chooseFallbackWindow(samples, stats, displayWindow));
+		return fallbackResult(
+			this.chooseFallbackWindow(
+				floatSamples,
+				sampleCount,
+				stats,
+				displayWindow,
+			),
+		);
+	}
+
+	private asFloatSamples(samples: Uint8Array | Float32Array): Float32Array {
+		if (samples instanceof Float32Array) {
+			return samples;
+		}
+		if (this.floatScratch.length < samples.length) {
+			this.floatScratch = new Float32Array(samples.length);
+		}
+		const scratch = this.floatScratch;
+		for (let i = 0; i < samples.length; i++) {
+			scratch[i] = (samples[i] - 128) / 128;
+		}
+		return scratch;
+	}
+
+	private chooseFallbackWindow(
+		samples: Float32Array,
+		sampleCount: number,
+		stats: SignalStats,
+		window: ScopeWindow,
+	): ScopeWindow {
+		const maxStart = Math.max(1, sampleCount - window.count - 1);
+		const candidates = findRisingMeanCrossings(
+			samples,
+			stats.mean,
+			maxStart,
+			this.crossingsScratch,
+		);
+		if (candidates.length === 0) return window;
+		return {
+			...window,
+			start: chooseStrongestLandmark(
+				samples,
+				sampleCount,
+				stats,
+				candidates,
+				maxStart,
+				window.samplesPerCycle,
+			),
+		};
 	}
 
 	private lockedResult(
-		samples: Uint8Array | Float32Array,
+		samples: Float32Array,
+		sampleCount: number,
 		window: ScopeWindow,
 	): ScopeLockResult {
 		this.lastStableWindow = window;
-		this.lastStableSamples = captureStableSamples(samples, window);
+		const count = Math.max(
+			0,
+			Math.min(sampleCount - window.start, window.count + 2),
+		);
+		if (this.heldBuffer.length < count) {
+			this.heldBuffer = new Float32Array(count);
+		}
+		this.heldBuffer.set(
+			samples.subarray(window.start, window.start + count),
+			0,
+		);
+		this.lastStableSamples =
+			this.heldBuffer.length === count
+				? this.heldBuffer
+				: this.heldBuffer.subarray(0, count);
 		return { state: "locked", window };
 	}
 }
@@ -199,27 +311,31 @@ function fallbackResult(window: ScopeWindow): ScopeLockResult {
 	return { state: "fallback", window };
 }
 
-function calculateSignalStats(samples: Uint8Array | Float32Array): SignalStats {
+function calculateSignalStats(
+	samples: Float32Array,
+	sampleCount: number,
+): SignalStats {
 	let sum = 0;
 	let min = Number.POSITIVE_INFINITY;
 	let max = Number.NEGATIVE_INFINITY;
-	for (let index = 0; index < samples.length; index++) {
-		const sample = sampleAt(samples, index);
+	for (let index = 0; index < sampleCount; index++) {
+		const sample = samples[index];
 		sum += sample;
-		min = Math.min(min, sample);
-		max = Math.max(max, sample);
+		if (sample < min) min = sample;
+		if (sample > max) max = sample;
 	}
-	return { mean: sum / samples.length, range: max - min };
+	return { mean: sum / sampleCount, range: max - min };
 }
 
-function estimateSignalPeriod(
-	samples: Uint8Array | Float32Array,
+function estimateSignalPeriodCoarseToFine(
+	samples: Float32Array,
+	sampleCount: number,
 	mean: number,
 	hintedPeriod: number,
 ): PeriodEstimate | null {
 	const maxLag = Math.min(
 		Math.floor(hintedPeriod * MAX_PERIOD_SEARCH_RATIO),
-		Math.floor((samples.length - 2) / 2),
+		Math.floor((sampleCount - 2) / 2),
 	);
 	const minLag = Math.max(
 		MIN_PERIOD_SAMPLES,
@@ -227,35 +343,74 @@ function estimateSignalPeriod(
 	);
 	if (minLag > maxLag) return null;
 
+	const span = maxLag - minLag;
+	const coarseStep = Math.max(1, Math.floor(span / 48));
+
 	let bestPeriod = clamp(Math.round(hintedPeriod), minLag, maxLag);
 	let bestCorrelation = -1;
 	let bestScore = Number.NEGATIVE_INFINITY;
-	for (let lag = minLag; lag <= maxLag; lag++) {
-		const correlation = calculateLagCorrelation(samples, mean, lag);
+	let secondPeriod = bestPeriod;
+	let secondScore = Number.NEGATIVE_INFINITY;
+
+	const evaluate = (lag: number) => {
+		const correlation = calculateLagCorrelation(
+			samples,
+			sampleCount,
+			mean,
+			lag,
+		);
 		const distancePenalty = Math.abs(Math.log(lag / hintedPeriod)) * 0.055;
 		const score = correlation - distancePenalty;
 		if (score > bestScore) {
+			if (Math.abs(lag - bestPeriod) > coarseStep) {
+				secondScore = bestScore;
+				secondPeriod = bestPeriod;
+			}
 			bestScore = score;
 			bestCorrelation = correlation;
 			bestPeriod = lag;
+		} else if (score > secondScore && Math.abs(lag - bestPeriod) > coarseStep) {
+			secondScore = score;
+			secondPeriod = lag;
+		}
+	};
+
+	for (let lag = minLag; lag <= maxLag; lag += coarseStep) {
+		evaluate(lag);
+	}
+	const roundedHint = clamp(Math.round(hintedPeriod), minLag, maxLag);
+	evaluate(roundedHint);
+
+	if (coarseStep > 1) {
+		const refineRadius = coarseStep;
+		const peaks =
+			secondPeriod !== bestPeriod ? [bestPeriod, secondPeriod] : [bestPeriod];
+		for (const center of peaks) {
+			const start = Math.max(minLag, center - refineRadius);
+			const end = Math.min(maxLag, center + refineRadius);
+			for (let lag = start; lag <= end; lag++) {
+				evaluate(lag);
+			}
 		}
 	}
+
 	return { period: bestPeriod, correlation: bestCorrelation };
 }
 
 function calculateLagCorrelation(
-	samples: Uint8Array | Float32Array,
+	samples: Float32Array,
+	sampleCount: number,
 	mean: number,
 	lag: number,
 ): number {
-	const available = samples.length - lag;
+	const available = sampleCount - lag;
 	const stride = Math.max(1, Math.floor(available / 128));
 	let product = 0;
 	let energyA = 0;
 	let energyB = 0;
 	for (let index = 0; index < available; index += stride) {
-		const a = sampleAt(samples, index) - mean;
-		const b = sampleAt(samples, index + lag) - mean;
+		const a = samples[index] - mean;
+		const b = samples[index + lag] - mean;
 		product += a * b;
 		energyA += a * a;
 		energyB += b * b;
@@ -285,45 +440,24 @@ function createScopeWindow(
 	};
 }
 
-function chooseFallbackWindow(
-	samples: Uint8Array | Float32Array,
-	stats: SignalStats,
-	window: ScopeWindow,
-): ScopeWindow {
-	const maxStart = Math.max(1, samples.length - window.count - 1);
-	const candidates = findRisingMeanCrossings(samples, stats.mean, maxStart);
-	if (candidates.length === 0) return window;
-	return {
-		...window,
-		start: chooseStrongestLandmark(
-			samples,
-			stats,
-			candidates,
-			maxStart,
-			window.samplesPerCycle,
-		),
-	};
-}
-
 function findRisingMeanCrossings(
-	samples: Uint8Array | Float32Array,
+	samples: Float32Array,
 	mean: number,
 	maxStart: number,
+	out: number[],
 ): number[] {
-	const candidates: number[] = [];
+	out.length = 0;
 	for (let index = 1; index <= maxStart; index++) {
-		if (
-			sampleAt(samples, index - 1) < mean &&
-			sampleAt(samples, index) >= mean
-		) {
-			candidates.push(index);
+		if (samples[index - 1] < mean && samples[index] >= mean) {
+			out.push(index);
 		}
 	}
-	return candidates;
+	return out;
 }
 
 function chooseStrongestLandmark(
-	samples: Uint8Array | Float32Array,
+	samples: Float32Array,
+	sampleCount: number,
 	stats: SignalStats,
 	candidates: number[],
 	maxStart: number,
@@ -331,17 +465,17 @@ function chooseStrongestLandmark(
 ): number {
 	if (candidates.length === 0) return Math.max(1, Math.floor(maxStart / 2));
 	const slopeSpan = Math.max(1, Math.min(8, Math.round(period / 24)));
+	const invRange = 1 / Math.max(stats.range, MIN_SIGNAL_RANGE);
+	const halfMaxStart = Math.max(1, maxStart / 2);
 	let bestStart = candidates[0] ?? 1;
 	let bestScore = Number.NEGATIVE_INFINITY;
-	for (const candidate of candidates) {
-		const before = sampleAt(samples, Math.max(0, candidate - slopeSpan));
-		const after = sampleAt(
-			samples,
-			Math.min(samples.length - 1, candidate + slopeSpan),
-		);
-		const slope = (after - before) / Math.max(stats.range, MIN_SIGNAL_RANGE);
+	for (let i = 0; i < candidates.length; i++) {
+		const candidate = candidates[i];
+		const before = samples[Math.max(0, candidate - slopeSpan)];
+		const after = samples[Math.min(sampleCount - 1, candidate + slopeSpan)];
+		const slope = (after - before) * invRange;
 		const centerPreference =
-			1 - Math.abs(candidate - maxStart / 2) / Math.max(1, maxStart / 2);
+			1 - Math.abs(candidate - halfMaxStart) / halfMaxStart;
 		const score = slope + centerPreference * 0.015;
 		if (score > bestScore) {
 			bestScore = score;
@@ -352,55 +486,70 @@ function chooseStrongestLandmark(
 }
 
 function findBestTemplateMatch(
-	samples: Uint8Array | Float32Array,
+	samples: Float32Array,
+	sampleCount: number,
 	mean: number,
 	period: number,
 	template: Float32Array,
 	candidates: number[],
 	maxStart: number,
+	candidateScratch: Float32Array,
 ): { start: number; score: number } | null {
 	const starts =
 		candidates.length > 0
 			? candidates
 			: createCoarseCandidateStarts(maxStart, period);
-	let best: { start: number; score: number } | null = null;
-	for (const start of starts) {
-		const candidate = captureTemplate(samples, start, period, mean);
-		const score = calculateTemplateCorrelation(template, candidate);
-		if (!best || score > best.score) best = { start, score };
+	let bestStart = -1;
+	let bestScore = Number.NEGATIVE_INFINITY;
+	for (let i = 0; i < starts.length; i++) {
+		const start = starts[i];
+		captureTemplateInto(
+			samples,
+			sampleCount,
+			start,
+			period,
+			mean,
+			candidateScratch,
+		);
+		const score = calculateTemplateCorrelation(template, candidateScratch);
+		if (score > bestScore) {
+			bestScore = score;
+			bestStart = start;
+		}
 	}
-	return best;
+	return bestStart >= 0 ? { start: bestStart, score: bestScore } : null;
 }
 
 function limitTemplateCandidates(
 	candidates: number[],
 	period: number,
+	spaced: number[],
+	limited: number[],
 ): number[] {
 	if (candidates.length <= MAX_TEMPLATE_CANDIDATES) return candidates;
 
-	// Keep crossings that represent distinct phase neighborhoods before
-	// evenly sampling the remainder. This preserves lock quality while
-	// preventing dense chord spectra from multiplying template work.
 	const minimumSpacing = Math.max(1, Math.round(period / 8));
-	const spaced: number[] = [];
-	for (const candidate of candidates) {
-		if (
-			spaced.length === 0 ||
-			candidate - (spaced[spaced.length - 1] ?? candidate) >= minimumSpacing
-		) {
+	spaced.length = 0;
+	let lastSpaced = -Infinity;
+	for (let i = 0; i < candidates.length; i++) {
+		const candidate = candidates[i];
+		if (candidate - lastSpaced >= minimumSpacing) {
 			spaced.push(candidate);
+			lastSpaced = candidate;
 		}
 	}
 	if (spaced.length <= MAX_TEMPLATE_CANDIDATES) return spaced;
 
-	const limited: number[] = [];
+	limited.length = 0;
+	let lastLimited = -1;
 	for (let index = 0; index < MAX_TEMPLATE_CANDIDATES; index++) {
 		const sourceIndex = Math.round(
 			(index * (spaced.length - 1)) / (MAX_TEMPLATE_CANDIDATES - 1),
 		);
 		const candidate = spaced[sourceIndex];
-		if (candidate !== undefined && candidate !== limited[limited.length - 1]) {
+		if (candidate !== undefined && candidate !== lastLimited) {
 			limited.push(candidate);
+			lastLimited = candidate;
 		}
 	}
 	return limited;
@@ -416,44 +565,24 @@ function createCoarseCandidateStarts(
 	return starts;
 }
 
-function captureTemplate(
-	samples: Uint8Array | Float32Array,
+function captureTemplateInto(
+	samples: Float32Array,
+	sampleCount: number,
 	start: number,
 	period: number,
 	mean: number,
-): Float32Array {
-	const template = new Float32Array(TEMPLATE_SIZE);
+	out: Float32Array,
+): void {
+	const step = period / TEMPLATE_SIZE;
+	const maxIdx = sampleCount - 1;
 	for (let index = 0; index < TEMPLATE_SIZE; index++) {
-		const sampleIndex = start + (index / TEMPLATE_SIZE) * period;
-		template[index] = interpolateSample(samples, sampleIndex) - mean;
+		const sampleIndex = start + index * step;
+		const lowerIndex = Math.max(0, Math.min(maxIdx, Math.floor(sampleIndex)));
+		const upperIndex = Math.min(maxIdx, lowerIndex + 1);
+		const fraction = sampleIndex - lowerIndex;
+		const lower = samples[lowerIndex];
+		out[index] = lower + (samples[upperIndex] - lower) * fraction - mean;
 	}
-	return template;
-}
-
-function captureStableSamples(
-	samples: Uint8Array | Float32Array,
-	window: ScopeWindow,
-): Float32Array {
-	const count = Math.min(samples.length - window.start, window.count + 2);
-	const stable = new Float32Array(Math.max(0, count));
-	for (let index = 0; index < stable.length; index++) {
-		stable[index] = sampleAt(samples, window.start + index);
-	}
-	return stable;
-}
-
-function interpolateSample(
-	samples: Uint8Array | Float32Array,
-	index: number,
-): number {
-	const lowerIndex = Math.max(
-		0,
-		Math.min(samples.length - 1, Math.floor(index)),
-	);
-	const upperIndex = Math.min(samples.length - 1, lowerIndex + 1);
-	const fraction = index - lowerIndex;
-	const lower = sampleAt(samples, lowerIndex);
-	return lower + (sampleAt(samples, upperIndex) - lower) * fraction;
 }
 
 function calculateTemplateCorrelation(
@@ -464,9 +593,11 @@ function calculateTemplateCorrelation(
 	let energyA = 0;
 	let energyB = 0;
 	for (let index = 0; index < a.length; index++) {
-		product += a[index] * b[index];
-		energyA += a[index] * a[index];
-		energyB += b[index] * b[index];
+		const av = a[index];
+		const bv = b[index];
+		product += av * bv;
+		energyA += av * av;
+		energyB += bv * bv;
 	}
 	const denominator = Math.sqrt(energyA * energyB);
 	return denominator > 1e-9 ? product / denominator : -1;
